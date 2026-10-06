@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -38,5 +39,11 @@ class ServiceWorkflowStep extends Model
     public function serviceType(): BelongsTo
     {
         return $this->belongsTo(ServiceType::class);
+    }
+
+    /** @return HasMany<Submission, $this> */
+    public function currentSubmissions(): HasMany
+    {
+        return $this->hasMany(Submission::class, 'current_workflow_step_id');
     }
 }

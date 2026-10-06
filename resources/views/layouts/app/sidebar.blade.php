@@ -20,6 +20,9 @@
                             Master Layanan
                         </flux:sidebar.item>
                     @endif
+                    @can('viewAny', \App\Models\Submission::class)
+                        <flux:sidebar.item icon="document-text" :href="route('submissions.index')" :current="request()->routeIs('submissions.*')" wire:navigate>Pengajuan Saya</flux:sidebar.item>
+                    @endcan
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

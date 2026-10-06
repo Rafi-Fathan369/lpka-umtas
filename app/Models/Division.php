@@ -40,6 +40,12 @@ class Division extends Model
         return $this->hasMany(ServiceType::class);
     }
 
+    /** @return HasMany<Submission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class);
+    }
+
     /** @param Builder<Division> $query */
     public function scopeActive(Builder $query): void
     {

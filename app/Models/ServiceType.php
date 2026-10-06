@@ -56,6 +56,12 @@ class ServiceType extends Model
         return $this->hasMany(ServiceRequirement::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return HasMany<Submission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class);
+    }
+
     /** @return HasMany<ServiceWorkflowStep, $this> */
     public function workflowSteps(): HasMany
     {

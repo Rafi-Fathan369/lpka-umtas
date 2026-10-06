@@ -1,0 +1,1 @@
+<x-layouts::app title="Riwayat Pengajuan"><div class="mx-auto max-w-3xl space-y-6"><a href="{{ route('submissions.show', $submission) }}" class="text-sm underline">Detail pengajuan</a><header><flux:heading size="xl">Riwayat pengajuan</flux:heading><p class="mt-2 text-sm">{{ $submission->tracking_code }}</p></header>@include('submissions.timeline')</div></x-layouts::app>

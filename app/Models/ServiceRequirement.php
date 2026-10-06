@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -41,6 +42,12 @@ class ServiceRequirement extends Model
     public function serviceType(): BelongsTo
     {
         return $this->belongsTo(ServiceType::class);
+    }
+
+    /** @return HasMany<SubmissionFile, $this> */
+    public function submissionFiles(): HasMany
+    {
+        return $this->hasMany(SubmissionFile::class);
     }
 
     /** @return Attribute<array<int, string>, array<int, string>> */

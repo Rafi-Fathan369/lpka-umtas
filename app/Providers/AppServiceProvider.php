@@ -6,6 +6,7 @@ use App\Auth\ActiveUserProvider;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Contracts\PasskeyUser;
@@ -35,6 +37,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        RateLimiter::for('submission-write', fn (Request $request) => Limit::perMinute(20)->by('submission:'.$request->user()?->id));
+        RateLimiter::for('guest-submission', fn (Request $request) => Limit::perHour(5)->by('guest-create:'.$request->ip()));
+        RateLimiter::for('guest-tracking', fn (Request $request) => [
+            Limit::perMinute(10)->by('guest-track:'.$request->ip()),
+            Limit::perHour(60)->by('guest-track-hour:'.$request->ip()),
+        ]);
 
         Auth::provider('active-eloquent', fn ($app, array $config) => new ActiveUserProvider($app['hash'], $config['model']));
 

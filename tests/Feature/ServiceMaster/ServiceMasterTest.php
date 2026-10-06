@@ -320,5 +320,9 @@ test('repeated seeding preserves administrator configuration including removed c
 });
 
 test('phase two migrations do not create submission or approval tables', function () {
-    expect(Schema::hasTable('submissions'))->toBeFalse()->and(Schema::hasTable('submission_approvals'))->toBeFalse();
+    foreach (glob(database_path('migrations/*create_service_*_table.php')) as $migration) {
+        expect(file_get_contents($migration))->not->toContain("Schema::create('submissions'")
+            ->not->toContain("Schema::create('submission_approvals'");
+    }
+    expect(Schema::hasTable('submission_approvals'))->toBeFalse();
 });

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -136,5 +137,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
+    }
+
+    /** @return HasMany<Submission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class);
+    }
+
+    /** @return HasMany<SubmissionFile, $this> */
+    public function submissionFiles(): HasMany
+    {
+        return $this->hasMany(SubmissionFile::class, 'uploaded_by');
+    }
+
+    /** @return HasMany<SubmissionHistory, $this> */
+    public function submissionHistories(): HasMany
+    {
+        return $this->hasMany(SubmissionHistory::class);
+    }
+
+    /** @return HasMany<SubmissionComment, $this> */
+    public function submissionComments(): HasMany
+    {
+        return $this->hasMany(SubmissionComment::class);
     }
 }

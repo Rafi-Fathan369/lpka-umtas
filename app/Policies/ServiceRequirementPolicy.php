@@ -29,6 +29,6 @@ class ServiceRequirementPolicy
 
     public function delete(User $user, ServiceRequirement $record): bool
     {
-        return $this->viewAny($user);
+        return $this->viewAny($user) && ! $record->submissionFiles()->exists();
     }
 }
