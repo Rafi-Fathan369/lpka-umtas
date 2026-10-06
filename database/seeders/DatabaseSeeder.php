@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             DivisionSeeder::class,
             RolePermissionSeeder::class,
             DevelopmentSuperAdminSeeder::class,
+            ServiceMasterSeeder::class,
         ]);
     }
 }
