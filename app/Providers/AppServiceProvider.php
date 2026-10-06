@@ -2,11 +2,22 @@
 
 namespace App\Providers;
 
+use App\Auth\ActiveUserProvider;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\Passkey;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +35,25 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Auth::provider('active-eloquent', fn ($app, array $config) => new ActiveUserProvider($app['hash'], $config['model']));
+
+        // Register Spatie capability checks after the account guard, without a global admin bypass.
+        Gate::before(function (User $user, string $ability): ?bool {
+            if (! $user->canAccessApplication()) {
+                return false;
+            }
+
+            return $user->checkPermissionTo($ability) ?: null;
+        });
+
+        Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => $user instanceof User && $user->canAccessApplication()
+        );
+
+        Event::listen(Login::class, fn (Login $event) => Log::notice('LOGIN', [
+            'actor_id' => $event->user->getAuthIdentifier(),
+            'guard' => $event->guard,
+        ]));
     }
 
     /**

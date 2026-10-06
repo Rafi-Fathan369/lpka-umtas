@@ -7,18 +7,26 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property int|null $division_id
+ * @property string|null $nim
+ * @property string|null $phone
+ * @property bool $is_active
+ * @property-read Division|null $division
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -28,12 +36,80 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'division_id', 'nim', 'phone', 'is_active'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
+    protected $attributes = ['is_active' => true];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    use HasRoles {
+        assignRole as private assignSpatieRole;
+        syncRoles as private syncSpatieRoles;
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('division_id') && $user->hasRole('kepala_bagian')) {
+                $user->validateHeadDivision();
+            }
+        });
+    }
+
+    /** @return BelongsTo<Division, $this> */
+    public function division(): BelongsTo
+    {
+        return $this->belongsTo(Division::class);
+    }
+
+    public function canAccessApplication(): bool
+    {
+        return $this->is_active && (! $this->hasRole('kepala_bagian') || $this->hasActiveDivision());
+    }
+
+    public function hasActiveDivision(): bool
+    {
+        return $this->division_id !== null && Division::active()->whereKey($this->division_id)->exists();
+    }
+
+    /** @param mixed ...$roles */
+    public function assignRole(...$roles): static
+    {
+        $this->validateRoleDivisions($roles);
+
+        return $this->assignSpatieRole(...$roles);
+    }
+
+    /** @param mixed ...$roles */
+    public function syncRoles(...$roles): static
+    {
+        // Validate before Spatie detaches existing roles.
+        $this->validateRoleDivisions($roles);
+
+        return $this->syncSpatieRoles(...$roles);
+    }
+
+    /** @param array<mixed> $roles */
+    private function validateRoleDivisions(array $roles): void
+    {
+        foreach (collect($roles)->flatten() as $role) {
+            if ($role !== null && $role !== '' && $this->getStoredRole($role)->name === 'kepala_bagian') {
+                $this->validateHeadDivision();
+            }
+        }
+    }
+
+    private function validateHeadDivision(): void
+    {
+        if (! $this->hasActiveDivision()) {
+            throw ValidationException::withMessages([
+                'division_id' => 'Kepala Bagian wajib memiliki bagian yang aktif.',
+            ]);
+        }
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -45,6 +121,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'division_id' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 
