@@ -6,6 +6,7 @@ use App\Models\ServiceWorkflowStep;
 use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\SubmissionWorkflowNotification;
+use App\Services\Integrations\SubmissionEmailDispatcher;
 
 class SubmissionWorkflowNotifier
 {
@@ -14,6 +15,7 @@ class SubmissionWorkflowNotifier
         $applicant = $submission->user;
         if ($applicant) {
             $applicant->notify(new SubmissionWorkflowNotification($event, $submission->id, $status, $message));
+            app(SubmissionEmailDispatcher::class)->schedule($submission, $event);
         }
     }
 

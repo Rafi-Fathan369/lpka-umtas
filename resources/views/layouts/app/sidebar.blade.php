@@ -41,6 +41,9 @@
                     @can('viewAny', \App\Models\AuditLog::class)
                         <flux:sidebar.item icon="list-bullet" :href="route('audit.index')" :current="request()->routeIs('audit.*')" wire:navigate>Audit</flux:sidebar.item>
                     @endcan
+                    @can('manageIntegrations')
+                        <flux:sidebar.item icon="link" :href="route('integrations.index')" :current="request()->routeIs('integrations.*')" wire:navigate>Integrasi</flux:sidebar.item>
+                    @endcan
                     @can('managePublicContent', [\App\Models\User::class, 'news'])
                         <flux:sidebar.item icon="newspaper" :href="route('public-content.index', 'news')" :current="request()->routeIs('public-content.*')" wire:navigate>Website Publik</flux:sidebar.item>
                     @endcan

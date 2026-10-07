@@ -198,4 +198,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(AuditLog::class, 'actor_user_id');
     }
+
+    /** @return HasMany<ExternalIdentity, $this> */
+    public function externalIdentities(): HasMany
+    {
+        return $this->hasMany(ExternalIdentity::class);
+    }
 }

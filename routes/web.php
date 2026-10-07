@@ -17,3 +17,4 @@ require __DIR__.'/submissions.php';
 require __DIR__.'/public-content.php';
 require __DIR__.'/questionnaires.php';
 require __DIR__.'/reporting.php';
+require __DIR__.'/integrations.php';
