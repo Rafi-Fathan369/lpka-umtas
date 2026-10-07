@@ -29,6 +29,9 @@
                     @if(auth()->user()->hasRole('super_admin') && auth()->user()->can('manage-services'))
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('services.index')" :current="request()->routeIs('services.*')" wire:navigate>Layanan</flux:sidebar.item>
                     @endif
+                    @can('viewAny', \App\Models\Questionnaire::class)
+                        <flux:sidebar.item icon="clipboard-document-list" :href="route('questionnaires.index')" :current="request()->routeIs('questionnaires.*')" wire:navigate>Kuesioner</flux:sidebar.item>
+                    @endcan
                     @php($unreadCount = auth()->user()->unreadNotifications()->count())
                     @can('managePublicContent', [\App\Models\User::class, 'news'])
                         <flux:sidebar.item icon="newspaper" :href="route('public-content.index', 'news')" :current="request()->routeIs('public-content.*')" wire:navigate>Website Publik</flux:sidebar.item>

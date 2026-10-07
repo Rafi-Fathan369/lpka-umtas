@@ -19,5 +19,4 @@ Route::name('public.')->group(function (): void {
     Route::get('/unduhan/{slug}/file', [PublicAssetController::class, 'download'])->name('download');
     Route::get('/media/{kind}/{identifier}', [PublicAssetController::class, 'image'])->whereIn('kind', ['hero', 'post', 'organization'])->name('image');
     Route::get('/kontak', [PublicWebsiteController::class, 'contact'])->name('contact');
-    Route::get('/kuesioner', [PublicWebsiteController::class, 'questionnaires'])->name('questionnaires');
 });

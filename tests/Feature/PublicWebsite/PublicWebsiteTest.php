@@ -159,7 +159,7 @@ test('public website cannot expose submissions files internal comments or report
     expect(implode(' ', $queries))->not->toContain('from `submissions`')->not->toContain('report_archives');
     $this->get('/arsip-laporan')->assertNotFound();
     $this->get('/storage/submissions/secret.pdf')->assertForbidden();
-    expect(Schema::hasTable('report_archives'))->toBeFalse()->and(Schema::hasTable('questionnaires'))->toBeFalse();
+    expect(Schema::hasTable('report_archives'))->toBeFalse()->and(Schema::hasTable('questionnaires'))->toBeTrue();
 });
 
 test('public tracking navigation preserves identity verification and confidential redaction', function () {

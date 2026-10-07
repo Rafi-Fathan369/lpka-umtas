@@ -168,4 +168,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(SubmissionApproval::class, 'approver_id');
     }
+
+    /** @return HasMany<Questionnaire, $this> */
+    public function questionnaires(): HasMany
+    {
+        return $this->hasMany(Questionnaire::class, 'created_by');
+    }
+
+    /** @return HasMany<QuestionnaireResponse, $this> */
+    public function questionnaireResponses(): HasMany
+    {
+        return $this->hasMany(QuestionnaireResponse::class);
+    }
 }

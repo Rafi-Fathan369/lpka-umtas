@@ -39,7 +39,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
-        View::composer(['public.home', 'public.page', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
+        View::composer(['public.home', 'public.page', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
+
+        RateLimiter::for('questionnaire-response', function (Request $request): array {
+            $actor = $request->user();
+            $identity = $actor instanceof User ? 'user:'.$actor->id : 'ip:'.$request->ip();
+
+            return [Limit::perMinute(5)->by('questionnaire-minute:'.$identity), Limit::perHour(60)->by('questionnaire-hour:'.$identity)];
+        });
 
         RateLimiter::for('submission-write', fn (Request $request) => Limit::perMinute(20)->by('submission:'.$request->user()?->id));
         RateLimiter::for('guest-submission', fn (Request $request) => Limit::perHour(5)->by('guest-create:'.$request->ip()));

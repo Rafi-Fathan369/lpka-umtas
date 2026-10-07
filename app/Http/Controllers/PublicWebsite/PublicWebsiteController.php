@@ -94,9 +94,4 @@ class PublicWebsiteController extends Controller
     {
         return view('public.contact');
     }
-
-    public function questionnaires(): View
-    {
-        return view('public.questionnaires');
-    }
 }
