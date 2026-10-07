@@ -29,6 +29,9 @@ class ServiceWorkflowStepPolicy
 
     public function delete(User $user, ServiceWorkflowStep $record): bool
     {
-        return $this->viewAny($user);
+        return $this->viewAny($user)
+            && ! $record->serviceType->submissions()->whereIn('status', ['SUBMITTED', 'IN_REVIEW', 'REVISION_REQUIRED', 'REVISED'])->exists()
+            && ! $record->currentSubmissions()->exists()
+            && ! $record->approvals()->exists();
     }
 }

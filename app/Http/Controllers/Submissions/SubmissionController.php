@@ -11,6 +11,7 @@ use App\Http\Requests\Submissions\StoreSubmissionRequest;
 use App\Http\Requests\Submissions\UploadSubmissionFileRequest;
 use App\Models\ServiceType;
 use App\Models\Submission;
+use App\Models\SubmissionApproval;
 use App\Models\SubmissionComment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -54,8 +55,14 @@ class SubmissionController extends Controller
         if (! Gate::allows('internal', [SubmissionComment::class, $submission])) {
             $comments->where('visibility', 'APPLICANT');
         }
+        $revisionApproval = $submission->status === 'REVISION_REQUIRED'
+            ? $submission->approvals()->where('decision', 'revision_requested')->with('revisionRequirements.serviceRequirement')->latest('id')->first()
+            : null;
+        $approvals = Gate::allows('viewAny', [SubmissionApproval::class, $submission])
+            ? $submission->approvals()->with(['workflowStep', 'approver'])->get()
+            : collect();
 
-        return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get()]);
+        return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals]);
     }
 
     public function history(Submission $submission): View

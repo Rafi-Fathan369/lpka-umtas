@@ -5,13 +5,14 @@ namespace App\Actions\Submissions;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Submissions\RequirementUploadValidator;
+use App\Services\Submissions\SubmissionWorkflowNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class SubmitSubmissionAction
 {
-    public function __construct(private RequirementUploadValidator $validator) {}
+    public function __construct(private RequirementUploadValidator $validator, private SubmissionWorkflowNotifier $notifier) {}
 
     public function execute(Submission $submission, ?User $actor): Submission
     {
@@ -25,9 +26,17 @@ class SubmitSubmissionAction
             if (! $submission->serviceType->isAvailable() || (! $actor && ! $submission->serviceType->allow_guest)) {
                 throw ValidationException::withMessages(['service_type_id' => 'Layanan tidak tersedia.']);
             }
+            $firstStep = $submission->serviceType->workflowSteps()->orderBy('step_order')->lockForUpdate()->first();
+            if (! $firstStep) {
+                throw ValidationException::withMessages(['service_type_id' => 'Layanan belum memiliki alur pemeriksaan. Hubungi pengelola layanan.']);
+            }
             $this->validator->validate($submission->serviceType, [], true, $submission);
-            $submission->update(['status' => 'SUBMITTED', 'submitted_at' => now()]);
+            $submission->update(['status' => 'SUBMITTED', 'submitted_at' => now(), 'current_workflow_step_id' => $firstStep->id]);
             $submission->histories()->create(['user_id' => $actor?->id, 'action' => 'SUBMITTED', 'from_status' => 'DRAFT', 'to_status' => 'SUBMITTED']);
+            $this->notifier->reviewers($submission, $firstStep);
+            if ($actor) {
+                $this->notifier->applicant($submission, 'submitted', 'SUBMITTED', 'Pengajuan Anda telah dikirim.');
+            }
 
             return $submission;
         });

@@ -22,8 +22,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $guest_email
  * @property string|null $guest_nim
  * @property-read ServiceType $serviceType
+ * @property int|null $current_workflow_step_id
+ * @property-read ServiceWorkflowStep|null $currentWorkflowStep
  */
-#[Fillable(['user_id', 'service_type_id', 'division_id', 'tracking_code', 'title', 'description', 'is_confidential', 'status', 'submitted_at', 'guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone'])]
+#[Fillable(['user_id', 'service_type_id', 'division_id', 'tracking_code', 'title', 'description', 'is_confidential', 'status', 'submitted_at', 'completed_at', 'current_workflow_step_id', 'guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone'])]
 class Submission extends Model
 {
     /** @use HasFactory<SubmissionFactory> */
@@ -79,5 +81,11 @@ class Submission extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(SubmissionComment::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /** @return HasMany<SubmissionApproval, $this> */
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(SubmissionApproval::class)->orderBy('decided_at')->orderBy('id');
     }
 }

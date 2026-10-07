@@ -12,7 +12,7 @@ class UploadSubmissionFileRequest extends FormRequest
     {
         $submission = $this->route('submission');
 
-        return $submission instanceof Submission && Gate::allows('update', $submission);
+        return $submission instanceof Submission && (Gate::allows('update', $submission) || Gate::allows('uploadRevision', $submission));
     }
 
     /** @return array<string, list<string>> */

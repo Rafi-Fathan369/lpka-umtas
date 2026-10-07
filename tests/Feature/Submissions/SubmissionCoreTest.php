@@ -5,6 +5,7 @@ use App\Actions\Submissions\SubmitSubmissionAction;
 use App\Models\Division;
 use App\Models\ServiceRequirement;
 use App\Models\ServiceType;
+use App\Models\ServiceWorkflowStep;
 use App\Models\Submission;
 use App\Models\SubmissionComment;
 use App\Models\SubmissionFile;
@@ -33,6 +34,11 @@ function guestIdentity(): array
         'guest_faculty' => 'Teknik', 'guest_email' => 'pemohon@example.test', 'guest_phone' => '081234567890', 'title' => 'Permohonan layanan', 'description' => 'Isi pribadi'];
 }
 
+function configureWorkflow(ServiceType $service, string $role = 'super_admin'): ServiceWorkflowStep
+{
+    return $service->workflowSteps()->create(['step_order' => 1, 'role_key' => $role, 'name' => 'Tahap pemeriksaan', 'is_required' => true]);
+}
+
 beforeEach(function () {
     Storage::fake('submissions');
     RateLimiter::clear('guest-create:127.0.0.1');
@@ -43,12 +49,13 @@ beforeEach(function () {
 test('mahasiswa can create and submit with server owned routing and histories', function () {
     $student = studentApplicant();
     $service = ServiceType::factory()->create();
+    $firstStep = configureWorkflow($service);
     $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id, 'allowed_extensions' => ['pdf']]);
     $this->actingAs($student)->post(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Kegiatan mahasiswa', 'intent' => 'submit', 'files' => [$requirement->id => pdfDocument()]])->assertRedirect();
     $submission = Submission::firstOrFail();
     expect($submission->user_id)->toBe($student->id)->and($submission->division_id)->toBe($service->division_id)
         ->and($submission->status)->toBe('SUBMITTED')->and($submission->submitted_at)->not->toBeNull()
-        ->and($submission->current_workflow_step_id)->toBeNull()
+        ->and($submission->current_workflow_step_id)->toBe($firstStep->id)
         ->and($submission->histories()->pluck('action')->all())->toBe(['CREATED', 'FILE_UPLOADED', 'SUBMITTED']);
     $this->get(route('submissions.show', $submission))->assertOk()->assertSee('Kegiatan mahasiswa');
     $this->get(route('submissions.history', $submission))->assertOk()->assertSee('Pengajuan dikirim');
@@ -67,6 +74,7 @@ test('student creation form uses available services and ordered requirement conf
 test('inactive drafts cannot be sent or receive new documents', function () {
     $student = studentApplicant();
     $service = ServiceType::factory()->create();
+    configureWorkflow($service);
     $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id]);
     $submission = app(CreateSubmissionAction::class)->execute($service, ['title' => 'Draf lama'], [$requirement->id => pdfDocument()], $student, false);
     $service->update(['is_active' => false]);
@@ -79,6 +87,7 @@ test('inactive drafts cannot be sent or receive new documents', function () {
 test('student drafts may omit required documents but cannot be submitted incomplete', function () {
     $student = studentApplicant();
     $service = ServiceType::factory()->create();
+    configureWorkflow($service);
     $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id]);
     $this->actingAs($student)->post(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Draf', 'intent' => 'draft'])->assertRedirect();
     $submission = Submission::firstOrFail();
@@ -89,6 +98,7 @@ test('student drafts may omit required documents but cannot be submitted incompl
 
 test('required and optional requirements drive upload validation', function () {
     $service = ServiceType::factory()->create();
+    configureWorkflow($service);
     $required = ServiceRequirement::factory()->create(['service_type_id' => $service->id]);
     ServiceRequirement::factory()->create(['service_type_id' => $service->id, 'is_required' => false, 'document_code' => 'OPTIONAL']);
     $this->actingAs(studentApplicant())->post(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Lengkap', 'intent' => 'submit'])->assertSessionHasErrors('files.'.$required->id);
@@ -139,6 +149,7 @@ test('client cannot forge ownership routing status or workflow', function (strin
 
 test('guest submission stores identity without user and submits immediately', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
+    configureWorkflow($service);
     $this->get(route('guest-submissions.create', ['service_type_id' => $service->id]))->assertOk()->assertSee('Nama lengkap');
     $this->post(route('guest-submissions.store'), guestIdentity() + ['service_type_id' => $service->id])->assertRedirect(route('guest-submissions.receipt'))->assertSessionHas('tracking_code');
     $submission = Submission::firstOrFail();
@@ -155,6 +166,7 @@ test('guest services must be enabled and active', function (bool $allowGuest, bo
 
 test('guest identity and required files are validated', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
+    configureWorkflow($service);
     $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id]);
     $this->post(route('guest-submissions.store'), ['service_type_id' => $service->id, 'title' => 'Tanpa identitas'])->assertSessionHasErrors(['guest_name', 'guest_nim', 'guest_email', 'guest_phone', 'guest_faculty', 'guest_study_program']);
     $this->post(route('guest-submissions.store'), guestIdentity() + ['service_type_id' => $service->id])->assertSessionHasErrors('files.'.$requirement->id);
@@ -179,7 +191,7 @@ test('guest tracking requires code plus correct email or nim', function () {
     $submission = Submission::factory()->guest()->create(['status' => 'SUBMITTED']);
     $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code])->assertSessionHasErrors(['email', 'nim']);
     $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code, 'email' => 'wrong@example.test'])->assertSessionHasErrors('tracking_code');
-    $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code, 'email' => strtoupper($submission->guest_email)])->assertOk()->assertSee('Terkirim');
+    $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code, 'email' => strtoupper($submission->guest_email)])->assertOk()->assertSee('Menunggu pemeriksaan');
     $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code, 'nim' => $submission->guest_nim])->assertOk();
     $this->post(route('guest-submissions.track'), ['tracking_code' => (string) $submission->id, 'nim' => $submission->guest_nim])->assertSessionHasErrors('tracking_code');
 });
@@ -203,16 +215,18 @@ test('public tracking exposes applicant comments but never internal content or f
 
 test('confidential tracking exposes only minimal status and confidentiality survives service changes', function () {
     $service = ServiceType::factory()->create(['is_confidential' => true, 'allow_guest' => true, 'name' => 'Konseling Rahasia']);
+    configureWorkflow($service, 'kepala_bagian');
     $submission = app(CreateSubmissionAction::class)->execute($service, guestIdentity(), [], null, true);
     SubmissionComment::factory()->create(['submission_id' => $submission->id, 'body' => 'Catatan sensitif']);
     $service->update(['is_confidential' => false]);
     $this->post(route('guest-submissions.track'), ['tracking_code' => $submission->tracking_code, 'email' => $submission->guest_email])
-        ->assertOk()->assertSee('Terkirim')->assertDontSee('Konseling Rahasia')->assertDontSee('Catatan sensitif')->assertDontSee('Isi pribadi')->assertDontSee('Riwayat');
+        ->assertOk()->assertSee('Menunggu pemeriksaan')->assertDontSee('Konseling Rahasia')->assertDontSee('Catatan sensitif')->assertDontSee('Isi pribadi')->assertDontSee('Riwayat');
     expect($submission->fresh()->confidential())->toBeTrue();
 });
 
 test('guest submission and tracking rate limits are enforced', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
+    configureWorkflow($service);
     for ($i = 0; $i < 5; $i++) {
         $this->post(route('guest-submissions.store'), guestIdentity() + ['service_type_id' => $service->id])->assertRedirect();
     }
@@ -261,6 +275,7 @@ test('file versioning preserves every previous copy and only latest remains curr
     $student = studentApplicant();
     $service = ServiceType::factory()->create();
     $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id]);
+    configureWorkflow($service);
     $submission = app(CreateSubmissionAction::class)->execute($service, ['title' => 'Versi'], [$requirement->id => pdfDocument('v1.pdf')], $student, false);
     $this->actingAs($student);
     foreach ([2, 3] as $version) {
@@ -339,6 +354,7 @@ test('ordinary internal read access preserves super admin and head lpka authoriz
 test('historical division ownership survives service reassignment', function () {
     $service = ServiceType::factory()->create();
     $student = studentApplicant();
+    configureWorkflow($service);
     $submission = app(CreateSubmissionAction::class)->execute($service, ['title' => 'Snapshot'], [], $student, true);
     $originalDivision = $submission->division_id;
     $service->update(['division_id' => Division::factory()->create()->id]);
@@ -354,11 +370,13 @@ test('history is append only and referenced requirements cannot be deleted', fun
     $this->actingAs($admin)->delete(route('services.requirements.destroy', [$file->submission->serviceType, $file->service_requirement_id]))->assertForbidden();
 });
 
-test('phase three schema includes only core records and never approvals', function () {
+test('phase four adds approval, revision, and notification tables to the phase three schema', function () {
     foreach (['submissions', 'submission_files', 'submission_histories', 'submission_comments'] as $table) {
         expect(Schema::hasTable($table))->toBeTrue();
     }
-    expect(Schema::hasTable('submission_approvals'))->toBeFalse();
+    expect(Schema::hasTable('submission_approvals'))->toBeTrue()
+        ->and(Schema::hasTable('submission_revision_requirements'))->toBeTrue()
+        ->and(Schema::hasTable('notifications'))->toBeTrue();
 });
 
 test('creation rollback cleans new private objects without partial records', function () {

@@ -23,6 +23,10 @@
                     @can('viewAny', \App\Models\Submission::class)
                         <flux:sidebar.item icon="document-text" :href="route('submissions.index')" :current="request()->routeIs('submissions.*')" wire:navigate>Pengajuan Saya</flux:sidebar.item>
                     @endcan
+                    @can('reviewAny', \App\Models\Submission::class)
+                        <flux:sidebar.item icon="inbox-stack" :href="route('workflow.queue')" :current="request()->routeIs('workflow.*')" wire:navigate>Antrian Pemeriksaan</flux:sidebar.item>
+                    @endcan
+                    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>Notifikasi @if(auth()->user()->unreadNotifications()->exists())<span class="ms-auto text-xs">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

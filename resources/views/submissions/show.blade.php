@@ -4,6 +4,24 @@
         @include('service-master.feedback')
         <p class="whitespace-pre-wrap text-sm">{{ $submission->description }}</p>
         @if ($submission->confidential())<p class="border-l-2 border-zinc-500 pl-3 text-sm">Pengajuan rahasia. Akses dibatasi berdasarkan pemohon dan bagian penanggung jawab.</p>@endif
+        @if ($submission->currentWorkflowStep)<p class="text-sm">Tahap saat ini: {{ $submission->currentWorkflowStep->name }}</p>@endif
+        @can('actOnCurrentStep', $submission)
+            <section class="space-y-4 border-y border-zinc-200 py-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Tindakan tahap ini</h2>
+                @if (auth()->user()->hasRole('super_admin') && $submission->currentWorkflowStep->role_key === 'super_admin')
+                    <form method="POST" action="{{ route('workflow.verify', $submission) }}" class="flex flex-wrap items-end gap-3">@csrf<flux:input name="notes" label="Catatan internal (opsional)" maxlength="10000"/><flux:button type="submit" variant="primary">Verifikasi dan teruskan</flux:button></form>
+                    <p class="text-sm">Untuk meminta revisi atau menolak pengajuan, gunakan formulir keputusan di bawah.</p>
+                @endif
+                <form method="POST" action="{{ route('workflow.decide', $submission) }}" class="space-y-4">@csrf
+                        <flux:select name="decision" label="Keputusan" required><option value="">Pilih keputusan</option>@if (!(auth()->user()->hasRole('super_admin') && $submission->currentWorkflowStep->role_key === 'super_admin' && $submission->status === 'SUBMITTED'))<option value="approved">Setujui tahap</option>@endif<option value="revision_requested">Minta revisi</option><option value="rejected">Tolak pengajuan</option></flux:select>
+                        <flux:textarea name="notes" label="Catatan atau alasan" rows="3" maxlength="10000">{{ old('notes') }}</flux:textarea>
+                        <fieldset class="space-y-2"><legend class="text-sm font-medium">Dokumen yang perlu diperbaiki jika meminta revisi</legend>@forelse ($submission->serviceType->requirements as $requirement)<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="revision_requirements[]" value="{{ $requirement->id }}" class="size-4">{{ $requirement->name }}</label>@empty<p class="text-sm">Layanan ini tidak memiliki persyaratan dokumen untuk revisi.</p>@endforelse</fieldset>
+                        <flux:button type="submit">Simpan keputusan</flux:button>
+                    </form>
+            </section>
+        @endcan
+        @can('viewAny', [\App\Models\SubmissionApproval::class, $submission])
+            <section class="space-y-3 border-b border-zinc-200 pb-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Keputusan pemeriksaan</h2><ol class="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">@forelse ($approvals as $approval)<li class="py-3"><p class="font-medium">{{ $approval->workflowStep->name }} · {{ ['approved' => 'Disetujui', 'revision_requested' => 'Revisi diminta', 'rejected' => 'Ditolak'][$approval->decision] }}</p><p class="mt-1 text-xs">{{ $approval->approver?->name ?? 'Akun dinonaktifkan' }} · {{ $approval->decided_at->format('d/m/Y H:i') }}</p>@if ($approval->notes)<p class="mt-2 whitespace-pre-wrap">{{ $approval->notes }}</p>@endif</li>@empty<li class="py-3">Belum ada keputusan.</li>@endforelse</ol></section>
+        @endcan
         <section class="space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Dokumen dan versi</h2>
             <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr class="border-b border-zinc-300 dark:border-zinc-600"><th class="py-2">Dokumen</th><th class="px-3">Versi</th><th class="px-3">Status versi</th><th class="px-3">Berkas</th></tr></thead><tbody>@forelse ($submission->files as $file)<tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-3">{{ $file->document_category }}</td><td class="px-3">{{ $file->version }}</td><td class="px-3">{{ $file->is_current ? 'Terkini' : 'Sebelumnya' }}</td><td class="px-3"><a href="{{ route('submissions.files.download', $file) }}" class="underline">{{ $file->original_name }}</a></td></tr>@empty<tr><td colspan="4" class="py-3">Belum ada dokumen.</td></tr>@endforelse</tbody></table></div>
             @can('update', $submission)
@@ -12,8 +30,15 @@
                 @endforeach
                 <form method="POST" action="{{ route('submissions.submit', $submission) }}">@csrf<flux:button type="submit" variant="primary">Kirim pengajuan</flux:button></form>
             @else <p class="text-sm">Dokumen pengajuan yang telah dikirim tidak dapat diganti pada tahap ini.</p> @endcan
+            @can('uploadRevision', $submission)
+                <div class="space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h3 class="font-semibold">Unggah dokumen revisi</h3><p class="text-sm">Unggah semua dokumen yang diminta. Versi sebelumnya tetap tersimpan.</p>
+                    @foreach ($revisionApproval?->revisionRequirements ?? [] as $revisionRequirement)
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('submissions.files.store', $submission) }}" class="space-y-2 border-b border-zinc-200 py-3 dark:border-zinc-700">@csrf<input type="hidden" name="service_requirement_id" value="{{ $revisionRequirement->service_requirement_id }}"><label class="block text-sm font-medium">{{ $revisionRequirement->serviceRequirement->name }}</label><input type="file" name="file" required class="block w-full text-sm"><flux:button type="submit" size="sm">Kirim versi revisi</flux:button>@if ($revisionRequirement->submission_file_id)<p class="text-xs">Dokumen ini sudah dikirim untuk revisi.</p>@endif</form>
+                    @endforeach
+                </div>
+            @endcan
         </section>
-        <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Catatan</h2>@forelse ($comments as $comment)<div class="border-b border-zinc-200 py-3 dark:border-zinc-700"><p class="text-xs">{{ $comment->created_at->format('d/m/Y H:i') }}{{ $comment->visibility === 'INTERNAL' ? ' · Internal' : '' }}</p><p class="mt-2 whitespace-pre-wrap text-sm">{{ $comment->body }}</p></div>@empty<p class="text-sm">Belum ada catatan untuk ditampilkan.</p>@endforelse
+        <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Catatan</h2>@forelse ($comments as $comment)<div class="border-b border-zinc-200 py-3 dark:border-zinc-700"><p class="text-xs">{{ $comment->created_at->format('d/m/Y H:i') }}{{ $comment->visibility === 'INTERNAL' ? ' � Internal' : '' }}</p><p class="mt-2 whitespace-pre-wrap text-sm">{{ $comment->body }}</p></div>@empty<p class="text-sm">Belum ada catatan untuk ditampilkan.</p>@endforelse
             <form method="POST" action="{{ route('submissions.comments.store', $submission) }}" class="space-y-3">@csrf<flux:textarea name="body" label="Tambah catatan" required maxlength="10000">{{ old('body') }}</flux:textarea>@can('internal', [\App\Models\SubmissionComment::class, $submission])<flux:select name="visibility" label="Visibilitas"><option value="APPLICANT">Dapat dilihat pemohon</option><option value="INTERNAL">Internal</option></flux:select>@else<input type="hidden" name="visibility" value="APPLICANT">@endcan<flux:button type="submit">Simpan catatan</flux:button></form>
         </section>
         <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Riwayat pengajuan</h2>@include('submissions.timeline')<a href="{{ route('submissions.history', $submission) }}" class="text-sm underline">Lihat halaman riwayat</a></section>

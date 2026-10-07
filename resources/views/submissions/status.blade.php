@@ -1,1 +1,1 @@
-{{ ['DRAFT' => 'Draf', 'SUBMITTED' => 'Terkirim', 'IN_REVIEW' => 'Dalam peninjauan', 'REVISION_REQUIRED' => 'Perlu revisi', 'REVISED' => 'Direvisi', 'APPROVED' => 'Disetujui', 'REJECTED' => 'Ditolak', 'COMPLETED' => 'Selesai'][$status] ?? $status }}
+{{ ['DRAFT' => 'Draf', 'SUBMITTED' => 'Menunggu pemeriksaan', 'IN_REVIEW' => 'Dalam peninjauan', 'REVISION_REQUIRED' => 'Perlu revisi', 'REVISED' => 'Revisi dikirim', 'APPROVED' => 'Disetujui', 'REJECTED' => 'Ditolak', 'COMPLETED' => 'Selesai'][$status] ?? $status }}

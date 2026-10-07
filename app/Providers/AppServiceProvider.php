@@ -44,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('guest-track:'.$request->ip()),
             Limit::perHour(60)->by('guest-track-hour:'.$request->ip()),
         ]);
+        RateLimiter::for('workflow-decision', fn (Request $request) => Limit::perMinute(30)->by('workflow:'.$request->user()?->id));
 
         Auth::provider('active-eloquent', fn ($app, array $config) => new ActiveUserProvider($app['hash'], $config['model']));
 

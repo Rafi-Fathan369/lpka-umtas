@@ -6,6 +6,7 @@ use App\Models\ServiceType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ServiceTypeRequest extends FormRequest
 {
@@ -48,6 +49,18 @@ class ServiceTypeRequest extends FormRequest
             'boolean' => ':attribute harus bernilai ya atau tidak.',
             'max' => ':attribute melebihi batas :max.',
         ];
+    }
+
+    /** @return list<\Closure> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $service = $this->route('serviceType');
+            if ($service instanceof ServiceType && $this->boolean('is_confidential')
+                && $service->workflowSteps()->where('role_key', '!=', 'kepala_bagian')->exists()) {
+                $validator->errors()->add('is_confidential', 'Sebelum menjadikan layanan rahasia, atur semua tahap ke Kepala Bagian yang bertanggung jawab.');
+            }
+        }];
     }
 
     public function attributes(): array

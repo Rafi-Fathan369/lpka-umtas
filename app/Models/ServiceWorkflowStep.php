@@ -46,4 +46,10 @@ class ServiceWorkflowStep extends Model
     {
         return $this->hasMany(Submission::class, 'current_workflow_step_id');
     }
+
+    /** @return HasMany<SubmissionApproval, $this> */
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(SubmissionApproval::class, 'workflow_step_id');
+    }
 }

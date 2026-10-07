@@ -319,10 +319,10 @@ test('repeated seeding preserves administrator configuration including removed c
         ->and($service->workflowSteps()->firstOrFail()->name)->toBe('Tahap Institusi');
 });
 
-test('phase two migrations do not create submission or approval tables', function () {
+test('phase two migrations remain scoped to service configuration tables', function () {
     foreach (glob(database_path('migrations/*create_service_*_table.php')) as $migration) {
         expect(file_get_contents($migration))->not->toContain("Schema::create('submissions'")
             ->not->toContain("Schema::create('submission_approvals'");
     }
-    expect(Schema::hasTable('submission_approvals'))->toBeFalse();
+    expect(Schema::hasTable('submission_approvals'))->toBeTrue();
 });
