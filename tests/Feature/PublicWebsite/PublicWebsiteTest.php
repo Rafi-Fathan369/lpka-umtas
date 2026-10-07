@@ -9,6 +9,8 @@ use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\PublicSiteSetting;
 use App\Models\QuickLink;
+use App\Models\ReportArchive;
+use App\Models\ReportType;
 use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\User;
@@ -16,7 +18,6 @@ use Database\Seeders\DivisionSeeder;
 use Database\Seeders\PublicWebsiteSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 function publicPost(array $attributes = []): Post
@@ -150,16 +151,18 @@ test('public website cannot expose submissions files internal comments or report
     $service = ServiceType::factory()->create(['is_confidential' => true]);
     $secret = Submission::factory()->guest()->create(['service_type_id' => $service->id, 'title' => 'Judul sensitif konseling', 'description' => 'Isi sensitif konseling']);
     $secret->comments()->create(['visibility' => 'INTERNAL', 'body' => 'Catatan internal rahasia']);
+    $type = ReportType::create(['code' => 'PUBLIC_BOUNDARY', 'name' => 'Laporan internal', 'is_active' => true]);
+    $archive = ReportArchive::create(['report_type_id' => $type->id, 'title' => 'Arsip internal rahasia', 'year' => 2026, 'reporting_period_type' => 'ANNUAL', 'is_active' => true]);
     DB::enableQueryLog();
     foreach ([route('home'), route('public.services'), route('public.service', $service->slug), route('public.downloads'), route('public.news')] as $url) {
-        $this->get($url)->assertOk()->assertDontSee('Judul sensitif konseling')->assertDontSee('Isi sensitif konseling')->assertDontSee('Catatan internal rahasia')->assertDontSee($secret->tracking_code);
+        $this->get($url)->assertOk()->assertDontSee('Judul sensitif konseling')->assertDontSee('Isi sensitif konseling')->assertDontSee('Catatan internal rahasia')->assertDontSee($secret->tracking_code)->assertDontSee('Arsip internal rahasia');
     }
     $queries = array_column(DB::getQueryLog(), 'query');
     DB::disableQueryLog();
     expect(implode(' ', $queries))->not->toContain('from `submissions`')->not->toContain('report_archives');
     $this->get('/arsip-laporan')->assertNotFound();
     $this->get('/storage/submissions/secret.pdf')->assertForbidden();
-    expect(Schema::hasTable('report_archives'))->toBeFalse()->and(Schema::hasTable('questionnaires'))->toBeTrue();
+    $this->get(route('report-archives.show', $archive))->assertRedirect(route('login'));
 });
 
 test('public tracking navigation preserves identity verification and confidential redaction', function () {

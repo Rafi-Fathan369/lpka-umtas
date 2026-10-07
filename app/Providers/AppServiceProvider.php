@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicSiteQuery;
+use App\Services\Reporting\ReportAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -39,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Gate::define('viewSystemReports', fn (User $user): bool => app(ReportAccess::class)->reporting($user));
+        RateLimiter::for('report-export', fn (Request $request) => Limit::perMinute(10)->by('reports:'.$request->user()?->id));
         View::composer(['public.home', 'public.page', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
 
         RateLimiter::for('questionnaire-response', function (Request $request): array {
@@ -70,10 +74,18 @@ class AppServiceProvider extends ServiceProvider
         Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => $user instanceof User && $user->canAccessApplication()
         );
 
-        Event::listen(Login::class, fn (Login $event) => Log::notice('LOGIN', [
-            'actor_id' => $event->user->getAuthIdentifier(),
-            'guard' => $event->guard,
-        ]));
+        Event::listen(Login::class, function (Login $event): void {
+            Log::notice('LOGIN', ['actor_id' => $event->user->getAuthIdentifier(), 'guard' => $event->guard]);
+            if ($event->user instanceof User) {
+                app(AuditRecorder::class)->record('LOGIN', $event->user, $event->user);
+            }
+        });
+        User::created(fn (User $user) => app(AuditRecorder::class)->record('USER_CREATED', Auth::user() instanceof User ? Auth::user() : null, $user, $user->division_id));
+        User::updated(function (User $user): void {
+            if ($user->wasChanged(['is_active', 'division_id'])) {
+                app(AuditRecorder::class)->record('USER_ACCOUNT_UPDATED', Auth::user() instanceof User ? Auth::user() : null, $user, $user->division_id, ['is_active' => $user->is_active]);
+            }
+        });
     }
 
     /**

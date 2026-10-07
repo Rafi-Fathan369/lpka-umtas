@@ -4,6 +4,7 @@ namespace App\Actions\Questionnaires;
 
 use App\Models\Questionnaire;
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +32,7 @@ class SaveQuestionnaireAction
                 $record->creator()->associate($actor);
             }
             $record->save();
+            app(AuditRecorder::class)->record('QUESTIONNAIRE_SAVED', $actor, $record, metadata: ['is_active' => $record->is_active]);
             DB::afterCommit(fn () => Log::notice('QUESTIONNAIRE_SAVED', ['actor_id' => $actor->id, 'subject_id' => $record->id]));
 
             return $record;

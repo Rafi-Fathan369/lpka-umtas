@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -40,6 +41,7 @@ class AssignUserRoleAction
             $user->save();
             $user->syncRoles($role);
 
+            app(AuditRecorder::class)->record('USER_ROLE_CHANGED', $actor, $user, $divisionId, ['from_division_id' => $previousDivision, 'to_division_id' => $divisionId, 'to_role' => $role]);
             DB::afterCommit(fn () => Log::notice('USER_ROLE_CHANGED', [
                 'actor_id' => $actor->id,
                 'user_id' => $user->id,

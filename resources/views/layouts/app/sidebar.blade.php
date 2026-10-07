@@ -33,6 +33,14 @@
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('questionnaires.index')" :current="request()->routeIs('questionnaires.*')" wire:navigate>Kuesioner</flux:sidebar.item>
                     @endcan
                     @php($unreadCount = auth()->user()->unreadNotifications()->count())
+                    @can('viewAny', \App\Models\ReportArchive::class)
+                        <flux:sidebar.item icon="folder" :href="route('report-archives.index')" :current="request()->routeIs('report-archives.*', 'report-types.*', 'reports.*')" wire:navigate>Laporan & Arsip</flux:sidebar.item>
+                    @elsecan('viewSystemReports')
+                        <flux:sidebar.item icon="document-chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')" wire:navigate>Laporan Sistem</flux:sidebar.item>
+                    @endcan
+                    @can('viewAny', \App\Models\AuditLog::class)
+                        <flux:sidebar.item icon="list-bullet" :href="route('audit.index')" :current="request()->routeIs('audit.*')" wire:navigate>Audit</flux:sidebar.item>
+                    @endcan
                     @can('managePublicContent', [\App\Models\User::class, 'news'])
                         <flux:sidebar.item icon="newspaper" :href="route('public-content.index', 'news')" :current="request()->routeIs('public-content.*')" wire:navigate>Website Publik</flux:sidebar.item>
                     @endcan

@@ -8,6 +8,7 @@ use App\Models\ServiceType;
 use App\Models\ServiceWorkflowStep;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ServiceWorkflowStepController extends Controller
@@ -24,7 +25,7 @@ class ServiceWorkflowStepController extends Controller
 
     public function store(ServiceWorkflowStepRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        $serviceType->workflowSteps()->create($request->validated());
+        DB::transaction(fn () => $serviceType->workflowSteps()->create($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Tahap workflow berhasil ditambahkan.');
     }
@@ -40,7 +41,7 @@ class ServiceWorkflowStepController extends Controller
 
     public function update(ServiceWorkflowStepRequest $request, ServiceType $serviceType, ServiceWorkflowStep $workflowStep): RedirectResponse
     {
-        $workflowStep->update($request->validated());
+        DB::transaction(fn () => $workflowStep->update($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Tahap workflow berhasil disimpan.');
     }
@@ -48,7 +49,7 @@ class ServiceWorkflowStepController extends Controller
     public function destroy(ServiceType $serviceType, ServiceWorkflowStep $workflowStep): RedirectResponse
     {
         Gate::authorize('delete', $workflowStep);
-        $workflowStep->delete();
+        DB::transaction(fn () => $workflowStep->delete());
 
         return to_route('services.edit', $serviceType)->with('status', 'Tahap workflow berhasil dihapus.');
     }

@@ -8,6 +8,7 @@ use App\Models\Division;
 use App\Models\ServiceType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ServiceTypeController extends Controller
@@ -33,7 +34,7 @@ class ServiceTypeController extends Controller
 
     public function store(ServiceTypeRequest $request): RedirectResponse
     {
-        $service = ServiceType::create($request->validated());
+        $service = DB::transaction(fn () => ServiceType::create($request->validated()));
 
         return to_route('services.edit', $service)->with('status', 'Layanan berhasil dibuat.');
     }
@@ -51,7 +52,7 @@ class ServiceTypeController extends Controller
 
     public function update(ServiceTypeRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        $serviceType->update($request->validated());
+        DB::transaction(fn () => $serviceType->update($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Konfigurasi layanan berhasil disimpan.');
     }

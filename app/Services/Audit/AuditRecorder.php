@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
+
+class AuditRecorder
+{
+    public const EVENTS = ['LOGIN', 'USER_CREATED', 'USER_ACCOUNT_UPDATED', 'USER_ROLE_CHANGED', 'SERVICE_CONFIGURATION_SAVED', 'SERVICE_CONFIGURATION_DELETED', 'PUBLIC_CONTENT_SAVED', 'PUBLIC_CONTENT_DELETED', 'QUESTIONNAIRE_SAVED', 'QUESTIONNAIRE_BUILDER_UPDATED', 'REPORT_TYPE_SAVED', 'REPORT_ARCHIVE_CREATED', 'REPORT_ARCHIVE_UPDATED', 'REPORT_FILE_UPLOADED', 'REPORT_FILE_REPLACED', 'REPORT_FILE_DOWNLOADED', 'SYSTEM_REPORT_EXPORTED'];
+
+    /** @param array<string, mixed> $metadata */
+    public function record(string $event, ?User $actor = null, ?Model $subject = null, ?int $divisionId = null, array $metadata = []): AuditLog
+    {
+        if (! in_array($event, self::EVENTS, true)) {
+            throw new InvalidArgumentException('Audit event is not registered.');
+        }
+        $log = new AuditLog;
+        $log->actor()->associate($actor);
+        $log->fill(['event' => $event, 'subject_type' => $subject === null ? null : class_basename($subject), 'subject_id' => $subject?->getKey(), 'division_id' => $divisionId, 'metadata' => $this->sanitize($metadata), 'created_at' => now()]);
+        $log->save();
+
+        return $log;
+    }
+
+    /** @param array<string, mixed> $metadata
+     * @return array<string, int|bool|string>
+     */
+    public function sanitize(array $metadata): array
+    {
+        $safe = [];
+        foreach (['version', 'file_size', 'from_division_id', 'to_division_id'] as $key) {
+            if (isset($metadata[$key]) && is_int($metadata[$key]) && $metadata[$key] >= 0) {
+                $safe[$key] = $metadata[$key];
+            }
+        }
+        if (isset($metadata['is_active']) && is_bool($metadata['is_active'])) {
+            $safe['is_active'] = $metadata['is_active'];
+        }
+        $choices = ['to_role' => ['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka'],
+            'operation' => ['add-question', 'update-question', 'delete-question', 'add-option', 'update-option', 'delete-option', 'reorder-questions', 'reorder-options'],
+            'section' => ['pages', 'organization', 'faqs', 'settings', 'divisions', 'news', 'categories', 'links', 'downloads']];
+        foreach ($choices as $key => $allowed) {
+            if (isset($metadata[$key]) && in_array($metadata[$key], $allowed, true)) {
+                $safe[$key] = $metadata[$key];
+            }
+        }
+
+        return $safe;
+    }
+}

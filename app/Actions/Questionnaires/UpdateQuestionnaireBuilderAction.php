@@ -6,6 +6,7 @@ use App\Models\Question;
 use App\Models\Questionnaire;
 use App\Models\QuestionOption;
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -65,6 +66,7 @@ class UpdateQuestionnaireBuilderAction
             } else {
                 abort(404);
             }
+            app(AuditRecorder::class)->record('QUESTIONNAIRE_BUILDER_UPDATED', $actor, $locked, metadata: ['operation' => $operation]);
             DB::afterCommit(fn () => Log::notice('QUESTIONNAIRE_BUILDER_UPDATED', ['actor_id' => $actor->id, 'subject_id' => $locked->id, 'operation' => $operation]));
         });
     }

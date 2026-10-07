@@ -30,6 +30,15 @@ return [
 
     'disks' => [
 
+        'report_archives' => [
+            'driver' => 'local',
+            'root' => storage_path('app/report-archives-private'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public_downloads' => [
             'driver' => 'local',
             'root' => storage_path('app/public-downloads'),

@@ -9,10 +9,12 @@ use App\Models\Division;
 use App\Models\OrganizationMember;
 use App\Models\PostCategory;
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicContentRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 
@@ -73,7 +75,10 @@ class PublicContentController extends Controller
         Gate::authorize('managePublicContent', [User::class, $section]);
         abort_unless(in_array($section, ['news', 'downloads'], true), 403);
         $model = $this->registry->model($section)->newQuery()->findOrFail($record);
-        $model->delete();
+        DB::transaction(function () use ($model, $section): void {
+            $model->delete();
+            app(AuditRecorder::class)->record('PUBLIC_CONTENT_DELETED', auth()->user() instanceof User ? auth()->user() : null, $model, metadata: ['section' => $section]);
+        });
         Log::notice('PUBLIC_CONTENT_DELETED', ['actor_id' => auth()->id(), 'section' => $section, 'subject_id' => $model->getKey()]);
 
         return to_route('public-content.index', $section)->with('status', 'Konten dihapus dari publikasi.');

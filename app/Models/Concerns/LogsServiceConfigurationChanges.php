@@ -2,6 +2,11 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\ServiceRequirement;
+use App\Models\ServiceType;
+use App\Models\ServiceWorkflowStep;
+use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +17,8 @@ trait LogsServiceConfigurationChanges
     public static function bootLogsServiceConfigurationChanges(): void
     {
         $record = function (Model $model, string $action): void {
+            $divisionId = $model instanceof ServiceType ? $model->division_id : (($model instanceof ServiceRequirement || $model instanceof ServiceWorkflowStep) ? $model->serviceType->division_id : null);
+            app(AuditRecorder::class)->record($action, Auth::user() instanceof User ? Auth::user() : null, $model, $divisionId);
             $context = [
                 'actor_id' => Auth::id(),
                 'subject_type' => $model::class,

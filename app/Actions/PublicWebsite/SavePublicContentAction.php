@@ -3,6 +3,7 @@
 namespace App\Actions\PublicWebsite;
 
 use App\Models\User;
+use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicContentRegistry;
 use App\Services\PublicWebsite\PublicUploadValidator;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,7 @@ class SavePublicContentAction
                     $attributes['author_id'] = $actor->id;
                 }
                 $record->fill($attributes)->save();
+                app(AuditRecorder::class)->record('PUBLIC_CONTENT_SAVED', $actor, $record, metadata: ['section' => $section]);
                 DB::afterCommit(fn () => Log::notice('PUBLIC_CONTENT_SAVED', ['actor_id' => $actor->id, 'section' => $section, 'subject_id' => $record->getKey()]));
 
                 return $record;

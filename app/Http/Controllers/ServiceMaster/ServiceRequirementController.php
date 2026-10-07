@@ -8,6 +8,7 @@ use App\Models\ServiceRequirement;
 use App\Models\ServiceType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ServiceRequirementController extends Controller
@@ -24,7 +25,7 @@ class ServiceRequirementController extends Controller
 
     public function store(ServiceRequirementRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        $serviceType->requirements()->create($request->validated());
+        DB::transaction(fn () => $serviceType->requirements()->create($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil ditambahkan.');
     }
@@ -40,7 +41,7 @@ class ServiceRequirementController extends Controller
 
     public function update(ServiceRequirementRequest $request, ServiceType $serviceType, ServiceRequirement $requirement): RedirectResponse
     {
-        $requirement->update($request->validated());
+        DB::transaction(fn () => $requirement->update($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil disimpan.');
     }
@@ -48,7 +49,7 @@ class ServiceRequirementController extends Controller
     public function destroy(ServiceType $serviceType, ServiceRequirement $requirement): RedirectResponse
     {
         Gate::authorize('delete', $requirement);
-        $requirement->delete();
+        DB::transaction(fn () => $requirement->delete());
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil dihapus.');
     }

@@ -20,6 +20,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['code', 'name', 'slug', 'description', 'duties', 'is_active'])]
 class Division extends Model
 {
+    /** @return HasMany<ReportArchive, $this> */
+    public function reportArchives(): HasMany
+    {
+        return $this->hasMany(ReportArchive::class);
+    }
+
     /** @use HasFactory<DivisionFactory> */
     use HasFactory;
 

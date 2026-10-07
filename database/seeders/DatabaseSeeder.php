@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             DevelopmentSuperAdminSeeder::class,
             ServiceMasterSeeder::class,
             PublicWebsiteSeeder::class,
+            ReportTypeSeeder::class,
         ]);
     }
 }
