@@ -6,6 +6,12 @@ use App\Models\User;
 
 class UserPolicy
 {
+    public function viewDashboard(User $user): bool
+    {
+        return $user->canAccessApplication() && $user->can('view-submission')
+            && $user->hasAnyRole(['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka']);
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->canAccessApplication() && $user->hasRole('super_admin') && $user->can('manage-users');

@@ -11,7 +11,7 @@ use App\Http\Requests\Submissions\ReviewSubmissionRequest;
 use App\Http\Requests\Submissions\VerifySubmissionRequest;
 use App\Models\Submission;
 use App\Models\User;
-use App\Policies\SubmissionPolicy;
+use App\Services\Submissions\SubmissionAccessQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,28 +19,12 @@ use Illuminate\Support\Facades\Gate;
 
 class SubmissionWorkflowController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, SubmissionAccessQuery $access): View
     {
         Gate::authorize('reviewAny', Submission::class);
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
-        $roleKeys = app(SubmissionPolicy::class)->reviewableRoleKeys($actor);
-        $submissions = Submission::with(['serviceType', 'division', 'currentWorkflowStep'])
-            ->whereIn('status', ['SUBMITTED', 'IN_REVIEW', 'REVISED'])
-            ->where(function ($query) use ($roleKeys, $actor): void {
-                foreach ($roleKeys as $roleKey) {
-                    $query->orWhere(function ($candidate) use ($roleKey, $actor): void {
-                        $candidate->whereHas('currentWorkflowStep', fn ($step) => $step->where('role_key', $roleKey));
-                        if ($roleKey === 'kepala_bagian') {
-                            $candidate->where('division_id', $actor->division_id);
-                        }
-                        if (in_array($roleKey, ['super_admin', 'kepala_lpka'], true)) {
-                            $candidate->where('is_confidential', false);
-                            $candidate->whereHas('serviceType', fn ($service) => $service->where('is_confidential', false));
-                        }
-                    });
-                }
-            })
+        $submissions = $access->workflowQueue($actor)->with(['serviceType', 'division', 'currentWorkflowStep'])
             ->orderByRaw("CASE status WHEN 'SUBMITTED' THEN 0 WHEN 'REVISED' THEN 1 ELSE 2 END")
             ->orderBy('submitted_at')
             ->paginate(20);

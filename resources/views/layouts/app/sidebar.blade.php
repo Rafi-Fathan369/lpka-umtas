@@ -11,36 +11,33 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
+                <flux:sidebar.group heading="Layanan LPKA" class="grid">
+                    @can('viewDashboard', \App\Models\User::class)
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-                    @if(auth()->user()->hasRole('super_admin') && auth()->user()->can('manage-services'))
-                        <flux:sidebar.item icon="clipboard-document-list" :href="route('services.index')" :current="request()->routeIs('services.*')" wire:navigate>
-                            Master Layanan
-                        </flux:sidebar.item>
-                    @endif
+                    @endcan
                     @can('viewAny', \App\Models\Submission::class)
-                        <flux:sidebar.item icon="document-text" :href="route('submissions.index')" :current="request()->routeIs('submissions.*')" wire:navigate>Pengajuan Saya</flux:sidebar.item>
+                        <flux:sidebar.item icon="document-text" :href="route('submissions.index')" :current="request()->routeIs('submissions.index', 'submissions.show', 'submissions.history')" wire:navigate>Pengajuan Saya</flux:sidebar.item>
+                    @endcan
+                    @can('create', \App\Models\Submission::class)
+                        <flux:sidebar.item icon="plus" :href="route('submissions.create')" :current="request()->routeIs('submissions.create')" wire:navigate>Buat Pengajuan</flux:sidebar.item>
                     @endcan
                     @can('reviewAny', \App\Models\Submission::class)
-                        <flux:sidebar.item icon="inbox-stack" :href="route('workflow.queue')" :current="request()->routeIs('workflow.*')" wire:navigate>Antrian Pemeriksaan</flux:sidebar.item>
+                        <flux:sidebar.item icon="inbox-stack" :href="route('workflow.queue')" :current="request()->routeIs('workflow.*')" wire:navigate>{{ auth()->user()->hasRole('kepala_bagian') ? 'Pengajuan Masuk / Workflow' : (auth()->user()->hasRole('super_admin') ? 'Workflow / Pengajuan' : 'Menunggu Persetujuan / Workflow') }}</flux:sidebar.item>
                     @endcan
-                    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>Notifikasi @if(auth()->user()->unreadNotifications()->exists())<span class="ms-auto text-xs">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</flux:sidebar.item>
+                    @if(auth()->user()->hasRole('super_admin') && auth()->user()->can('manage-services'))
+                        <flux:sidebar.item icon="clipboard-document-list" :href="route('services.index')" :current="request()->routeIs('services.*')" wire:navigate>Layanan</flux:sidebar.item>
+                    @endif
+                    @php($unreadCount = auth()->user()->unreadNotifications()->count())
+                    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>Notifikasi @if($unreadCount)<span class="ms-auto text-xs">{{ $unreadCount }}</span>@endif</flux:sidebar.item>
+                    @if(auth()->user()->hasAnyRole(['mahasiswa', 'kepala_bagian', 'kepala_lpka']))
+                        <flux:sidebar.item icon="user" :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>Profil</flux:sidebar.item>
+                    @endif
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
             <flux:spacer />
-
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
-            </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
