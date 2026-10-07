@@ -1,0 +1,5 @@
+@extends('public.layout')
+@section('title', $division->name)
+@section('content')
+<div class="public-container py-12"><p class="public-eyebrow">Bagian {{ $division->code }}</p><h1 class="public-page-title max-w-4xl">{{ $division->name }}</h1><p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $division->description ?: 'Informasi publik bagian sedang dilengkapi.' }}</p>@if($division->duties)<section class="mt-10 max-w-3xl"><h2 class="text-2xl font-medium">Tugas dan fungsi</h2><p class="mt-5 whitespace-pre-line leading-loose text-zinc-700">{{ $division->duties }}</p></section>@endif<section class="public-section"><h2 class="mb-6 text-2xl font-medium">Layanan bagian</h2><ul class="divide-y divide-zinc-200">@forelse($services as $service)<li class="py-4"><a href="{{ route('public.service', $service->slug) }}" class="public-text-link">{{ $service->name }}</a></li>@empty<li class="py-4 text-sm text-zinc-600">Belum ada layanan aktif.</li>@endforelse</ul></section><section><h2 class="mb-6 text-2xl font-medium">Berita bagian</h2>@include('public.news-list')<div class="mt-6">{{ $posts->links() }}</div></section></div>
+@endsection

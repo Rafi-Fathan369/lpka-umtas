@@ -30,6 +30,9 @@
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('services.index')" :current="request()->routeIs('services.*')" wire:navigate>Layanan</flux:sidebar.item>
                     @endif
                     @php($unreadCount = auth()->user()->unreadNotifications()->count())
+                    @can('managePublicContent', [\App\Models\User::class, 'news'])
+                        <flux:sidebar.item icon="newspaper" :href="route('public-content.index', 'news')" :current="request()->routeIs('public-content.*')" wire:navigate>Website Publik</flux:sidebar.item>
+                    @endcan
                     <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>Notifikasi @if($unreadCount)<span class="ms-auto text-xs">{{ $unreadCount }}</span>@endif</flux:sidebar.item>
                     @if(auth()->user()->hasAnyRole(['mahasiswa', 'kepala_bagian', 'kepala_lpka']))
                         <flux:sidebar.item icon="user" :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>Profil</flux:sidebar.item>

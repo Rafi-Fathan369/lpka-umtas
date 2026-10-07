@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Services\PublicWebsite;
+
+use App\Models\Division;
+use App\Models\Download;
+use App\Models\Faq;
+use App\Models\OrganizationMember;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\PostCategory;
+use App\Models\PublicSiteSetting;
+use App\Models\QuickLink;
+use Illuminate\Database\Eloquent\Model;
+
+class PublicContentRegistry
+{
+    public const SECTIONS = ['pages', 'organization', 'faqs', 'news', 'categories', 'links', 'downloads', 'settings', 'divisions'];
+
+    public function model(string $section): Model
+    {
+        return match ($section) {
+            'pages' => new Page, 'organization' => new OrganizationMember, 'faqs' => new Faq,
+            'news' => new Post, 'categories' => new PostCategory, 'links' => new QuickLink,
+            'downloads' => new Download, 'settings' => new PublicSiteSetting, 'divisions' => new Division,
+            default => abort(404),
+        };
+    }
+
+    public function permission(string $section): string
+    {
+        return match ($section) {
+            'news', 'categories' => 'manage-news', 'links' => 'manage-quick-links', 'downloads' => 'manage-downloads',
+            'pages', 'organization', 'faqs', 'settings', 'divisions' => 'manage-settings', default => abort(404),
+        };
+    }
+
+    public function label(string $section): string
+    {
+        return match ($section) {
+            'pages' => 'Halaman institusi', 'organization' => 'Struktur organisasi', 'faqs' => 'FAQ', 'news' => 'Berita',
+            'categories' => 'Kategori berita', 'links' => 'Portal', 'downloads' => 'Unduhan publik', 'settings' => 'Identitas & kontak', 'divisions' => 'Informasi bagian', default => abort(404),
+        };
+    }
+
+    public function canCreate(string $section): bool
+    {
+        return ! in_array($section, ['pages', 'settings', 'divisions'], true);
+    }
+
+    /** @return array<string, array{label: string, type: string}> */
+    public function fields(string $section): array
+    {
+        $definitions = match ($section) {
+            'pages' => ['title' => ['Judul', 'text'], 'content' => ['Isi halaman', 'textarea'], 'meta_description' => ['Deskripsi pencarian', 'textarea'], 'is_active' => ['Tampil publik', 'boolean']],
+            'organization' => ['name' => ['Nama (isi sesuai data resmi)', 'text'], 'position' => ['Jabatan', 'text'], 'parent_id' => ['Atasan dalam struktur', 'select'], 'division_id' => ['Bagian', 'select'], 'photo' => ['Foto resmi (JPG/PNG/WebP)', 'image'], 'photo_alt' => ['Deskripsi foto', 'text'], 'sort_order' => ['Urutan tampil', 'number'], 'is_active' => ['Aktif', 'boolean']],
+            'faqs' => ['question' => ['Pertanyaan', 'text'], 'answer' => ['Jawaban', 'textarea'], 'sort_order' => ['Urutan tampil', 'number'], 'is_active' => ['Aktif', 'boolean']],
+            'categories' => ['name' => ['Nama', 'text'], 'slug' => ['Slug', 'text']],
+            'news' => ['title' => ['Judul', 'text'], 'slug' => ['Slug', 'text'], 'category_id' => ['Kategori', 'select'], 'division_id' => ['Bagian terkait', 'select'], 'excerpt' => ['Ringkasan', 'textarea'], 'content' => ['Isi berita', 'textarea'], 'thumbnail' => ['Foto berita (JPG/PNG/WebP)', 'image'], 'thumbnail_alt' => ['Deskripsi foto', 'text'], 'status' => ['Status', 'select'], 'published_at' => ['Tanggal publikasi', 'datetime-local']],
+            'links' => ['name' => ['Nama', 'text'], 'url' => ['Alamat portal (HTTP/HTTPS)', 'url'], 'description' => ['Deskripsi', 'textarea'], 'sort_order' => ['Urutan tampil', 'number'], 'is_active' => ['Aktif', 'boolean']],
+            'downloads' => ['title' => ['Judul', 'text'], 'slug' => ['Slug', 'text'], 'description' => ['Deskripsi', 'textarea'], 'category' => ['Kategori', 'text'], 'file' => ['Dokumen untuk PUBLIK (PDF/DOCX/XLSX, maksimal 20 MB)', 'file'], 'is_active' => ['Aktif', 'boolean'], 'published_at' => ['Tanggal publikasi', 'datetime-local']],
+            'settings' => ['institution_name' => ['Nama lembaga', 'text'], 'short_description' => ['Deskripsi singkat', 'textarea'], 'hero_image' => ['Foto utama resmi (JPG/PNG/WebP)', 'image'], 'hero_alt' => ['Deskripsi foto utama', 'text'], 'email' => ['Email resmi', 'email'], 'phone' => ['Telepon resmi', 'text'], 'address' => ['Alamat', 'textarea'], 'office_hours' => ['Jam layanan', 'text']],
+            'divisions' => ['description' => ['Deskripsi publik', 'textarea'], 'duties' => ['Tugas dan fungsi publik', 'textarea']],
+            default => abort(404),
+        };
+        $fields = [];
+        foreach ($definitions as $key => [$label, $type]) {
+            $fields[$key] = ['label' => $label, 'type' => $type];
+        }
+
+        return $fields;
+    }
+}

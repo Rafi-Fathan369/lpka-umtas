@@ -30,6 +30,21 @@ return [
 
     'disks' => [
 
+        'public_downloads' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public-downloads'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+        'public_media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public-media'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'submissions' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property bool $is_active
  */
-#[Fillable(['code', 'name', 'slug', 'description', 'is_active'])]
+#[Fillable(['code', 'name', 'slug', 'description', 'duties', 'is_active'])]
 class Division extends Model
 {
     /** @use HasFactory<DivisionFactory> */

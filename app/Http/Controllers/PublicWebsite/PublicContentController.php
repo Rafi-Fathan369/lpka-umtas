@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\PublicWebsite;
+
+use App\Actions\PublicWebsite\SavePublicContentAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicWebsite\SavePublicContentRequest;
+use App\Models\Division;
+use App\Models\OrganizationMember;
+use App\Models\PostCategory;
+use App\Models\User;
+use App\Services\PublicWebsite\PublicContentRegistry;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+
+class PublicContentController extends Controller
+{
+    public function __construct(private PublicContentRegistry $registry) {}
+
+    public function index(string $section): View
+    {
+        Gate::authorize('managePublicContent', [User::class, $section]);
+
+        return view('public-content.index', ['section' => $section, 'registry' => $this->registry, 'records' => $this->registry->model($section)->newQuery()->latest('updated_at')->paginate(20)]);
+    }
+
+    public function create(string $section): View
+    {
+        Gate::authorize('managePublicContent', [User::class, $section]);
+        abort_unless($this->registry->canCreate($section), 403);
+
+        return $this->form($section, $this->registry->model($section));
+    }
+
+    public function edit(string $section, string $record): View
+    {
+        Gate::authorize('managePublicContent', [User::class, $section]);
+
+        return $this->form($section, $this->registry->model($section)->newQuery()->findOrFail($record));
+    }
+
+    private function form(string $section, Model $record): View
+    {
+        return view('public-content.form', ['section' => $section, 'record' => $record, 'registry' => $this->registry,
+            'choices' => ['category_id' => PostCategory::orderBy('name')->pluck('name', 'id')->all(), 'division_id' => Division::orderBy('name')->pluck('name', 'id')->all(), 'parent_id' => OrganizationMember::where('id', '!=', $record->getKey() ?? 0)->orderBy('sort_order')->pluck('position', 'id')->all(), 'status' => ['DRAFT' => 'Draf', 'PUBLISHED' => 'Publikasi']]]);
+    }
+
+    public function store(SavePublicContentRequest $request, SavePublicContentAction $action): RedirectResponse
+    {
+        return $this->save($request, $action);
+    }
+
+    public function update(SavePublicContentRequest $request, SavePublicContentAction $action): RedirectResponse
+    {
+        return $this->save($request, $action);
+    }
+
+    private function save(SavePublicContentRequest $request, SavePublicContentAction $action): RedirectResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+        $section = $request->section();
+        $action->execute($section, $request->record() ?? $this->registry->model($section), $actor, $request->validated());
+
+        return to_route('public-content.index', $section)->with('status', 'Konten publik berhasil disimpan.');
+    }
+
+    public function destroy(string $section, string $record): RedirectResponse
+    {
+        Gate::authorize('managePublicContent', [User::class, $section]);
+        abort_unless(in_array($section, ['news', 'downloads'], true), 403);
+        $model = $this->registry->model($section)->newQuery()->findOrFail($record);
+        $model->delete();
+        Log::notice('PUBLIC_CONTENT_DELETED', ['actor_id' => auth()->id(), 'section' => $section, 'subject_id' => $model->getKey()]);
+
+        return to_route('public-content.index', $section)->with('status', 'Konten dihapus dari publikasi.');
+    }
+}

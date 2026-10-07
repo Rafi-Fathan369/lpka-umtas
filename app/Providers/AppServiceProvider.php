@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
 use App\Models\User;
+use App\Services\PublicWebsite\PublicSiteQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Contracts\PasskeyUser;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        View::composer(['public.home', 'public.page', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
 
         RateLimiter::for('submission-write', fn (Request $request) => Limit::perMinute(20)->by('submission:'.$request->user()?->id));
         RateLimiter::for('guest-submission', fn (Request $request) => Limit::perHour(5)->by('guest-create:'.$request->ip()));

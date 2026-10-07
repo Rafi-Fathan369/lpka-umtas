@@ -3,9 +3,16 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Services\PublicWebsite\PublicContentRegistry;
 
 class UserPolicy
 {
+    public function managePublicContent(User $user, string $section): bool
+    {
+        return in_array($section, PublicContentRegistry::SECTIONS, true) && $user->canAccessApplication()
+            && $user->hasRole('super_admin') && $user->can(app(PublicContentRegistry::class)->permission($section));
+    }
+
     public function viewDashboard(User $user): bool
     {
         return $user->canAccessApplication() && $user->can('view-submission')
