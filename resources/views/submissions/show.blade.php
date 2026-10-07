@@ -38,9 +38,10 @@
                 </div>
             @endcan
         </section>
-        <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Catatan</h2>@forelse ($comments as $comment)<div class="border-b border-zinc-200 py-3 dark:border-zinc-700"><p class="text-xs">{{ $comment->created_at->format('d/m/Y H:i') }}{{ $comment->visibility === 'INTERNAL' ? ' · Internal' : '' }}</p><p class="mt-2 whitespace-pre-wrap text-sm">{{ $comment->body }}</p></div>@empty<p class="text-sm">Belum ada catatan untuk ditampilkan.</p>@endforelse
+        <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Catatan</h2>@forelse ($comments as $comment)<div class="border-b border-zinc-200 py-3 dark:border-zinc-700"><p class="text-xs">{{ $comment->created_at->format('d/m/Y H:i') }}{{ $comment->visibility === 'INTERNAL' ? ' Â· Internal' : '' }}</p><p class="mt-2 whitespace-pre-wrap text-sm">{{ $comment->body }}</p></div>@empty<p class="text-sm">Belum ada catatan untuk ditampilkan.</p>@endforelse
             <form method="POST" action="{{ route('submissions.comments.store', $submission) }}" class="space-y-3">@csrf<flux:textarea name="body" label="Tambah catatan" required maxlength="10000">{{ old('body') }}</flux:textarea>@can('internal', [\App\Models\SubmissionComment::class, $submission])<flux:select name="visibility" label="Visibilitas"><option value="APPLICANT">Dapat dilihat pemohon</option><option value="INTERNAL">Internal</option></flux:select>@else<input type="hidden" name="visibility" value="APPLICANT">@endcan<flux:button type="submit">Simpan catatan</flux:button></form>
         </section>
         <section class="space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h2 class="text-lg font-semibold">Riwayat pengajuan</h2>@include('submissions.timeline')<a href="{{ route('submissions.history', $submission) }}" class="text-sm underline">Lihat halaman riwayat</a></section>
     </div>
+@include('ai.documents')
 </x-layouts::app>

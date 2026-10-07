@@ -44,6 +44,12 @@
                     @can('manageIntegrations')
                         <flux:sidebar.item icon="link" :href="route('integrations.index')" :current="request()->routeIs('integrations.*')" wire:navigate>Integrasi</flux:sidebar.item>
                     @endcan
+                    @can('useAi')
+                        <flux:sidebar.item icon="chat-bubble-left-right" :href="route('ai.assistant')" :current="request()->routeIs('ai.assistant')" wire:navigate>Bantuan AI</flux:sidebar.item>
+                    @endcan
+                    @can('manageAi')
+                        <flux:sidebar.item icon="cog-6-tooth" :href="route('ai.management')" :current="request()->routeIs('ai.management')" wire:navigate>Pengelolaan AI</flux:sidebar.item>
+                    @endcan
                     @can('managePublicContent', [\App\Models\User::class, 'news'])
                         <flux:sidebar.item icon="newspaper" :href="route('public-content.index', 'news')" :current="request()->routeIs('public-content.*')" wire:navigate>Website Publik</flux:sidebar.item>
                     @endcan

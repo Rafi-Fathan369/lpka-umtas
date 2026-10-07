@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_confidential
  * @property string|null $guest_email
  * @property string|null $guest_nim
+ * @property string|null $guest_name
+ * @property string|null $guest_phone
  * @property-read ServiceType $serviceType
  * @property int|null $current_workflow_step_id
  * @property-read ServiceWorkflowStep|null $currentWorkflowStep

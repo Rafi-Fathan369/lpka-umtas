@@ -1,0 +1,3 @@
+@can('useAi')
+<section class="mx-auto mt-6 max-w-6xl border-t border-zinc-300 pt-5"><h2 class="text-lg font-semibold">Ringkasan bantuan AI</h2><form method="POST" action="{{ route('ai.questionnaire', $questionnaire) }}" class="mt-3 space-y-3">@csrf<p class="text-xs text-zinc-500">Distribusi digunakan tanpa identitas responden. Sampel teks dibatasi dan memerlukan tiga respons. Penyaringan otomatis tidak menjamin seluruh identitas dalam teks bebas terhapus.</p><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="include_text" value="1">Sertakan sampel teks yang disetujui untuk pemrosesan AI</label><button type="submit" class="rounded-md border border-zinc-300 px-3 py-2 text-sm">Minta ringkasan</button></form></section>
+@endcan

@@ -40,4 +40,5 @@
         <div class="mt-6">{{ $responses->links() }}</div>
     </section>
 </div>
+@include('ai.questionnaire-form')
 </x-layouts::app>

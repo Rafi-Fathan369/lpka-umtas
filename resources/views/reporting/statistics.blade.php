@@ -60,4 +60,5 @@
         <section class="border-t border-zinc-300 pt-6"><h2 class="text-lg font-medium">Kuesioner</h2><p class="mt-3 text-sm">Kuesioner aktif saat ini: {{ $questionnaireTotals['active'] }} · Respons pada periode: {{ $questionnaireTotals['responses'] }}</p><p class="mt-2 text-xs text-zinc-500">Rincian hasil tersedia pada pengelolaan kuesioner sesuai izin terpisah.</p></section>
     @endif
 </div>
+@include('ai.report-form')
 </x-layouts::app>
