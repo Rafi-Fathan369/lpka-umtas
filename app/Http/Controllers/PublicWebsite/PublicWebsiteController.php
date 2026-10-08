@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\PublicWebsite;
 
+use App\Enums\OrmawaCategory;
 use App\Http\Controllers\Controller;
 use App\Models\Division;
 use App\Models\Download;
 use App\Models\Faq;
-use App\Models\OrganizationMember;
+use App\Models\Ormawa;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\PostCategory;
@@ -27,9 +28,25 @@ class PublicWebsiteController extends Controller
     {
         abort_unless(in_array($slug, ['tentang-lpka', 'visi-misi', 'struktur-organisasi', 'tugas-fungsi'], true), 404);
         $page = Page::published()->where('slug', $slug)->firstOrFail();
-        $members = $slug === 'struktur-organisasi' ? OrganizationMember::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()->groupBy('parent_id') : collect();
 
-        return view('public.page', compact('page', 'members'));
+        return view('public.page', compact('page'));
+    }
+
+    public function ormawas(Request $request): View
+    {
+        $category = $request->query('kategori');
+        abort_if($category !== null && (! is_string($category) || OrmawaCategory::tryFrom($category) === null), 404);
+        $query = Ormawa::active()->ordered();
+        if ($category !== null) {
+            $query->where('category', $category);
+        }
+
+        return view('public.ormawas', ['ormawas' => $query->paginate(12)->withQueryString(), 'selectedCategory' => $category]);
+    }
+
+    public function ormawa(string $slug): View
+    {
+        return view('public.ormawa', ['ormawa' => Ormawa::active()->where('slug', $slug)->firstOrFail()]);
     }
 
     public function division(string $slug): View

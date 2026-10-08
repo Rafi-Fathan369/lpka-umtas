@@ -41,7 +41,7 @@ class AuditRecorder
         }
         $choices = ['integration' => ['siakad', 'sso', 'tracer', 'email', 'whatsapp'], 'to_role' => ['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka'],
             'operation' => ['add-question', 'update-question', 'delete-question', 'add-option', 'update-option', 'delete-option', 'reorder-questions', 'reorder-options'],
-            'section' => ['pages', 'organization', 'faqs', 'settings', 'divisions', 'news', 'categories', 'links', 'downloads']];
+            'section' => ['pages', 'organization', 'ormawas', 'faqs', 'settings', 'divisions', 'news', 'categories', 'links', 'downloads']];
         foreach ($choices as $key => $allowed) {
             if (isset($metadata[$key]) && in_array($metadata[$key], $allowed, true)) {
                 $safe[$key] = $metadata[$key];

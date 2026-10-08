@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\PublicWebsite;
 
+use App\Enums\OrmawaCategory;
 use App\Models\OrganizationMember;
+use App\Models\Ormawa;
 use App\Models\User;
+use App\Rules\SafeInstagramUrl;
 use App\Services\PublicWebsite\PublicContentRegistry;
 use App\Services\PublicWebsite\PublicUploadValidator;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +45,19 @@ class SavePublicContentRequest extends FormRequest
         return $section;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->section() === 'ormawas' && ! $this->filled('slug')) {
+            $record = $this->record();
+            $name = $this->input('name');
+            if ($record) {
+                $this->merge(['slug' => $record->getAttribute('slug')]);
+            } elseif (is_string($name)) {
+                $this->merge(['slug' => Ormawa::availableSlug($name)]);
+            }
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -61,14 +77,20 @@ class SavePublicContentRequest extends FormRequest
             'categories' => ['name' => ['required', 'string', 'max:255'], 'slug' => $slug],
             'faqs' => ['question' => ['required', 'string', 'max:255'], 'answer' => ['required', 'string', 'max:10000'], 'sort_order' => $order, 'is_active' => $active],
             'organization' => ['name' => $short, 'position' => ['required', 'string', 'max:255'], 'parent_id' => ['nullable', 'integer', 'exists:organization_members,id'], 'division_id' => ['nullable', 'integer', 'exists:divisions,id'], 'photo' => $image, 'photo_alt' => ['nullable', 'required_with:photo', 'string', 'max:255'], 'sort_order' => $order, 'is_active' => $active],
+            'ormawas' => ['name' => ['required', 'string', 'max:255'], 'abbreviation' => $short, 'slug' => $slug, 'category' => ['required', Rule::enum(OrmawaCategory::class)], 'logo' => $image, 'logo_alt' => ['nullable', 'required_with:logo', 'string', 'max:255'], 'description' => $body, 'instagram_url' => ['nullable', 'string', 'max:2048', new SafeInstagramUrl], 'sort_order' => $order, 'is_active' => $active],
             'news' => ['title' => ['required', 'string', 'max:255'], 'slug' => $slug, 'category_id' => ['required', 'integer', 'exists:post_categories,id'], 'division_id' => ['nullable', 'integer', 'exists:divisions,id'], 'excerpt' => ['nullable', 'string', 'max:1000'], 'content' => ['required', 'string', 'max:50000'], 'thumbnail' => $image, 'thumbnail_alt' => ['nullable', 'required_with:thumbnail', 'string', 'max:255'], 'status' => ['required', Rule::in(['DRAFT', 'PUBLISHED'])], 'published_at' => ['nullable', 'required_if:status,PUBLISHED', 'date']],
             'links' => ['name' => ['required', 'string', 'max:255'], 'url' => ['nullable', 'required_if:is_active,1', 'required_if:is_active,true', 'url:http,https', 'max:2048'], 'description' => $body, 'sort_order' => $order, 'is_active' => $active],
             'downloads' => ['title' => ['required', 'string', 'max:255'], 'slug' => $slug, 'description' => $body, 'category' => $short, 'file' => [$record ? 'nullable' : 'required', 'file', 'max:20480', 'extensions:pdf,docx,xlsx'], 'is_active' => $active, 'published_at' => ['nullable', 'required_if:is_active,1', 'required_if:is_active,true', 'date']],
-            'settings' => ['institution_name' => ['required', 'string', 'max:255'], 'short_description' => ['nullable', 'string', 'max:500'], 'hero_image' => $image, 'hero_alt' => ['nullable', 'required_with:hero_image', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:50'], 'address' => $body, 'office_hours' => $short],
+            'settings' => ['institution_name' => ['required', 'string', 'max:255'], 'hero_title' => $short, 'short_description' => ['nullable', 'string', 'max:500'], 'hero_image' => $image, 'hero_alt' => ['nullable', 'required_with:hero_image', 'string', 'max:255'], 'greeting_name' => $short, 'greeting_position' => $short, 'greeting_content' => $body, 'greeting_photo' => $image, 'greeting_photo_alt' => ['nullable', 'required_with:greeting_photo', 'string', 'max:255'], 'greeting_is_active' => ['sometimes', 'boolean'], 'structure_image' => $image, 'structure_image_alt' => ['nullable', 'required_with:structure_image', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:50'], 'address' => $body, 'office_hours' => $short],
             default => abort(404),
         };
         foreach (['file_path', 'stored_name', 'original_name', 'mime_type', 'file_size', 'uploaded_by', 'author_id', 'key'] as $metadata) {
             $rules[$metadata] = ['prohibited'];
+        }
+        foreach ($registry->uploadFields($section) as $field) {
+            if ($field !== 'file') {
+                $rules['remove_'.$field] = ['sometimes', 'boolean'];
+            }
         }
         if (in_array($section, ['pages', 'divisions'], true)) {
             $rules['slug'] = ['prohibited'];
@@ -82,9 +104,14 @@ class SavePublicContentRequest extends FormRequest
     {
         return [function (Validator $validator): void {
             if ($validator->errors()->isEmpty()) {
-                foreach (['file', 'thumbnail', 'photo', 'hero_image'] as $field) {
+                foreach (app(PublicContentRegistry::class)->uploadFields($this->section()) as $field) {
                     $upload = $this->file($field);
                     if ($upload instanceof UploadedFile) {
+                        if ($this->boolean('remove_'.$field)) {
+                            $validator->errors()->add($field, 'Pilih unggah atau hapus gambar, bukan keduanya.');
+
+                            continue;
+                        }
                         try {
                             app(PublicUploadValidator::class)->validate($upload, $field);
                         } catch (ValidationException $exception) {

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -28,10 +29,28 @@ class SavePublicContentAction
         $paths = [];
         try {
             return DB::transaction(function () use ($section, $record, $actor, $data, $registry, &$paths): Model {
+                if ($record->exists) {
+                    $record = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+                }
                 $attributes = array_intersect_key($data, $registry->fields($section));
-                foreach (['thumbnail', 'photo', 'hero_image', 'file'] as $field) {
+                foreach ($registry->uploadFields($section) as $field) {
                     $upload = $attributes[$field] ?? null;
                     unset($attributes[$field]);
+                    $remove = $data['remove_'.$field] ?? false;
+                    if (! in_array($remove, [false, true, 0, 1, '0', '1'], true)) {
+                        throw ValidationException::withMessages(['remove_'.$field => 'Pilihan hapus gambar tidak valid.']);
+                    }
+                    if ($field !== 'file' && $remove) {
+                        if ($upload !== null) {
+                            throw ValidationException::withMessages([$field => 'Pilih unggah atau hapus gambar, bukan keduanya.']);
+                        }
+                        $attributes[$field] = null;
+
+                        continue;
+                    }
+                    if ($upload !== null && ! $upload instanceof UploadedFile) {
+                        throw ValidationException::withMessages([$field => 'Berkas harus diunggah melalui formulir.']);
+                    }
                     if (! $upload instanceof UploadedFile) {
                         continue;
                     }

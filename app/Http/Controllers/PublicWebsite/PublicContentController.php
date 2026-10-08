@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\PublicWebsite;
 
 use App\Actions\PublicWebsite\SavePublicContentAction;
+use App\Enums\OrmawaCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PublicWebsite\SavePublicContentRequest;
 use App\Models\Division;
@@ -47,7 +48,7 @@ class PublicContentController extends Controller
     private function form(string $section, Model $record): View
     {
         return view('public-content.form', ['section' => $section, 'record' => $record, 'registry' => $this->registry,
-            'choices' => ['category_id' => PostCategory::orderBy('name')->pluck('name', 'id')->all(), 'division_id' => Division::orderBy('name')->pluck('name', 'id')->all(), 'parent_id' => OrganizationMember::where('id', '!=', $record->getKey() ?? 0)->orderBy('sort_order')->pluck('position', 'id')->all(), 'status' => ['DRAFT' => 'Draf', 'PUBLISHED' => 'Publikasi']]]);
+            'choices' => ['category' => OrmawaCategory::options(), 'category_id' => PostCategory::orderBy('name')->pluck('name', 'id')->all(), 'division_id' => Division::orderBy('name')->pluck('name', 'id')->all(), 'parent_id' => OrganizationMember::where('id', '!=', $record->getKey() ?? 0)->orderBy('sort_order')->pluck('position', 'id')->all(), 'status' => ['DRAFT' => 'Draf', 'PUBLISHED' => 'Publikasi']]]);
     }
 
     public function store(SavePublicContentRequest $request, SavePublicContentAction $action): RedirectResponse

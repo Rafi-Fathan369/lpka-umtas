@@ -136,6 +136,82 @@ Restructure the homepage to the requested sequence. Reuse news/portal/footer dat
 
 Acceptance: homepage order, active/category filters, escaped content, administrator-only edits, unauthorized direct IDs, logo/image publication rules and replacement failure cleanup, hidden greeting, one structure image with all old member rows unchanged, existing hero/contact/news/portal/downloads preserved.
 
+### R2 delivery and verification — 8 October 2026
+
+**Baseline and scope.** R2 began on `revision/v1` with a clean working tree at `fe3f6df` (`feat: add revision v1 service channel foundation`). R0 and R1 were COMPLETE and R2 was PENDING. Existing Phase 1–10 modules and R1 INTERNAL / EXTERNAL_LINK configuration, intake restrictions and historical behavior are preserved. R2 adds no dependency, role, permission or production seeder. No R3–R6 feature or final UI/UX redesign is implemented. No commit, push or merge was performed.
+
+**Homepage and settings.** The existing `institution` row in `public_site_settings` now holds nine additive columns: nullable `hero_title`, `greeting_name`, `greeting_position`, `greeting_content`, `greeting_photo`, `greeting_photo_alt`, `structure_image`, `structure_image_alt`, and `greeting_is_active` defaulting to false. Existing `short_description`, `hero_image`, `hero_alt` and institution/contact fields are retained. The existing CMS settings form manages all these fields; there is no second hero/greeting/structure configuration system. The requested headline is the empty-safe fallback and can be changed by an authorized administrator.
+
+The homepage sequence is hero, configured enabled Sambutan, six ordered active ORMAWA, a hidden Blade-comment insertion point for future R4 Agenda, three latest published news items, six published portal links and the existing footer. Sambutan needs a nonempty name, position and plain-text content to publish; its photo is optional, and any supplied photo requires alt text. Model validation also enforces publication requirements for action calls and partial updates. Missing/disabled/incomplete content hides the greeting and denies its media endpoint. Existing service/tracking CTAs, dedicated division/service/download routes, news and portal behavior remain available. Large service, division and download blocks and their redundant homepage queries are removed.
+
+**ORMAWA.** One new `ormawas` table stores `id`, name, nullable abbreviation, unique stable slug, category, nullable logo/alt, nullable description, nullable Instagram URL, inactive-by-default state, display order and timestamps. Category/active/order and active/order indexes support browsing. `OrmawaCategory` defines `UKM` and `LEMBAGA_MAHASISWA` with Indonesian labels. No fake institutional organization is seeded; `OrmawaFactory` is used by tests.
+
+The existing CMS registry adds the `ormawas` section at `/dashboard/konten/ormawas`, using the normal create/edit/activate/deactivate/upload/replace/remove operations and 20-row administration pagination. Ordinary model deletion and the CMS delete endpoint are denied so future associations can retain their reference. New slugs are generated from the name with deterministic numeric collision suffixes; ordinary name edits preserve the slug. An administrator can explicitly change the slug, subject to validation and database uniqueness.
+
+Public routes are `GET /ormawa` (`public.ormawas`) and `GET /ormawa/{slug}` (`public.ormawa`). The directory paginates 12 active records, filters `kategori` against the enum and orders by display order, name and ID. Both enum categories appear in the existing desktop/mobile ORMAWA dropdown. Inactive or unknown details return 404. Details display optional logo, name, abbreviation, category, escaped description and an optional safe Instagram link. Invalid category values/arrays return 404. No Agenda navigation or dead route is exposed.
+
+`SafeInstagramUrl` reuses R1's `SafeExternalServiceUrl`, then restricts the host to `instagram.com` or `www.instagram.com` and the port to the default or 443. HTTPS, no credentials and no control/backslash characters are required. The model validates URLs and the view rechecks them before rendering a link with `target="_blank" rel="noopener noreferrer"`; a privileged unsafe database write therefore cannot produce a script link.
+
+**Structure.** The existing `/profil/struktur-organisasi` page displays one official settings image with alt text/caption, or an honest missing-image message. It does not query members or include `public.organization-tree`. The old partial, `organization_members` rows, parent/division relationships, photos and management screens are retained. The CMS labels those records as reference data. The existing organization-photo route is preserved; it is not used by the new structure page. The new structure media endpoint also checks that the profile page is currently published.
+
+**Authorization, audit and media.** Existing routes require authenticated verified Super Admin access. `UserPolicy::managePublicContent`, the Form Request and mutation Action recheck active-account and existing `manage-settings` capability; direct grants do not make another role a manager. No blanket administrative bypass or new resource permission was introduced. ORMAWA writes use existing `PUBLIC_CONTENT_SAVED` auditing; `ormawas` is added to the safe section allowlist without logging content, names, URLs, files or paths.
+
+All images use the existing unserved `public_media` disk, `storage/app/public-media`, and randomized `media/{40-hex-characters}.{extension}` paths. JPG/JPEG/PNG/WebP are allowed up to 4 MB, with detected MIME, original extension, positive size and readable positive image dimensions checked. SVG, executable/disguised content and raw request/action paths are rejected. Views expose only owner-resolved controller URLs. Image responses retain `nosniff` and revalidate publication on each request. Concurrent updates lock the current record inside the existing transaction; audit/database failures roll back metadata and remove newly written files. Replacement/removal never deletes prior bytes, following the R0 preservation rule. Removal detaches the current image and makes its owner URL unavailable. Upload-plus-remove requests are rejected. Registry-driven upload handling and removal controls also work for existing CMS image fields; documents remain under their existing handling.
+
+**Recovery and migrations.** A comparison with the older R1 restore found current development changes in cache, notifications, submissions, comments, histories and sessions, so that old copy was not used as the R2 recovery baseline. A fresh one-time manual snapshot was taken before R2 DDL with the installed MySQL client, using a temporary credential file restricted to the current Windows identity and removed afterward. No `.env` was modified or credentials printed. The snapshot is outside the repository and served roots at `C:/Users/lenovo/.codex/backups/lpka-umtas-r2-20261008_022245`; its 93,332-byte dump and manifest are retained. It restored into the separately named `lpka_umtas_r2_backup_20261008_022245`. All 48 tables/231 rows matched exactly before migration. Five configured authoritative storage roots were checked; all contained zero files excluding `.gitignore`.
+
+Both new migrations were rehearsed on that populated restore and then run against development `lpka_umtas`, without reset, truncation or rollback. Before/after checks confirmed every original column across 47 data tables/211 rows unchanged; only the migration ledger advanced from 20 to 22 rows and the new schema appeared. Greeting defaults false, other new settings null and the ORMAWA table empty. Both databases record R2 in batch 13. The settings migration checks each added column so a partial run can resume; the ORMAWA migration is repeat-safe after table creation. Populated SQLite legacy-schema tests also apply both migrations twice and verify preserved settings and parent references. Prefer forward corrections after real content exists; their `down` methods are not a data-preserving deployment recovery procedure. No R6 backup command, scheduler or off-site integration was added.
+
+**Files created — 10.**
+
+- `app/Enums/OrmawaCategory.php`.
+- `app/Models/Ormawa.php`.
+- `app/Rules/SafeInstagramUrl.php`.
+- `database/factories/OrmawaFactory.php`.
+- `database/migrations/2026_10_08_000002_add_homepage_content_fields_to_public_site_settings.php`.
+- `database/migrations/2026_10_08_000003_create_ormawas_table.php`.
+- `resources/views/public/ormawa-list.blade.php`, `ormawas.blade.php`, `ormawa.blade.php`.
+- `tests/Feature/RevisionV1/PublicContentTest.php`.
+
+**Files modified — 18.**
+
+- `app/Actions/PublicWebsite/SavePublicContentAction.php`: registry upload/removal handling, action path validation, row locking and existing transactional cleanup.
+- `app/Http/Controllers/PublicWebsite/PublicAssetController.php`: new owner-resolved publication-checked images.
+- `app/Http/Controllers/PublicWebsite/PublicContentController.php`: enum category choices.
+- `app/Http/Controllers/PublicWebsite/PublicWebsiteController.php`: active ORMAWA routes and no public hierarchy query.
+- `app/Http/Requests/PublicWebsite/SavePublicContentRequest.php`: ORMAWA/settings rules, slug handling and image/removal validation.
+- `app/Models/PublicSiteSetting.php`: new attributes, publication validation and greeting predicate.
+- `app/Providers/AppServiceProvider.php`: existing public view composer registration for ORMAWA views.
+- `app/Services/Audit/AuditRecorder.php`: safe ORMAWA section allowlist.
+- `app/Services/PublicWebsite/PublicContentRegistry.php`: existing CMS sections, choices, fields and derived upload list.
+- `app/Services/PublicWebsite/PublicSiteQuery.php`: bounded homepage selection.
+- `app/Services/PublicWebsite/PublicUploadValidator.php`: positive size and readable image dimensions.
+- `resources/views/public-content/form.blade.php`: enum selections and image removal controls.
+- `resources/views/public/home.blade.php`, `navigation.blade.php`, `page.blade.php`: functional homepage, ORMAWA dropdown and single structure image.
+- `routes/public-website.php`: two new public routes and three image kinds.
+- `tests/Feature/PublicWebsite/PublicWebsiteTest.php`: replace the explicitly superseded homepage-catalogue/tree assertions with service-directory checks, homepage CTA/catalogue omission and exact hierarchy preservation. No test was disabled or skipped.
+- `docs/REVISION_V1.md`: actual R2 delivery, verification and status.
+
+**Tests.** The new R2 file adds 39 cases covering populated portable migrations/retry, authorized master create/edit/deactivation, enum/slug/URL validation, direct action and unauthorized/revoked/inactive/unverified access, active category filtering/detail/order/pagination, escaped output, accepted image formats, invalid MIME/extension/size/alt, randomized storage, publication/path checks, replacement/removal conflict, failed-audit rollback/new-file cleanup, original bytes/metadata/member preservation, greeting configuration/visibility/optional photo, structure publication/removal, bounded homepage news/portal/ORMAWA selection, retained service/tracking CTAs and absent future Agenda.
+
+| Final check | Result |
+| --- | --- |
+| Focused SQLite R2 + public website + R1 tests | Passed: 113 tests, 799 assertions; 16.610 seconds. |
+| `php artisan test` on unchanged SQLite `:memory:` | Passed: 524 tests, 3,070 assertions, zero failures; 58.899 seconds. All Phase 1–10 and R1 regressions included. |
+| Supplemental R2 MySQL tests | Passed: 39 cases, 290 assertions, zero failures; 19.188 seconds. Only `lpka_umtas_testing` used; database test runs were sequential. |
+| `php vendor/bin/pint --test` | Passed. |
+| `php -d memory_limit=512M vendor/bin/phpstan analyse --no-progress` | Passed: zero errors. No analysis rule relaxed. |
+| `npm.cmd run build` | Passed: 22 modules transformed; 3.76 seconds. Existing optional Fontaine/plugin timing notices are non-blocking. No dependency added. |
+| `php artisan route:list` | Succeeded: 160 total routes, 104 excluding vendor. CMS auth/verified/Super Admin middleware retained. |
+| `php artisan migrate:status` | All 22 migrations Ran; both R2 migrations in batch 13. |
+| Live Herd HTTP checks | HTTP 200 for home, all/UKM/Lembaga ORMAWA, structure, services and status tracker. No production fixture was created. |
+| `git diff --check`, including new files | Passed; scoped status/inventory reviewed, no deleted file or tracked secret/dump/upload. |
+| Browser/device usability review | Attempted through the computer-use skill; `iab` unavailable and enabled browser/app inventories empty. Interactive visual/device/keyboard QA could not run. Rendered views are feature-tested; HTTP checks are not a substitute for that review. |
+
+**Assumptions and limitations.** Institution staff must supply/approve real greeting, hero, structure and ORMAWA data through the CMS; no person/organization was fabricated. Text is escaped plain text, not rich HTML. Media replacement retains old objects; no orphan reconciliation, retention purge, malware scan or crash-atomic filesystem transaction is implemented. A successful rename retains its slug unless an administrator explicitly changes it; explicit changes have no redirect history. The default database collation controls name tie ordering, with IDs breaking remaining ties; results are deterministic per database and requests. Two simultaneous new names can encounter slug uniqueness validation and need a retry; existing rows are never overwritten. Image-only structure has alt text/caption but no separately authored accessible personnel directory; complete official descriptive text can be maintained in the existing page content. Interactive browser/device review remains an operator follow-up because no UI surface was available. No Agenda, LPJ, SK output/archive, correspondence, R6 backup tooling, new AI source indexing or final design work was started.
+
+R0, R1 and R2 are COMPLETE for their implemented scope; R3–R6 remain PENDING. Review the R2 diff, perform browser/device review when available and supply institution-approved content before public rollout. Proposed commit: `feat: add revision v1 public content and ormawa`. Stop after R2.
+
 ## R3 — Submission & Archive
 
 ### LPJ
@@ -410,10 +486,10 @@ Before declaring any implementation step complete, run appropriate new migration
 | --- | --- | --- |
 | R0 | COMPLETE | Repository audit and this specification only. |
 | R1 | COMPLETE | Configurable channels, safe external links/intake checks, additive migration and verified regressions. Profiles/snapshots deliberately deferred to R3/R5. |
-| R2 | PENDING | No homepage/greeting/ORMAWA/structure-image implementation. |
+| R2 | COMPLETE | Configurable homepage/greeting, active ORMAWA directory/CMS, one public structure image, additive migrations and passing regressions. Interactive browser/device review remains unavailable. |
 | R3 | PENDING | No LPJ/SK/output/administrative archive implementation. |
 | R4 | PENDING | No Agenda implementation. |
 | R5 | PENDING | No correspondence/disposition/conversion implementation. |
 | R6 | PENDING | No backup scripts/schedule/off-site setup or final revision verification. |
 
-R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1's actual additive implementation, backup/migration reconciliation, file inventory and successful verification are recorded above. The next action is review of R1 and its proposed commit; R2 requires a separate instruction. Stop after R1.
+R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1's implementation and verification remain recorded above. R2 was separately requested and delivered as recorded above. The next action is review of R2 and institution-supplied public content. Stop after R2; R3–R6 require separate instructions.
