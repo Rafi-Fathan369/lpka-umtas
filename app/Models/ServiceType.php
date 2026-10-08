@@ -50,8 +50,16 @@ class ServiceType extends Model
                 'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
                 'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, new SafeExternalServiceUrl],
             ])->validate();
-            if ($service->form_profile !== ServiceFormProfile::STANDARD && ($service->allow_guest || ! $service->acceptsInternalSubmissions())) {
+            if (in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::ORMAWA_SK], true) && ($service->allow_guest || ! $service->acceptsInternalSubmissions())) {
                 throw ValidationException::withMessages(['form_profile' => 'Profil LPJ/SK memerlukan jalur INTERNAL dan akun mahasiswa.']);
+            }
+            if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE) {
+                if (! $service->acceptsInternalSubmissions() || ! $service->allow_guest || $service->is_confidential || ($service->exists && $service->workflowSteps()->exists())) {
+                    throw ValidationException::withMessages(['form_profile' => 'Persuratan memerlukan INTERNAL, akses tamu, tidak rahasia, dan tanpa tahap persetujuan layanan.']);
+                }
+                if ($service->is_active && ServiceType::where('form_profile', 'CORRESPONDENCE')->where('is_active', true)->where('id', '!=', $service->getKey() ?? 0)->exists()) {
+                    throw ValidationException::withMessages(['form_profile' => 'Hanya satu layanan persuratan boleh aktif. Nonaktifkan layanan sebelumnya terlebih dahulu.']);
+                }
             }
             if ($service->exists && $service->isDirty('form_profile') && $service->submissions()->exists()) {
                 throw ValidationException::withMessages(['form_profile' => 'Profil tidak dapat diubah setelah memiliki pengajuan. Buat layanan baru.']);

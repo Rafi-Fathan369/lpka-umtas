@@ -26,7 +26,7 @@
                     <option value="{{ $profile->value }}" @selected(old('form_profile', $service->form_profile->value) === $profile->value)>{{ $profile->label() }}</option>
                 @endforeach
             </flux:select>
-            <p class="text-sm">Bentuk formulir tidak dapat diganti setelah ada pengajuan. LPJ dan SK menggunakan pengajuan internal dengan akun mahasiswa. LPJ memerlukan tepat satu persyaratan PDF wajib, maksimal 20 MB, sebelum menerima pengajuan.</p>
+            <p class="text-sm">Bentuk formulir tidak dapat diganti setelah ada pengajuan. LPJ dan SK menggunakan pengajuan internal dengan akun mahasiswa. LPJ memerlukan tepat satu persyaratan PDF wajib, maksimal 20 MB, sebelum menerima pengajuan. Persuratan menggunakan satu layanan aktif, internal, akses tamu, tidak rahasia, tanpa tahap persetujuan, serta tepat satu persyaratan PDF wajib maksimal 20 MB. Formulirnya melalui Kirim Surat.</p>
             <div class="grid gap-5 md:grid-cols-2">
                 <flux:select name="submission_method" label="Jalur pengajuan" required>
                     @foreach (\App\Enums\ServiceSubmissionMethod::cases() as $method)

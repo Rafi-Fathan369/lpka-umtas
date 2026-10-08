@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -38,6 +39,7 @@ use Illuminate\Validation\ValidationException;
  * @property CarbonImmutable|null $activity_date
  * @property-read Ormawa|null $ormawa
  * @property-read User|null $user
+ * @property-read LetterDetail|null $letterDetail
  */
 #[Fillable(['user_id', 'service_type_id', 'division_id', 'tracking_code', 'title', 'description', 'is_confidential', 'status', 'submitted_at', 'completed_at', 'current_workflow_step_id', 'guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone', 'form_profile', 'submission_method', 'activity_date', 'ormawa_id', 'submitter_type', 'submitter_label'])]
 class Submission extends Model
@@ -50,10 +52,24 @@ class Submission extends Model
     protected static function booted(): void
     {
         static::updating(function (Submission $submission): void {
+            if ($submission->isLetter() && $submission->isDirty(['tracking_code', 'user_id', 'service_type_id', 'division_id', 'title', 'description', 'guest_name', 'guest_nim', 'guest_email', 'guest_phone', 'ormawa_id', 'submitter_label'])) {
+                throw ValidationException::withMessages(['letter' => 'Identitas, isi, dan kode surat yang diterima harus dipertahankan.']);
+            }
             if ($submission->isDirty(['form_profile', 'submission_method']) || ($submission->getRawOriginal('status') !== 'DRAFT' && $submission->isDirty(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']))) {
                 throw ValidationException::withMessages(['form_profile' => 'Profil dan metadata pengajuan terkirim harus dipertahankan.']);
             }
         });
+    }
+
+    public function isLetter(): bool
+    {
+        return $this->form_profile === ServiceFormProfile::CORRESPONDENCE;
+    }
+
+    /** @return HasOne<LetterDetail, $this> */
+    public function letterDetail(): HasOne
+    {
+        return $this->hasOne(LetterDetail::class);
     }
 
     protected function casts(): array

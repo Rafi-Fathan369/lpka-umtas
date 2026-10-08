@@ -6,7 +6,9 @@
     <h1 class="public-page-title">{{ $service->name }}</h1>
     @if($service->description)<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->description }}</p>@endif
     <div class="mt-7 flex flex-wrap gap-3">
-        @if($service->acceptsInternalSubmissions())
+        @if($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)
+            <a class="public-button public-button-primary" href="{{ route('public.letter-create') }}">Kirim Surat</a>
+        @elseif($service->acceptsInternalSubmissions())
             @can('create', \App\Models\Submission::class)
                 <a class="public-button public-button-primary" href="{{ route('submissions.create', ['service_type_id' => $service->id]) }}">Ajukan sebagai mahasiswa</a>
             @else

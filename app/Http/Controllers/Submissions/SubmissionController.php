@@ -35,7 +35,7 @@ class SubmissionController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('create', Submission::class);
-        $services = ServiceType::available()->internal()->orderBy('name')->get();
+        $services = ServiceType::available()->internal()->where('form_profile', '!=', 'CORRESPONDENCE')->orderBy('name')->get();
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
         abort_if($request->filled('service_type_id') && ! $service, 404);
 
@@ -51,9 +51,12 @@ class SubmissionController extends Controller
         return to_route('submissions.show', $submission)->with('status', 'Pengajuan berhasil disimpan.');
     }
 
-    public function show(Request $request, Submission $submission): View
+    public function show(Request $request, Submission $submission): View|RedirectResponse
     {
         Gate::authorize('view', $submission);
+        if ($submission->isLetter()) {
+            return to_route('correspondence.show', $submission->letterDetail);
+        }
         $submission->load(['serviceType.requirements', 'files', 'histories', 'ormawa']);
         $comments = $submission->comments();
         if (! Gate::allows('internal', [SubmissionComment::class, $submission])) {
@@ -86,9 +89,13 @@ class SubmissionController extends Controller
         return to_route('submissions.show', $submission)->with('status', 'Data draf diperbarui.');
     }
 
-    public function history(Submission $submission): View
+    public function history(Submission $submission): View|RedirectResponse
     {
         Gate::authorize('view', $submission);
+
+        if ($submission->isLetter()) {
+            return to_route('correspondence.show', $submission->letterDetail);
+        }
 
         return view('submissions.history', ['submission' => $submission]);
     }

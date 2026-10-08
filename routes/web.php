@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\PrivateSubmissionResponse;
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/correspondence.php';
 require __DIR__.'/public-website.php';
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -12,6 +12,7 @@ use App\Http\Requests\Agendas\SaveAgendaRequest;
 use App\Http\Requests\Agendas\StoreAgendaAttachmentRequest;
 use App\Models\Agenda;
 use App\Models\Division;
+use App\Models\Submission;
 use App\Models\User;
 use App\Services\Agendas\AgendaCalendarQuery;
 use Illuminate\Contracts\View\View;
@@ -66,7 +67,13 @@ class AgendaController extends Controller
             $file->setRelation('agenda', $agenda);
         }
 
-        return view('agendas.show', ['agenda' => $agenda, 'files' => $versions]);
+        $sourceLink = null;
+        $source = $agenda->source_submission_id ? Submission::find($agenda->source_submission_id) : null;
+        if ($source?->letterDetail && Gate::allows('view', $source)) {
+            $sourceLink = ['url' => route('correspondence.show', $source->letterDetail), 'tracking_code' => $source->tracking_code];
+        }
+
+        return view('agendas.show', ['agenda' => $agenda, 'files' => $versions, 'sourceLink' => $sourceLink]);
     }
 
     public function store(SaveAgendaRequest $request, SaveAgendaAction $action): RedirectResponse

@@ -15,7 +15,7 @@ class SubmissionProfileRules
 {
     public function assertLpjRequirements(ServiceType $service, bool $ready = true): void
     {
-        if ($service->form_profile !== ServiceFormProfile::LPJ) {
+        if (! in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
             return;
         }
         $requirements = $service->requirements()->get();
@@ -23,7 +23,7 @@ class SubmissionProfileRules
             && $requirements->first()->allowed_extensions === ['pdf'] && (float) $requirements->first()->max_size_mb <= 20 && (float) $requirements->first()->max_size_mb > 0)) {
             return;
         }
-        throw ValidationException::withMessages(['service_type_id' => 'LPJ harus memiliki tepat satu dokumen wajib PDF, maksimal 20 MB.']);
+        throw ValidationException::withMessages(['service_type_id' => 'Profil ini harus memiliki tepat satu dokumen wajib PDF, maksimal 20 MB.']);
     }
 
     /** @param array<string, mixed> $data
@@ -31,6 +31,9 @@ class SubmissionProfileRules
      */
     public function metadata(ServiceFormProfile $profile, array $data, ?User $actor, bool $complete): array
     {
+        if ($profile === ServiceFormProfile::CORRESPONDENCE) {
+            throw ValidationException::withMessages(['service_type_id' => 'Gunakan formulir Kirim Surat untuk layanan persuratan.']);
+        }
         $special = $profile !== ServiceFormProfile::STANDARD;
         if ($special && ! $actor) {
             throw ValidationException::withMessages(['service_type_id' => 'Layanan ini memerlukan akun mahasiswa.']);

@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use App\DTOs\Ai\KnowledgeDocument;
+use App\Enums\ServiceFormProfile;
 use App\Models\Division;
 use App\Models\Faq;
 use App\Models\Page;
@@ -64,6 +65,10 @@ class KnowledgeCatalog
         $requirements = $service->acceptsInternalSubmissions()
             ? $service->requirements->map(fn ($r) => $r->name.' — '.($r->is_required ? 'Wajib' : 'Opsional').': '.$r->description)->implode("\n")
             : '';
+
+        if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE) {
+            $intake = 'Kirim Surat melalui satu formulir publik tanpa login, satu PDF dan kunci tanda terima untuk cek status. Buka halaman layanan untuk tautan Kirim Surat.';
+        }
 
         return $service->submission_method->label()."\n".$intake."\n".$service->name."\n".$service->division->name."\n".$service->description."\n".$requirements;
     }

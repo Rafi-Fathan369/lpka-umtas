@@ -67,6 +67,9 @@ class AgendaCalendarQuery
             $cells[] = null;
         }
         $selected = $filters['date'] ?? null;
+        if (! $actor) {
+            $query->select(Agenda::PUBLIC_COLUMNS);
+        }
         if ($selected) {
             $date = CarbonImmutable::parse($selected, 'Asia/Jakarta')->startOfDay();
             $this->overlap($query, $date, $date->addDay());

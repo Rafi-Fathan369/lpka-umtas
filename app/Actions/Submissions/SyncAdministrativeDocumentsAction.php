@@ -28,6 +28,10 @@ class SyncAdministrativeDocumentsAction
                 foreach ($submission->files()->where('is_current', true)->get() as $file) {
                     $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::LPJ, $submission->activity_date?->format('Y-m-d') ?? $submission->getAttribute('completed_at')->format('Y-m-d'));
                 }
+            } elseif ($submission->isLetter()) {
+                foreach ($submission->files()->where('is_current', true)->get() as $file) {
+                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::SURAT_MASUK, $submission->getAttribute('completed_at')->format('Y-m-d'));
+                }
             } elseif ($submission->form_profile === ServiceFormProfile::ORMAWA_SK) {
                 foreach ($submission->outputFiles()->get() as $file) {
                     $this->index($submission, $actor, ['submission_output_file_id' => $file->id], AdministrativeDocumentKind::SK_KEPENGURUSAN, $file->document_date->format('Y-m-d'));

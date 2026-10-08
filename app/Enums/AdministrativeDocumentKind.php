@@ -6,11 +6,12 @@ enum AdministrativeDocumentKind: string
 {
     case LPJ = 'LPJ';
     case SK_KEPENGURUSAN = 'SK_KEPENGURUSAN';
+    case SURAT_MASUK = 'SURAT_MASUK';
 
     public function label(): string
     {
         return match ($this) {
-            self::LPJ => 'LPJ / Laporan Kegiatan', self::SK_KEPENGURUSAN => 'SK Kepengurusan ORMAWA'
+            self::LPJ => 'LPJ / Laporan Kegiatan', self::SK_KEPENGURUSAN => 'SK Kepengurusan ORMAWA', self::SURAT_MASUK => 'Surat Masuk'
         };
     }
 }

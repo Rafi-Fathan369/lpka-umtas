@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceFormProfile;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
 use Database\Factories\ServiceWorkflowStepFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
@@ -23,6 +25,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['step_order', 'role_key', 'name', 'description', 'is_required'])]
 class ServiceWorkflowStep extends Model
 {
+    protected static function booted(): void
+    {
+        static::saving(function (ServiceWorkflowStep $step): void {
+            if ($step->serviceType->form_profile === ServiceFormProfile::CORRESPONDENCE) {
+                throw ValidationException::withMessages(['role_key' => 'Persuratan memakai verifikasi dan disposisi, bukan tahap persetujuan layanan.']);
+            }
+        });
+    }
+
     /** @use HasFactory<ServiceWorkflowStepFactory> */
     use HasFactory, LogsServiceConfigurationChanges;
 

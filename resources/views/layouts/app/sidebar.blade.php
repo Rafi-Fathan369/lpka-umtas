@@ -11,6 +11,9 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
+                @can('viewAny', \App\Models\LetterDetail::class)
+                    <flux:sidebar.item icon="envelope" :href="route('correspondence.index')" :current="request()->routeIs('correspondence.*')" wire:navigate>Persuratan</flux:sidebar.item>
+                @endcan
                 @can('viewAny', \App\Models\Agenda::class)
                     <flux:sidebar.item icon="calendar-days" :href="route('agendas.index')" :current="request()->routeIs('agendas.*')" wire:navigate>Agenda & Kalender</flux:sidebar.item>
                 @endcan

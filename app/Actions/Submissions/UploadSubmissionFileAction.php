@@ -55,7 +55,7 @@ class UploadSubmissionFileAction
                 $submission->files()->where('service_requirement_id', $requirementId)->where('is_current', true)->update(['is_current' => false]);
                 $file = $submission->files()->create([
                     'uploaded_by' => $actor?->id, 'service_requirement_id' => $requirementId, 'document_category' => $requirement->document_code,
-                    'original_name' => basename(str_replace('\\', '/', $upload->getClientOriginalName())), 'stored_name' => basename($path), 'file_path' => $path,
+                    'original_name' => $submission->isLetter() ? preg_replace('/[\x00-\x1F\x7F]/', '', basename(str_replace('\\', '/', $upload->getClientOriginalName()))) : basename(str_replace('\\', '/', $upload->getClientOriginalName())), 'stored_name' => basename($path), 'file_path' => $path,
                     'mime_type' => $this->validator->mime($upload), 'file_size' => $upload->getSize(), 'version' => $version, 'is_current' => true,
                 ]);
                 if ($revision) {

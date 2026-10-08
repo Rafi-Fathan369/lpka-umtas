@@ -3,7 +3,7 @@
     <a href="{{ route('agendas.index') }}" class="text-sm underline">Agenda & Kalender</a><h1 class="text-2xl font-semibold">{{ $agenda->exists ? 'Edit Agenda' : 'Buat Agenda' }}</h1>
     @include('service-master.feedback')
     <p class="text-sm text-zinc-600">Tanggal dan jam menggunakan WIB (Asia/Jakarta). Agenda baru secara bawaan internal dan nonaktif. Lampiran dipublikasikan melalui persetujuan terpisah setelah ditinjau.</p>
-    <form method="POST" enctype="multipart/form-data" action="{{ $agenda->exists ? route('agendas.update', $agenda) : route('agendas.store') }}" class="grid gap-5 sm:grid-cols-2">
+    <form method="POST" enctype="multipart/form-data" action="{{ isset($letterSource) ? route('correspondence.agenda.store', $letterSource) : ($agenda->exists ? route('agendas.update', $agenda) : route('agendas.store')) }}" class="grid gap-5 sm:grid-cols-2">
         @csrf @if($agenda->exists) @method('PUT') @endif
         <div class="sm:col-span-2"><label for="agenda-title" class="mb-2 block text-sm">Judul</label><input id="agenda-title" name="title" required maxlength="255" value="{{ old('title', $agenda->title) }}" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2"></div>
         <div><label for="agenda-category" class="mb-2 block text-sm">Kategori</label><select id="agenda-category" name="category" required class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900">@foreach(\App\Enums\AgendaCategory::cases() as $category)<option value="{{ $category->value }}" @selected(old('category', $agenda->category?->value) === $category->value)>{{ $category->label() }}</option>@endforeach</select></div>
@@ -17,7 +17,11 @@
         <div><label for="agenda-active" class="mb-2 block text-sm">Status</label><select id="agenda-active" name="is_active" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900"><option value="0" @selected(!old('is_active', $agenda->is_active))>Nonaktif</option><option value="1" @selected(old('is_active', $agenda->is_active))>Aktif</option></select></div>
         <div class="sm:col-span-2"><label for="agenda-location" class="mb-2 block text-sm">Lokasi (opsional)</label><input id="agenda-location" name="location" maxlength="255" value="{{ old('location', $agenda->location) }}" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2"></div>
         <div class="sm:col-span-2"><label for="agenda-description" class="mb-2 block text-sm">Deskripsi (opsional)</label><textarea id="agenda-description" name="description" rows="5" maxlength="50000" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2">{{ old('description', $agenda->description) }}</textarea></div>
+        @if(!isset($letterSource))
         <div class="sm:col-span-2"><label for="agenda-file" class="mb-2 block text-sm">Lampiran PDF (opsional, maksimal 20 MB)</label><input id="agenda-file" name="file" type="file" accept=".pdf" class="w-full text-sm"><p class="mt-2 text-xs text-zinc-600">Lampiran baru selalu privat. Penggantian mempertahankan versi lama dan mencabut persetujuan publik.</p></div>
+        @else
+        <p class="sm:col-span-2 text-sm">Tinjau informasi sebelum menyimpan. Surat asal dan PDF tetap privat; lampiran agenda dapat ditambahkan melalui proses terpisah.</p>
+        @endif
         <div class="sm:col-span-2"><flux:button type="submit" variant="primary">Simpan Agenda</flux:button></div>
     </form>
 </div>

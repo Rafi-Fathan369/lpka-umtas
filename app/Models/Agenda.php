@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
@@ -32,6 +33,8 @@ use LogicException;
  * @property bool $is_active
  * @property bool $attachment_is_public
  * @property int|null $division_id
+ * @property int|null $source_submission_id
+ * @property-read Submission|null $sourceSubmission
  * @property-read Division|null $division
  * @property-read AgendaFileVersion|null $currentFile
  */
@@ -43,6 +46,10 @@ class Agenda extends Model
 
     protected $attributes = ['visibility' => 'INTERNAL', 'is_active' => false, 'attachment_is_public' => false];
 
+    protected $hidden = ['source_submission_id', 'sourceSubmission'];
+
+    public const PUBLIC_COLUMNS = ['id', 'title', 'description', 'category', 'visibility', 'start_at', 'end_at', 'location', 'is_active', 'attachment_is_public', 'division_id'];
+
     protected function casts(): array
     {
         return ['category' => AgendaCategory::class, 'visibility' => AgendaVisibility::class, 'start_at' => 'immutable_datetime', 'end_at' => 'immutable_datetime', 'is_active' => 'boolean', 'attachment_is_public' => 'boolean', 'division_id' => 'integer'];
@@ -51,6 +58,15 @@ class Agenda extends Model
     protected static function booted(): void
     {
         static::saving(function (Agenda $agenda): void {
+            if ($agenda->exists && $agenda->getRawOriginal('source_submission_id') !== null && $agenda->isDirty('source_submission_id')) {
+                throw new LogicException('Referensi surat asal tidak dapat diganti.');
+            }
+            if ($agenda->source_submission_id !== null) {
+                $source = Submission::find($agenda->source_submission_id);
+                if (! $source?->isLetter() || ! $source->letterDetail) {
+                    throw ValidationException::withMessages(['source_submission_id' => 'Sumber harus berupa surat masuk.']);
+                }
+            }
             Validator::make($agenda->getAttributes(), [
                 'title' => ['required', 'string', 'max:255'], 'category' => ['required', Rule::enum(AgendaCategory::class)],
                 'visibility' => ['required', Rule::enum(AgendaVisibility::class)], 'description' => ['nullable', 'string', 'max:50000'],
@@ -100,6 +116,12 @@ class Agenda extends Model
     public function division(): BelongsTo
     {
         return $this->belongsTo(Division::class);
+    }
+
+    /** @return BelongsTo<Submission, $this> */
+    public function sourceSubmission(): BelongsTo
+    {
+        return $this->belongsTo(Submission::class, 'source_submission_id');
     }
 
     /** @return BelongsTo<User, $this> */

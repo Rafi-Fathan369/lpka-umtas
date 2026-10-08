@@ -17,7 +17,7 @@ class PublicAgendaController extends Controller
 
     public function show(int $agenda): View
     {
-        $record = Agenda::published()->findOrFail($agenda);
+        $record = Agenda::published()->select(Agenda::PUBLIC_COLUMNS)->findOrFail($agenda);
 
         return view('public.agenda', ['agenda' => $record]);
     }

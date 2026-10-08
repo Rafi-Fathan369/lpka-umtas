@@ -28,14 +28,14 @@ class RequirementUploadValidator
                 continue;
             }
             $extension = strtolower($file->getClientOriginalExtension());
-            if ($service->form_profile === ServiceFormProfile::LPJ) {
+            if (in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
                 try {
                     if ($extension !== 'pdf') {
-                        throw ValidationException::withMessages([$key => 'Dokumen LPJ wajib berupa PDF.']);
+                        throw ValidationException::withMessages([$key => 'Dokumen wajib berupa PDF.']);
                     }
                     app(ReportFileValidator::class)->validate($file);
                 } catch (ValidationException $exception) {
-                    $errors[$key] = 'Dokumen LPJ wajib berupa PDF valid, maksimal 20 MB.';
+                    $errors[$key] = 'Dokumen wajib berupa PDF valid, maksimal 20 MB.';
 
                     continue;
                 }

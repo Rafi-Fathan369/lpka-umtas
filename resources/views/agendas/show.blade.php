@@ -3,6 +3,7 @@
     <a href="{{ route('agendas.index') }}" class="text-sm underline">Agenda & Kalender</a>
     <div class="flex flex-wrap items-start justify-between gap-4"><h1 class="text-2xl font-semibold">{{ $agenda->title }}</h1>@can('update', $agenda)<flux:button :href="route('agendas.edit', $agenda)">Edit Agenda</flux:button>@endcan</div>
     @include('service-master.feedback')
+    @if($sourceLink !== null)<p class="text-sm">Surat asal: <a class="underline" href="{{ $sourceLink['url'] }}">{{ $sourceLink['tracking_code'] }}</a>. Akses surat dan PDF diperiksa secara terpisah.</p>@endif
     <dl class="grid gap-4 border-y border-zinc-200 py-5 sm:grid-cols-2">
         <div><dt class="text-sm text-zinc-600">Jadwal</dt><dd class="mt-1">@include('agendas.schedule')</dd></div>
         <div><dt class="text-sm text-zinc-600">Kategori</dt><dd class="mt-1">{{ $agenda->category->label() }}</dd></div>

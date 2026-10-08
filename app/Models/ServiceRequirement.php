@@ -38,17 +38,17 @@ class ServiceRequirement extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceRequirement $requirement): void {
-            if ($requirement->serviceType->form_profile !== ServiceFormProfile::LPJ) {
+            if (! in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
                 return;
             }
             if (! $requirement->is_required || $requirement->allowed_extensions !== ['pdf'] || (float) $requirement->max_size_mb <= 0 || (float) $requirement->max_size_mb > 20
                 || $requirement->serviceType->requirements()->where('id', '!=', $requirement->getKey() ?? 0)->exists()) {
-                throw ValidationException::withMessages(['allowed_extensions' => 'LPJ hanya memiliki satu dokumen wajib PDF, maksimal 20 MB.']);
+                throw ValidationException::withMessages(['allowed_extensions' => 'Profil ini hanya memiliki satu dokumen wajib PDF, maksimal 20 MB.']);
             }
         });
         static::deleting(function (ServiceRequirement $requirement): void {
-            if ($requirement->serviceType->form_profile === ServiceFormProfile::LPJ && $requirement->serviceType->submissions()->exists()) {
-                throw ValidationException::withMessages(['requirement' => 'Dokumen LPJ yang telah digunakan harus dipertahankan.']);
+            if (in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true) && $requirement->serviceType->submissions()->exists()) {
+                throw ValidationException::withMessages(['requirement' => 'Dokumen profil PDF yang telah digunakan harus dipertahankan.']);
             }
         });
     }

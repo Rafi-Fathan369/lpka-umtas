@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         Gate::define('viewSystemReports', fn (User $user): bool => app(ReportAccess::class)->reporting($user));
         RateLimiter::for('report-export', fn (Request $request) => Limit::perMinute(10)->by('reports:'.$request->user()?->id));
-        View::composer(['public.agendas', 'public.agenda', 'public.home', 'public.page', 'public.ormawas', 'public.ormawa', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
+        View::composer(['public.letter-form', 'public.letter-receipt', 'public.letter-tracking', 'public.agendas', 'public.agenda', 'public.home', 'public.page', 'public.ormawas', 'public.ormawa', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
 
         RateLimiter::for('questionnaire-response', function (Request $request): array {
             $actor = $request->user();
@@ -52,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
             return [Limit::perMinute(5)->by('questionnaire-minute:'.$identity), Limit::perHour(60)->by('questionnaire-hour:'.$identity)];
         });
 
+        RateLimiter::for('letter-intake', fn (Request $request) => Limit::perHour(5)->by('letter-intake:'.$request->ip()));
+        RateLimiter::for('letter-tracking', fn (Request $request) => [Limit::perMinute(10)->by('letter-track:'.$request->ip()), Limit::perHour(60)->by('letter-track-hour:'.$request->ip())]);
         RateLimiter::for('submission-write', fn (Request $request) => Limit::perMinute(20)->by('submission:'.$request->user()?->id));
         RateLimiter::for('guest-submission', fn (Request $request) => Limit::perHour(5)->by('guest-create:'.$request->ip()));
         RateLimiter::for('guest-tracking', fn (Request $request) => [

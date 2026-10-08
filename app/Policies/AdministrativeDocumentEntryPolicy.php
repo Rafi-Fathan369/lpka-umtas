@@ -28,7 +28,8 @@ class AdministrativeDocumentEntryPolicy
         }
         $isLpj = $entry->kind === AdministrativeDocumentKind::LPJ && $entry->submission->form_profile === ServiceFormProfile::LPJ && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
         $isSk = $entry->kind === AdministrativeDocumentKind::SK_KEPENGURUSAN && $entry->submission->form_profile === ServiceFormProfile::ORMAWA_SK && $entry->submission_output_file_id !== null && $entry->submission_file_id === null;
-        if (! $isLpj && ! $isSk) {
+        $isLetter = $entry->kind === AdministrativeDocumentKind::SURAT_MASUK && $entry->submission->isLetter() && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
+        if (! $isLpj && ! $isSk && ! $isLetter) {
             return false;
         }
         $file = $entry->sourceFile ?? $entry->outputFile;
