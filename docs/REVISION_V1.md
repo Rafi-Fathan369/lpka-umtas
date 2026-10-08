@@ -1,0 +1,349 @@
+# Revision V1 — LPKA UMTAS
+
+## Purpose
+
+R0 records an architecture audit, dependency analysis, safe migration plan, and implementation specification for Revision V1. It does not implement revision features, change application behavior, or authorize starting R1. Each later revision step requires its own instruction and verification.
+
+Audit date: 8 October 2026, Asia/Jakarta. The revision request supersedes the earlier homepage/navigation/display requirements only for the planned revision; existing Phase 1–10 behavior remains the baseline until the corresponding step is implemented.
+
+## Current Baseline
+
+- Confirmed branch: `revision/v1`. Initial working tree: clean.
+- Baseline commit: `358117f` (`feat: complete phase 10 ai integration`). Phase 1–10 are implemented. `main` is the stable baseline and must not be checked out, merged, pushed to, or rewritten by this work.
+- Runtime inspected: Herd PHP 8.4.26. `composer.lock` records Laravel 13.34.0, Fortify 1.40.0, Livewire 4.4.7, Flux 2.20.1, and Spatie Laravel Permission 8.3.0. Blade/Tailwind/Vite provide the current interface.
+- The application is a modular Laravel monolith: thin controllers, Form Requests, transactional Actions, Services/query objects, resource Policies, registered Gates, middleware, notifications, and queued jobs. No application repository layer was found. Livewire classes under `app/Livewire` cover account/settings/logout; operational modules primarily use Blade controllers and forms.
+- Exactly four initial roles and eighteen capability names are defined in `RolePermissionSeeder`: `mahasiswa`, `super_admin`, `kepala_bagian`, `kepala_lpka`. PMB/KWI/KAL are database divisions. One `kepala_bagian` role uses `division_id`; organization display records are not accounts or authorization assignments.
+- `php artisan migrate:status` reports all nineteen migrations Ran, including the portable Phase 9 identity correction and Phase 10 tables. R0 ran no migration, seeder, database reset, or backup.
+- `config/app.php` currently uses UTC. Agenda input/display must explicitly convert institution times in Asia/Jakarta to/from UTC; do not reinterpret historical submission/report timestamps by changing the global timezone casually.
+- Last recorded Phase 10 verification: 447 tests passed, zero failed, 2,532 assertions on unchanged SQLite `:memory:`; an additional MySQL Phase 10 run passed 72 cases/287 assertions. Pint, PHPStan (zero errors), and frontend build passed. These are baseline results recorded in [PHASE_10_AI.md](PHASE_10_AI.md), not a new R0 test run.
+
+Source review covered `AGENTS.md`, [PRD.md](PRD.md), [ERD.md](ERD.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), Phase 1–10 documents, and the affected migrations, models, controllers, requests, actions, policies, queries, gates, middleware, routes, views, storage, seeders, dependencies, and tests. Older phase documents describe the state at their completion; current source and later phase changes resolve historical descriptions such as the absence of audit tables or notification email. The original implementation plan's pre-foundation dependency/runtime warnings are historical, not current missing dependencies.
+
+## Revision Scope
+
+| Requirement | Recommended architecture | Delivery |
+| --- | --- | --- |
+| Homepage | Reuse settings, public queries/layout, published news and quick links. Ordered sections: hero, Sambutan, ORMAWA highlights, public Agenda, latest news, portal, footer. Services remain in navigation/CTAs. | R2; Agenda section completed in R4 |
+| Sambutan Kepala LPKA | Nullable fields on the existing institution settings record; explicit visibility default false. Independent editorial content, not an account/role lookup. | R2 |
+| ORMAWA | One new master entity; UKM / LEMBAGA_MAHASISWA categories, public active list/filter/detail, Super Admin management. | R2 |
+| Struktur Organisasi | One official image on the existing settings record and existing profile page. Stop rendering/querying the tree; retain members, relationships, images, and management data. | R2 |
+| LPJ | Generic submission with activity metadata, nullable ORMAWA association, exactly one required PDF document category, existing configurable workflow/revisions. | R3 |
+| SK Kepengurusan | Generic submission with required ORMAWA association, configured input requirements/workflow, separate authorized official output file/version. | R3 |
+| INTERNAL / EXTERNAL_LINK | Configuration on `service_types`; new internal intake enforced server-side; historical submission channel/profile snapshots preserved. | R1 |
+| Administrative archive | Private index entries referencing authoritative submission input/output versions. Keep Phase 8 uploaded reports separate. | R3, extended to letters in R5 |
+| Agenda | New dated event entity, public/internal scope, list/detail/bounded month grid, optional versioned attachment. | R4 |
+| Kirim Surat / tracking / classification / disposition | One correspondence intake profile within generic `submissions`; one-to-one letter details and disposition records. One public form/PDF; internal lifecycle and privacy projections. | R5 |
+| Letter to Agenda | Reviewed manual form, optional source submission reference, no PDF copy or compulsory AI extraction. | R5 |
+| Backup | Protected CLI/Artisan operation, database/files manifest, restore verification, optional deployment scheduler; off-site infrastructure separate. | R6; manual backup prerequisite before R1 |
+| Navigation | Add ORMAWA and Agenda when their routes exist; Kirim Surat under Layanan. Preserve Login/Dashboard and all existing destinations. | Incrementally R2/R4/R5; final integration R6 |
+| Final design | Functional usability only; global UI/UX polish remains a separate future instruction. | Outside Revision V1 |
+
+No new service-specific submission root, permission-bypass role, public administrative download, external provider, paid AI requirement, rich-text CMS, or autonomous extraction is proposed.
+
+## R1 — Foundation & Service Configuration
+
+1. Require a recoverable database/file backup before the first schema change. Automated backup tooling is R6; a verified operator-managed backup is the prerequisite for R1.
+2. Add `submission_method` (`INTERNAL`, `EXTERNAL_LINK`, default `INTERNAL`), nullable `external_url`, and `form_profile` (`STANDARD`, `LPJ`, `ORMAWA_SK`, `CORRESPONDENCE`, default `STANDARD`) to service configuration. These are technical profiles, not hard-coded service names/divisions or a universal approval sequence.
+3. Snapshot `form_profile` and `submission_method` on newly created submissions using trusted server configuration; defaults preserve legacy records. Do not infer old LPJ/SK/letter records from their names/titles. The specialized profiles remain unavailable until R3/R5 validation and policies exist.
+4. INTERNAL retains the current application flow. EXTERNAL_LINK requires an administrator-approved HTTPS URL; reject unsafe schemes, embedded credentials, control characters, and malformed URLs. Show a clear external-form notice/link. Do not fetch the URL, auto-submit data, append applicant identifiers, or claim local tracking/approval for external form responses.
+5. Validate intake method at requests and Actions, including forged service IDs and direct uploads/submission URLs. Switching a service to EXTERNAL_LINK affects new intake; it must not delete old submissions or interrupt existing INTERNAL drafts/revisions/workflows merely because the current channel changed. Keep existing availability/confidentiality rules and document their distinction from channel rules.
+6. Freeze a service's form profile once submissions reference it; create another configured service if its intake purpose changes. Continue the current workflow-configuration freeze while active submissions exist and referenced-step deletion restrictions. Channel changes remain separately auditable.
+7. Extend service editor/policies, public CTAs, applicant/guest selectors, and Phase 10 service knowledge facts/checksums so recommendations point to the correct current public service flow. New revision entities are not automatically AI-indexable.
+
+Acceptance: legacy defaults/flows unchanged; invalid external configuration and direct INTERNAL bypass denied; history retained across channel changes; one role per division boundary; existing in-progress workflows continue; repeatable forward migration on populated SQLite and MySQL. No ORMAWA, LPJ, Agenda, or letter functionality starts here.
+
+## R2 — Public Content
+
+Reuse `PublicSiteSetting` with key `institution`, `PublicContentRegistry`, `SavePublicContentRequest`, `SavePublicContentAction`, `PublicSiteQuery`, `PublicWebsiteController`, `PublicAssetController`, and existing public layouts. Add greeting name, position, plain-text content, photo/alt and visibility fields; add structure image/alt fields. The hero already has `hero_image`, `hero_alt`, and `short_description`; keep them and render the requested heading “Selamat Datang di LPKA UMTAS.” A new hero table or duplicate image field is unnecessary.
+
+Extend every relevant upload whitelist, validation rule, fillable field, public image kind, route allowlist, and publication check. Adding a registry field alone cannot store/serve it: the current save action explicitly loops over existing image fields, and the media controller explicitly resolves known kinds. Keep text escaped, accepted images JPG/JPEG/PNG/WebP, current 4 MB ceiling, meaningful alt text, randomized names, and storage failure cleanup. New image URLs resolve the eligible owning record, never a supplied filesystem path.
+
+Create the ORMAWA master with name, abbreviation, stable unique slug, category, optional logo/alt, description, optional Instagram URL, active state, order, and timestamps. Categories are `UKM` and `LEMBAGA_MAHASISWA`; use labelled filters and one active-only public detail route. Validate an approved Instagram HTTPS destination, not arbitrary script/credential URLs. Deactivation preserves associations. No membership/leadership pivot or new application roles are required by this request; selecting an ORMAWA is not proof of membership or permission to view its private documents.
+
+The structure page displays the single uploaded official image with explanatory accessible text. Do not include `public.organization-tree`, fetch members for that public view, delete `organization_members`, clear parent IDs, repurpose member photos, or seed over official data. Retain the old management records for historical/reference use. Missing images/greeting/ORMAWA records produce honest empty states, not invented institutional people or organizations.
+
+Restructure the homepage to the requested sequence. Reuse news/portal/footer data; remove the large service catalogue and redundant homepage division/download blocks while retaining their dedicated pages/navigation. Add an Agenda availability state until R4 supplies the actual bounded public query. Do not create a fake Agenda model/query before R4 or present news categories as scheduled events. Add ORMAWA navigation when its real routes exist.
+
+Acceptance: homepage order, active/category filters, escaped content, administrator-only edits, unauthorized direct IDs, logo/image publication rules and replacement failure cleanup, hidden greeting, one structure image with all old member rows unchanged, existing hero/contact/news/portal/downloads preserved.
+
+## R3 — Submission & Archive
+
+### LPJ
+
+Use `Submission`, `ServiceType`, `ServiceRequirement`, and `ServiceWorkflowStep`; reuse the existing create/send, private upload, decision, revision, notification, policy, and history machinery. The human-facing activity name maps to `submissions.title`; add `activity_date`, nullable `ormawa_id`, and a submitter type/label snapshot where required. The submitting account remains the owner responsible for the record, even when acting for a committee/ORMAWA. Initial LPJ access uses authenticated mahasiswa; guest LPJ intake is not assumed without an approved identity/eligibility rule.
+
+The LPJ profile enforces exactly one required requirement, with a PDF-only extension/MIME/signature check and a bounded size. The applicant form has ONE PDF input. Do not add financial-report, documentation, or appendix file fields; those contents belong inside that PDF. Validate this invariant in service configuration, requests, and mutation Actions so extra requirement IDs or optional document uploads cannot bypass it. Multiple retained revisions are versions of the same PDF category, not additional requested documents. Activity date and submitter label/type are required when a new LPJ is sent; ORMAWA is optional. Preserve the normal ability to save an incomplete draft.
+
+Existing users/service requirements/workflows remain database-driven. No `lpj_submissions`, LPJ-only status enum, ORMAWA-only eligibility requirement, or hard-coded approval sequence is needed.
+
+### SK Kepengurusan ORMAWA
+
+Use the ORMAWA_SK form profile and require a currently eligible ORMAWA for new intake. Reuse configured request letter, management roster, meeting/minutes, and supporting-document requirements; actual mandatory requirements and reviewer sequence must be approved/configured rather than assumed universally. Association is relational data, not a role/membership grant. Deactivated ORMAWA and historical service definitions remain readable through authorized historical records.
+
+The final official SK is an administrative output, distinct from applicant requirement files. `SubmissionFile` requires a service requirement and its upload action only accepts applicant drafts/revisions; using it for staff-issued SK would distort requirements and uploader permissions. Plan `submission_output_files` with a restrictive submission FK, output category, official document number/date, uploader, original/randomized names, private path, MIME/size, retained version, and current flag. A Super Admin may attach the institution-approved PDF to an ordinary authorized completed submission; this does not grant signing authority, fabricate an SK, or change an approval decision. Release to the applicant, if enabled, is through an explicit own-submission output policy, never public ORMAWA downloads.
+
+### Administrative archive
+
+Create reference/index entries only after a relevant record has been sent or an official output exists. Pin a specific authoritative `submission_file_id` or `submission_output_file_id`, with exactly one target. Archive classification is allowlisted (`LPJ`, `SK_KEPENGURUSAN`, `PROPOSAL`, `SURAT_MASUK`, `LAINNYA`); ORMAWA, activity, submitter, current status, and source ownership come from related records. Do not create a new editable type master unless an institution requirement for one is established.
+
+Replacement adds an entry/version reference and retains earlier references; do not silently redirect a historical archive entry to a later file. The same byte object is downloaded through its owning file policy. A new SK upload creates new authoritative bytes; indexing an existing file does not copy them. Metadata/index deactivation does not delete historical files.
+
+Keep this archive separately labelled from `ReportArchive`, which stores uploaded institutional reports and period/type metadata. Do not rewrite Phase 8 tables, convert submission PDFs into report-file uploads, expose the index through Unduhan, or bulk-import records based on title guesses. ORMAWA public pages may display an internal archive navigation action only to authorized internal viewers; public/student pages must not disclose archive rows, filenames, submitters, document numbers, or private links.
+
+Acceptance: individual/committee LPJ without ORMAWA; required ORMAWA for SK; single PDF invariant; configurable workflow and revisions; source/version retention; authorized staff output upload; archive scope intersecting source confidentiality; filters/pagination; no physical duplication; no public/student archive disclosure.
+
+## R4 — Agenda
+
+The repository has published `Post`/`PostCategory` content and questionnaire date windows, but no event/calendar model, dated event schema, Agenda routes, or calendar dependency. A post publication timestamp does not represent a scheduled event, and categories do not supply private visibility, end times, or attachment authorization. Create a dedicated `agendas` entity.
+
+Fields: title, category, plain-text description, required start datetime, optional end datetime and location, visibility, active state, optional owning division, creator/updater, timestamps. Categories: `RAPAT`, `UNDANGAN`, `KEGIATAN`, `SEMINAR`, `PELATIHAN`, `DEADLINE`, `MONITORING`, `LAINNYA`. Visibility: `PUBLIC`, `INTERNAL`. Default new records to inactive INTERNAL. A null division denotes institution-level internal content, not permission for every division head.
+
+Use separate explicit public and authorized internal query scopes. Public records must be active and PUBLIC; students initially receive the public view only. Internal division heads see their own active division records, not institution-level or other-division internal events. Super Admin manages events; Kepala LPKA reads institution/authorized internal scope. Broader internal student audiences or division-head editing require a separate approved rule.
+
+Implement a bounded monthly grid using existing Blade/Tailwind and optionally existing Livewire for month navigation, plus paginated list/detail. Query events overlapping the requested month, validate month/year bounds, order upcoming items, and handle cross-month/date boundaries. Do not install a calendar package merely for a month grid. Store times in UTC and display/input Asia/Jakarta without rewriting old dates. No recurrence, invitation attendee system, or notification campaign is required.
+
+Optional attachments use an isolated private disk and a version table. PUBLIC Agenda attachments require explicit approval as public material through `attachment_is_public` (default false); anonymous downloads resolve only the approved current version. Replacing an attachment resets approval until the new current version is deliberately approved. Publication of an event must not automatically publish a linked letter/document. Turning an event inactive/internal immediately denies anonymous access. Initially allow only bounded validated PDF attachments; additional formats require a defined purpose. R4 completes the homepage Agenda query and Agenda navigation.
+
+Acceptance: visibility and division isolation on lists/calendar/detail/files; URL/filter tampering; inactive/institution-level records; month overlap and timezone conversion; end-before-start rejection; file versions/rollback; public homepage non-disclosure of internal details; accessible list fallback.
+
+## R5 — Persuratan
+
+### One inbox on the generic submission root
+
+The source-of-truth rules require one generic submission domain for service requests, including letters. Keep correspondence rooted in `submissions`; do not create separate invitation, borrowing, request, LPJ, or SK submission tables. Add `letter_details` (one-to-one with a CORRESPONDENCE submission) and `letter_dispositions` for new relational data not present in that domain.
+
+The current guest request requires name/NIM/study program/faculty/email/phone, the root requires a non-null division, and sending currently requires a configured approval step. Those constraints do not fit a simple external correspondence inbox unchanged. A dedicated correspondence Form Request/action adapter must enforce its approved profile and short field allowlist without relaxing the STANDARD guest form. Reuse transactional root creation, private requirement-file storage, version constraints, `SubmissionHistory`, and safe audit patterns. The profile's receipt/handling lifecycle is separate from service approval decisions; do not run `AdvanceSubmissionWorkflowAction` or invent `SubmissionApproval` rows just to record classification/disposition.
+
+Configure one INTERNAL, guest-enabled correspondence intake service with one PDF requirement and an institution-approved existing intake division. The service/route is resolved from approved configuration, not a sender-supplied service ID or hard-coded PMB/KWI/KAL name. No arbitrary new division or nullable conversion of every submission's division is proposed. Until an intake division/profile is approved, correspondence intake stays disabled. Its initial `division_id` remains the historical intake snapshot for existing aggregates.
+
+One public form accepts sender name, optional NIM, sender origin, sender organization/unit/faculty/institution label, email and/or phone, subject, ONE PDF letter, and optional description. Existing title/description and guest name/NIM/email/phone columns cover most fields. New details hold origin/unit, internal classification, handling timestamps, current routed division, and tracking-secret hash. Origin values are `MAHASISWA`, `ORMAWA`, `FAKULTAS_PRODI`, `UNIT`, `INSTANSI_LUAR`, `LAINNYA`. Category, status, recipient, private note, ownership, and file metadata cannot be set by public clients. Authenticated visitors can use this public form without acquiring staff mutation privileges; optional account association must be server-derived.
+
+### Tracking and lifecycle
+
+Extend the existing random tracking generator through a controlled prefix for correspondence, e.g. `SURAT-LPKA-{year}-{24 random uppercase hex characters}`. Keep at least the existing 96-bit entropy, unique index, collision handling, and 48-character column. Preserve all existing LPKA codes. The current guest tracking request accepts only the old prefix and exposes applicant comments/history for ordinary submissions; provide a correspondence-specific POST verifier/projection and exclude correspondence from legacy richer tracking responses.
+
+Code alone is insufficient. Plan a separately generated high-entropy receipt secret, storing only its hash and showing it once on the safe receipt. This supports phone-only senders without assuming SMS/WhatsApp verification infrastructure. Never place the secret/code in a GET URL, log, or publicly cacheable page. Lost-secret recovery is a documented operational limitation until an approved verified recovery mechanism exists.
+
+Use existing generic states internally: received `SUBMITTED`; verified/processing `IN_REVIEW` distinguished by letter handling timestamps/events; complete `COMPLETED`. Public projection is only `DITERIMA`, `DIVERIFIKASI`, `DIPROSES`, `SELESAI` plus code/receipt time. No public notes, raw history, classifications, dispositions, recipients, identities, filenames, PDF access, or internal statuses. Any future rejection/return/correction outcome needs explicit institutional wording rather than being mislabelled SELESAI. Receipt/verification/disposition/completion are explicit human actions with row locks and history; they must not impersonate the existing service approval pipeline.
+
+### Classification and disposition
+
+Super Admin classifies after receipt: `UNDANGAN`, `PERMOHONAN`, `PEMINJAMAN`, `PEMBERITAHUAN`, `REKOMENDASI`, `LAINNYA`. Store the classification on letter details and record the administrative event; notes stay in protected business records, not audit metadata or public comments.
+
+Disposition targets an active verified `kepala_lpka` account or an active verified `kepala_bagian` with an active database division. Resolve actual user/division IDs; there are no division-specific roles. Plan one active target per letter initially, with retained earlier dispositions, rather than silently granting multiple divisions simultaneous access. Recipient role/division snapshots, issuer, private note, timestamps, completion/revocation state form a separate relational record. If multiple heads exist for a division, the administrator explicitly selects the intended active account.
+
+The correspondence policy/query branch must be explicit and scoped only to CORRESPONDENCE roots with valid details. A division head needs the current authorized disposition and matching `letter_details.assigned_division_id`; changing account division or revoking/rerouting the disposition removes access. The original submission intake division must not itself grant a head all inbox letters. Ordinary LPJ/SK/other service access continues using the existing submission division snapshot. This requires policy/query/file/history/comment/notification parity tests before enabling correspondence; a new screen alone cannot grant download access. Confidential snapshots/current-service rules still win, and this public inbox is not a replacement for confidential counseling intake.
+
+### Letter to Agenda and archive
+
+“Tambahkan ke Agenda” opens a reviewed form for an authorized Super Admin. Prefill only appropriate title/schedule hints; the administrator supplies/edits category, dates, location, description, division, and visibility. Default to inactive INTERNAL. Save an optional unique `agendas.source_submission_id` pointing to the correspondence root, with restrictive deletion and profile checks. Repeated conversion opens the existing linked Agenda rather than creating duplicates. No AI extraction or external provider is required.
+
+Keep the source PDF in `submission_files`; no agenda copy is written. Public Agenda views omit the source link/reference/private notes/PDF. Internal source links/downloads require source policy independently of Agenda policy; publishing an event does not widen correspondence access. A separately uploaded deliberately public Agenda attachment is distinct material and needs its own approval.
+
+Extend the R3 administrative index with SURAT_MASUK references to the authoritative submission file. Public service categories and existing borrowing/proposal workflows remain available separately: receiving an invitation/request letter is not automatic service approval or a room reservation.
+
+Acceptance: one form regardless of subject; optional NIM and valid contact alternatives; one PDF; forbidden category/role/status/path inputs; entropy/secret verification/uniform errors/rate limiting; no richer legacy tracker bypass; internal classification/notes; current recipient/division scope and revocation; immutable history; workflow non-interference; manual/idempotent Agenda linkage; no PDF copying or public source leakage.
+
+## R6 — Backup & Final Verification
+
+Implement the approved backup foundation and deployment runbook, complete cross-module navigation and documentation, and run the full regression/security checks. Do not mix final visual redesign or new campus/AI integrations into this step.
+
+Verify authorized admin archive/ORMAWA/SK discovery, letter/Agenda source access, inactive/private media, external service handling, historical file retention, revision/workflow continuity, permission revocation, audit privacy, restore completeness, and database portability. Navigation integration begins as each real route becomes available; R6 verifies the complete map rather than postponing needed feature access until the end.
+
+R4 remains before R5 because reviewed letter-to-Agenda conversion requires the Agenda entity and policy. R2's homepage Agenda slot is deliberately completed in R4. R1 introduces profile defaults and channel handling; ORMAWA-specific FKs wait for R2/R3. This refines dependencies within the user's proposed R1 → R6 order without starting a later feature early.
+
+## Important Business Decisions
+
+- LPJ uses ONE PDF containing its financial report, documentation, and appendices.
+- LPJ is not limited to ORMAWA; individuals/committees and permitted student activity submitters use it. ORMAWA association is nullable; the acting applicant account remains accountable.
+- SK Kepengurusan requires an ORMAWA association. Its final official output is distinct from applicant requirement files.
+- Online letters use ONE generic public form. Senders do not choose internal letter category, recipient, division, or processing status. Super Admin classifies/disposes after receipt.
+- Some services use EXTERNAL_LINK; only configured new intake follows that channel. Existing local records/versions/history remain intact.
+- Public organizational structure uses one uploaded image; historical/current member data is preserved without destructive removal.
+- Homepage has no large service catalogue. Sambutan appears below the hero; ORMAWA and public Agenda precede news/portal/footer.
+- All sensitive documents remain private. Public event/content publication never publishes its source letter, submission, administrative archive, or report archive.
+- Reuse the generic submission/workflow systems for LPJ/SK and shared submission/file/history primitives for correspondence. Letter handling is not a forced configurable approval sequence.
+- Organization affiliation, a tracking receipt, service-channel choice, and archive indexing never grant additional private resource permissions.
+- Final UI/UX redesign is postponed. No live API, SSO, WhatsApp, OCR, paid AI, or automatic extraction is necessary for Revision V1.
+
+## Existing Components to Reuse
+
+These names exist in the audited repository. Proposed revision tables/operations elsewhere in this document are plans, not implemented components.
+
+| Existing component / tables | Verified responsibility and reuse boundary |
+| --- | --- |
+| `app/Models/User.php`, `Division.php`; `users`, `divisions`; `RolePermissionSeeder`, `DivisionSeeder` | Four-role/capability and active-division foundation; real IDs determine scope. |
+| `ActiveUserProvider`, `EnsureAccountIsActive`, `UserPolicy`, `AppServiceProvider`, `FortifyServiceProvider` | Existing authentication, verification, account guards, Gates and rate-limit registration. No global admin bypass. |
+| `ServiceType`, `ServiceRequirement`, `ServiceWorkflowStep`; corresponding tables | Division-driven definitions, requirement formats/size/order and configurable reviewer steps. |
+| `ServiceTypeController`, `ServiceRequirementController`, `ServiceWorkflowStepController`; their Form Requests/Policies | Existing authorized service editor; extend configuration without replacing it. |
+| `Submission`, `SubmissionFile`, `SubmissionHistory`, `SubmissionComment`, `SubmissionApproval`, `SubmissionRevisionRequirement` | Generic request root, private versioned inputs, immutable histories/decisions, comment visibility and selected-document revisions. |
+| `CreateSubmissionAction`, `SubmitSubmissionAction`, `UploadSubmissionFileAction`, `UploadSubmissionRevisionAction` | Locked transactional creation/send/upload/revision and storage cleanup; preserve STANDARD behavior while adding explicitly validated profiles. |
+| `VerifySubmissionAction`, `ApproveSubmissionStepAction`, `RequestSubmissionRevisionAction`, `RejectSubmissionAction`, `AdvanceSubmissionWorkflowAction`, `CompleteSubmissionAction` | Existing service workflow decisions; LPJ/SK reuse configured steps. Letter classification/disposition must not misuse approval records. |
+| `RequirementUploadValidator`, `TrackingCodeGenerator`, `SubmissionAccessQuery`, `SubmissionPolicy`, `SubmissionFilePolicy`, `SubmissionCommentPolicy` | Validated inputs, unpredictable lookup codes, policy-equivalent scopes, owner/division/confidential access. Existing validator is MIME/container validation, not malware scanning. |
+| `GuestSubmissionController`, `StoreSubmissionRequest`, `TrackGuestSubmissionRequest`, `PrivateSubmissionResponse` | Current guest identity/receipt/tracking and private headers; preserve the STANDARD schema, add narrower letter projection. |
+| `SubmissionWorkflowNotifier`, `SubmissionWorkflowNotification`, `NotificationController`; `notifications` | Existing private database notifications. New letter notifications use safe identifiers/generic text and current authorization; never raw disposition notes. |
+| `DashboardController`, `DashboardRequest`, `DashboardQuery` | Role-scoped queries/counts/pagination and common workflow access; revision panels must preserve their existing privacy behavior. |
+| `PublicSiteSetting`, `Page`, `OrganizationMember`, `Post`, `PostCategory`, `Faq`, `QuickLink`, `Download`; public CMS tables | Reuse identity/hero/plain-text CMS/news/portal/public assets. An Ormawa news category is not an organization entity; posts are not Agenda events. |
+| `PublicContentRegistry`, `PublicContentController`, `SavePublicContentRequest`, `SavePublicContentAction`, `PublicUploadValidator` | Fixed CMS sections, server permissions, validation and file cleanup; extend image fields/sections explicitly. |
+| `PublicSiteQuery`, `PublicWebsiteController`, `PublicAssetController`; `routes/public-website.php`; public home/page/navigation/layout views | Bounded public queries and live publication checks; retain supported routes and escaped presentation. |
+| `ReportType`, `ReportArchive`, `ReportArchiveFileVersion`; `SaveReportArchiveAction`, `ReportFileValidator`, `ArchiveQuery`, `ReportAccess`, archive Policies | Separate Phase 8 report domain. Reuse its patterns and PDF signature checks, not its tables/storage objects for every administrative file. |
+| `ReportStatisticsQuery`, `ReportCsvExport` | Scoped non-identifying aggregates and safe exports; preserve date/decision/confidentiality rules and CSV formula protection. |
+| `AuditRecorder`, `AuditQuery`, `AuditLog`; `audit_logs` | Registered safe events/allowlisted metadata and immutable administrative log. Extend explicit event/metadata allowlists; do not persist document contents or private notes. |
+| `Questionnaire`, `Question`, `QuestionOption`, `QuestionnaireResponse`, `Answer`; `QuestionnairePolicy`, `QuestionnaireResultsQuery` | Preserve dynamic public/authenticated access, immutable responses and private results; no new revision questionnaire schema needed. |
+| `IntegrationRegistry`, `IntegrationRunner`, `SubmissionEmailDispatcher`, `SendSubmissionEmail`, `IntegrationLogRecorder`, `ExternalIdentity` | Disabled/read-only provider foundations and safe queued applicant mail. Existing guest mail is not implemented; receipt recovery must not assume it. Preserve portable identity-key semantics. |
+| `AiRegistry`, `AiAssistance`, `KnowledgeCatalog`, `KnowledgeSearch`, `SaveKnowledgeSourceAction`, `IndexKnowledgeSource`, `AiUsageLog` | Disabled-by-default bounded assistance and explicit public source eligibility. No new letters, notes, archives, or private Agenda indexing. PDF assistance remains unsupported. |
+| `routes/web.php`, module route files, `routes/console.php`, `bootstrap/app.php`, `config/filesystems.php` | Existing module registration, CSRF/account middleware, CLI/scheduling entry point and isolated disks. |
+| `tests/Feature/{Foundation,ServiceMaster,Submissions,Workflow,Dashboards,PublicWebsite,Questionnaires,Reporting,Integrations,Ai}` | Existing Pest regression suites; extend rather than disable or replace them. |
+
+## Planned Database Changes
+
+All names below are proposed new forward migration working names, without timestamps or files created in R0. Final filenames receive fresh timestamps at their implementation step; never edit the nineteen already-run migrations. Use portable Laravel schema definitions and enforce validated technical allowlists without introducing another MySQL-only collation.
+
+| Step / proposed migration | Tables and proposed fields | Null/default and compatibility | Data risk / safeguards |
+| --- | --- | --- | --- |
+| R1 `add_revision_service_configuration` | `service_types`: `submission_method` varchar(20), `external_url` varchar(2048), `form_profile` varchar(30). `submissions`: immutable `submission_method` / `form_profile` snapshots. | Defaults INTERNAL / STANDARD; URL nullable. Old records need no guessed classification. Persist snapshots server-side on new rows. | Additive DDL can lock existing tables; test populated data and budget a maintenance window. Profile mutation is blocked when referenced; channel changes preserve existing internal workflows. |
+| R2 `add_homepage_content_fields_to_public_site_settings` | Existing settings: `greeting_name` / `greeting_position` varchar(255), `greeting_content` text, `greeting_photo` / `greeting_photo_alt` varchar(255), `greeting_is_active` boolean; `structure_image` / `structure_image_alt` varchar(255). | Content/media fields nullable; greeting active false. Existing hero/contact fields unchanged; no new settings row is fabricated if absent. | No mandatory content backfill. Preserve current official values and all organization-member rows/media. Application upload/serving allowlists must change with the fields. |
+| R2 `create_ormawas_table` | New `ormawas`: ID, name, abbreviation, unique slug, category, logo/alt, description, Instagram URL, active/order, timestamps; category/active/order index. | Optional description/abbreviation/logo/link nullable; active false, order zero; name/slug/category required. No invented records seeded. | Restrict later references; deactivation instead of deletion. Validate stable slugs before unique constraints; logo paths are server-owned. No user-membership relation implied. |
+| R3 `add_activity_ormawa_fields_to_submissions` | Existing root: `ormawa_id` nullable FK, `activity_date` nullable date, `submitter_type` / `submitter_label` nullable varchar(30) / varchar(255) snapshots; index association/date for authorized archive filters. | Nullable for existing STANDARD rows and non-applicable services. New LPJ submit validation requires activity/submitter; ORMAWA optional for LPJ, required for SK. | Add FK only after ORMAWA exists; restrictive deletion. Do not retroactively infer associations/dates or edit historical division/confidentiality snapshots. |
+| R3 `create_submission_output_files_table` | New `submission_output_files`: restrictive submission FK, nullable uploader FK, output code, official number/date, original/stored name/path, detected MIME/size, version/current, timestamps; unique owner/category/version, unique path and single-current invariant. | Required valid PDF metadata/version; number/date required for newly issued official SK. Deleted uploader becomes null; no existing input file is reclassified. | Creation is additive. Current-version uniqueness must work on SQLite/MySQL, tested using the existing nullable CASE-derived unique-index pattern or another proven portable equivalent. Never drop retained versions or copy an existing file to satisfy indexing. |
+| R3 `create_administrative_document_entries_table` | New `administrative_document_entries`: submission FK, nullable input-file FK, nullable output-file FK, kind, optional document date, index state, creator/timestamps; unique target reference, type/date indexes. | Exactly ONE file target required, both targets must belong to the root; default active index state. Historical source fields remain authoritative. | Concrete restrictive FKs, portable XOR ownership validation/constraint, idempotent indexing. No unrestricted polymorphic path/ID, cascade to originals, or automatic bulk backfill. |
+| R4 `create_agenda_tables` | New `agendas`: title/category/description, `starts_at` / `ends_at`, location, visibility, `is_active`, `attachment_is_public`, optional division/actor FKs, timestamps; visibility/active/start and division/start indexes. New `agenda_file_versions` with restrictive owner FK, nullable uploader, complete private file metadata, version/current and unique path/version/current constraints. | Required title/category/start; description/end/location/division/actors nullable as appropriate. Visibility INTERNAL, active/public-attachment approval false; file versions start current with validated metadata. No seeded events. | Validate paired temporal semantics and timezone conversion. Actor removal retains records; division/event deletion restricted while referenced. File replacement never overwrites bytes; publication is explicit and current-version-only. |
+| R5 `create_correspondence_tables` | New `letter_details`: unique submission FK, sender origin/unit, nullable internal category, verified/processed timestamps, nullable routed division FK, required receipt-secret hash. New `letter_dispositions`: root/issuer/recipient FKs, role/division snapshots, protected note, handling/revocation timestamps; root/time/recipient/division indexes. | Existing submissions get NO detail/disposition rows. Category/routing/timestamps remain null until human actions. New letters require valid origin/unit/secret hash; recipient/target role required when disposing. | Only CORRESPONDENCE profile may own these records; metadata is relational, not arbitrary JSON. Row locking and a tested single-active-target invariant prevent concurrent routing grants. Preserve past dispositions/actors/history; no broad policy bypass. |
+| R5 `link_agendas_to_correspondence` | Existing new `agendas`: nullable restrictive `source_submission_id` FK, unique when non-null. | Ordinary Agenda stays unlinked. Link only a valid correspondence root after administrator review. | Existing events unchanged. Unique FK prevents duplicate conversion; link never moves/copies/publishes source PDF or grants source access. |
+| R6 backup foundation | No new database table initially. Protected backup manifest and controlled operational/audit events suffice. | No application content backfill or backup binary stored in DB/Git. | Add a backup-run table only if an approved monitoring requirement later needs persistent queryable state. Configuration/secret handling remains deployment-owned. |
+
+The initial proposal therefore has seven new tables: `ormawas`, `submission_output_files`, `administrative_document_entries`, `agendas`, `agenda_file_versions`, `letter_details`, `letter_dispositions`. Three baseline tables receive planned additions: `service_types`, `submissions`, and `public_site_settings`. R5 later extends the R4-created `agendas` table with its source reference. Proposed names may be refined during implementation review; their responsibilities and preservation guarantees must remain clear.
+
+Features requiring NO new table: hero changes, Sambutan, structure image, homepage ordering, navigation, service channel, LPJ root/files/revisions/workflow, SK root/requirements/workflow/association, classification codes, tracking code/status/history, letter-to-Agenda conversion, notifications/audit extension, backup manifest/scheduling, and existing reporting/questionnaires/integrations/AI regression coverage. Some require additive columns, validation or narrowly scoped behavior changes; “no new table” does not mean no implementation.
+
+## Authorization Plan
+
+Use active-account checks, verified internal routes, existing capability grants and new explicit resource policies/query scopes. The first implementation pass can reuse existing permissions plus domain-specific policy methods; R0 adds no roles/permissions. Examples: Super Admin + `manage-settings` for public settings/ORMAWA/Agenda; `manage-services` for channels/profiles; `verify-submission` for correspondence triage/authorized official outputs. Policy method names must not become permission shortcuts that skip resource scope.
+
+| Actor | Public content / Agenda | LPJ/SK | Administrative archive | Correspondence |
+| --- | --- | --- | --- | --- |
+| Guest | Active published content and explicitly public Agenda/assets | No new assumed anonymous LPJ/SK privilege | Denied | One public form and secret-verified minimal tracking; no private download |
+| Mahasiswa | Same public content; no internal Agenda by default | Own submissions and explicitly released own output; association grants no other ownership | Denied, including directly granted archive capabilities | Public intake/own permitted receipt information; no classification/disposition notes |
+| Kepala Bagian | Public plus own-division internal Agenda | Existing division snapshot and confidential access rules, configured current-step authority | Own source-authorized division records only | Only current authorized recipient in matching active routed division; no complete inbox/cross-division grants |
+| Kepala LPKA | Authorized institution/internal scope | Existing ordinary records/current configured head step; no confidential bypass | Institution scope AND underlying source authorization | Ordinary institution correspondence read; assigned handling only, no Super Admin classification/management assumption |
+| Super Admin | Manage authorized content/ORMAWA/Agenda | Existing administrative step and ordinary authorized official output; no substitute head approval | Manage index with authorized source; no confidential source bypass | Ordinary intake classification/routing; sensitive service confidentiality still authoritative |
+
+Archive access must intersect source-file authorization; Phase 8 broad archive visibility is not authority to read a confidential submission. Applicant document release does not turn the internal archive into a student feature. All lists, counts, filters, direct IDs, downloads, source links, exports, and notification opens must apply the same restrictions. Multiple-role accounts retain restrictive mahasiswa/head precedence; a generic directly granted permission does not remove ownership/division checks.
+
+Correspondence routing requires a narrowly defined policy/query branch because its historical intake division is not its current receiver. Do not mutate normal submissions' division snapshots or alter their approval authority to solve inbox routing. Register one active routed recipient, recheck current account role/division/capability on every read/handle/file request, and revoke prior recipient access on rerouting. Unauthorized history/notes never enter applicant/public projections.
+
+## File Storage Plan
+
+| Domain | Existing/proposed disk and root | Serving rule |
+| --- | --- | --- |
+| LPJ/SK applicant inputs and letters | Existing `submissions`, `storage/app/private` | Existing authorized input-file route/policy; ONE current PDF category for LPJ/letters; all prior versions retained. |
+| Official SK outputs | Reuse `submissions` disk with a separate generated output namespace | New explicit output policy/download handler; no requirement-ID masquerading or public URL. |
+| Institutional report archives | Existing `report_archives`, `storage/app/report-archives-private` | Unchanged Phase 8 private/versioned policies. |
+| Hero/Sambutan/structure/ORMAWA logos | Existing `public_media`, `storage/app/public-media` | Validated image, randomized path, eligible owner resolved by an allowlisted controller; no SVG/arbitrary path. |
+| Public downloads | Existing `public_downloads`, `storage/app/public-downloads` | Existing publication-checked route; never holds private archive/letter bytes. |
+| Agenda attachments | Proposed isolated private `agenda_attachments`, `storage/app/agenda-private`, serve false | Policy/explicit publication checked for every version; source letter never inherits public visibility. |
+
+Validate original extension, detected bytes/MIME, positive bounded size, PDF signature, filename length, category and ownership. Reuse `ReportFileValidator`'s existing PDF validation where applicable rather than introducing a weaker public PDF validator. Keep the existing 20 MB validator ceiling; LPJ/letter requirements may configure a lower approved limit. No malware scan is currently installed; do not describe MIME/signature checks as one. Preserve full private file metadata, randomized names, retention, safe attachment headers, no-store/nosniff, transactional locks and cleanup of newly written bytes on ordinary database failure.
+
+Deployment finding: the `submissions` disk sets `serve=false`, but the existing `local` disk aliases the same `storage/app/private` root and sets `serve=true`. This is not proof of an unauthenticated leak; signed routes/server configuration matter. Review generated local temporary URLs and web-server exposure before rollout, and test that no new feature can mint a generic served URL for private objects. New Agenda/backup roots must be isolated from served roots. Any later legacy-root relocation needs its own copy/verify/path-migration runbook and must not be performed implicitly in R0/R1.
+
+Do not remove previous image versions/unused files destructively during this revision. Existing CMS replacements leave old randomized objects; backup/retention policy must account for them. Database and filesystem operations are not crash-atomic; operational orphan reconciliation and retention require separate defined procedures.
+
+## Archive Strategy
+
+Maintain three distinct concepts: official uploaded institutional reports (`ReportArchive`), generated aggregate reports (`ReportStatisticsQuery`), and administrative document references (`administrative_document_entries`). Public downloads remain a fourth, deliberately published domain.
+
+Reference input/output versions without copying bytes or creating public redirects. Derive activity/ORMAWA/submitter/current status from `Submission` and revision metadata; expose year/type/ORMAWA/activity/submitter/status filters only inside authorized internal scopes. Unknown historical activity/date/association remains unknown, not manufactured. Letter current routing and submission historical reporting division are explicitly different concepts.
+
+Lists/search summaries must not leak rows whose file policy denies access. Retain prior referenced versions and audit index/official-output changes with IDs, controlled kinds and safe metadata. Deactivate instead of deleting institutional records. Use pagination/eager loading and bounded filters. No public global document search, bulk historical reclassification, or AI archive indexing is included.
+
+## Backup Strategy
+
+### Environment findings
+
+All configured application file domains currently use local roots. An S3 configuration template exists but is not evidence of an operational bucket/off-site account. `routes/console.php` contains only the example command; `php artisan schedule:list` reports no scheduled tasks. No backup/calendar package is declared in project dependencies. Symfony Process and Laravel Storage/cache/Artisan are already installed. `mysqldump`, `mysql`, `mariadb-dump`, and `7z` were not discoverable on the inspected PATH; this does not prove they are absent elsewhere on the machine. R6 must use an operator-configured verified absolute dump executable, not silently assume/install a cloud provider.
+
+### Proposed operation
+
+Build a CLI-only Artisan backup operation with fixed allowlisted source roots and structured process arguments. Back up the MySQL database, all authoritative private/public files (including retained versions), and a protected manifest containing application commit, migration list, timestamps, relative disk mappings, counts and streamed checksums. Include `storage/app/private`, `report-archives-private`, `public-media`, `public-downloads`, `public`, and future Agenda roots. Deduplicate the shared local/submission root; do not follow arbitrary symlinks, include the backup destination in itself, or accept public request paths/commands.
+
+Use a consistent database dump after verifying engines, privileges, client/server compatibility, and stored program/trigger needs. MySQL's `--single-transaction` consistency applies to transactional tables, and concurrent DDL must be avoided. On Windows use the client's `--result-file` or byte-safe process output rather than PowerShell text redirection, which can change dump encoding. These constraints follow the [official MySQL 8 backup documentation](https://dev.mysql.com/doc/refman/8.0/en/mysqldump.html). Database consistency alone does not make a simultaneous filesystem copy consistent: pause uploads/metadata writes and relevant workers, or use a tested coordinated snapshot method covering both.
+
+Use a protected destination outside the repository and every served storage root, ideally another protected volume. Build into a temporary directory, verify dump/process exit/checksums/free space, then mark complete atomically. Incomplete backups cannot count as successful or trigger deletion of the last good backup. Never commit backups or expose a backup download/web shell. Keep database passwords out of command arguments, logs, manifests and process errors; use a tightly protected credential mechanism. Protect APP_KEY/production secrets in a separate operator-controlled encrypted recovery escrow; a code-only Git copy cannot recover them.
+
+Schedule through Laravel after explicit operator configuration, with overlap protection and a shared single-server lock where needed. The deployment still needs an OS scheduler/service; Windows Task Scheduler or a production cron/service is not installed/configured by R0. These mechanisms are described in [Laravel scheduling documentation](https://laravel.com/framework/docs/13.x/scheduling). Keep the operational timezone/cadence explicit and separate from historical database timestamps.
+
+Off-site encrypted replication, credentials, encryption-key custody, retention, storage capacity, alerts, RPO/RTO and restore destination are institution/deployment decisions. A same-disk ZIP is not disaster recovery. R6 should fail safely when prerequisites are missing, provide a tested restore runbook into an isolated database/storage target, and verify preserved FKs, file counts/hashes, histories and authorized downloads. Restore must never default to overwriting development/production. No off-site provider or successful backup/restore is claimed here.
+
+## Security Considerations
+
+1. Treat profile/channel/ORMAWA/recipient/category/visibility as validated server-owned rules. Counter mass assignment, route-ID tampering and stale transitions at both request and Action layers.
+2. Do not reduce the STANDARD guest identity requirements to accommodate letters. Use the approved correspondence profile and its independent verifier/response allowlist. Public contacts/letter metadata/private notes never enter search indexes, AI context, public Agenda, logs or URLs.
+3. External service URLs are administrative links, not trusted API endpoints or locally completed applications. Do not introduce SSRF via fetching previews or accepting request-supplied redirect destinations.
+4. Recipient disposition is an explicit revocable grant within the correct active division, not a new division role or institution-wide head privilege. Test mixed roles and all file/history/comment/notification access paths.
+5. Public images/Agenda attachments require live publication checks. Linking internal data or hiding a button is not authorization. Signed generic storage URLs must not bypass owner policies.
+6. Audit metadata allowlists need explicit new event/kind/status registrations. Keep letter notes in protected business records and minimal generic notification payloads. Preserve immutable history/approval/audit semantics and avoid logging receipt secrets or raw uploads/provider errors.
+7. AI remains assistive/disabled by default. Do not index private revision data or require PDF extraction, tool calls, classification, disposition, approval, or automated Agenda creation from AI. Existing external integrations cannot confer roles or mutate workflows.
+8. Use CSRF, bounded public creation/tracking attempts, request/file limits, uniform verification errors and appropriate abuse controls. CAPTCHA/verified contact recovery can be added only after an actual deployment decision; do not assume configured SMS/email.
+9. Backups contain the most sensitive dataset. Require filesystem ACLs/encryption where deployed, independent recovery keys, safe paths/process execution, protected retention and tested restoration.
+
+## Architecture Conflicts and Assumptions
+
+| Finding | Resolution / assumption for the revision |
+| --- | --- |
+| Old homepage/PRD shows a large service catalogue, division blocks and downloads; new request specifies different order. | R2 changes only functional homepage composition; dedicated service/division/download pages and links remain. Original historical phase documentation is retained. |
+| Public structure is a relational tree today. | Stop public tree rendering in R2, use one settings image, preserve old rows/relationships/media; do not confuse display structure with account roles. |
+| No ORMAWA entity; only a news category named Ormawa. | Add one real master, no account/membership redesign. Public logos/text require official supplied content. |
+| Submissions lack activity date, organization association and submitter label/type. | Add sparse typed relational columns, preserving unknown legacy values; no unstructured metadata JSON or LPJ root table. |
+| Staff SK output is not an applicant requirement upload. | A small separate output version table/policy is justified; reference it in the archive without duplicating its bytes. Official SK content/signature authority remains institutional. |
+| Phase 8 reports require report type/year/period and separate files; administrative discovery needs submission references. | Separate reference index, unchanged report domain; no forced copying or relaxing confidential source policy. |
+| Current guest fields/workflow/tracking do not match simple correspondence. | Shared submission root plus profile-specific request/lifecycle/details; leave STANDARD identity and approval rules intact. Intake division must be explicitly configured. |
+| Division snapshot supports historical reports, but disposition receiver can change. | Preserve intake snapshot; current letter routing has a separate scoped field/grant and policy/query branch. Do not grant access by old intake division alone. |
+| Phone-only sender has no existing verified notification/recovery integration. | Use a separate high-entropy hashed receipt secret; no automatic SMS/guest email or lost-secret recovery is assumed. |
+| No event/calendar infrastructure; published news is not dated private scheduling. | New Agenda schema, native bounded month grid; UTC storage/Asia/Jakarta UI; no calendar dependency or recurring-event assumption. |
+| INTERNAL Agenda audience/ORMAWA acting eligibility/multiple disposition recipients are not fully specified. | Least privilege: internal staff scope only, account-owned LPJ/SK submissions, one active recipient, no organization membership access. Broader rules require review before the relevant implementation. |
+| Existing workflows automatically complete at their final approval. | SK output attachment follows authorized completion without inventing another approval/signature step. Letter receipt/handling uses its own bounded lifecycle, not that automatic approval completion. |
+| Backup infrastructure and external providers are not established. | Manual recoverable backup before R1; protected local CLI foundation in R6, deployment/off-site/restore decisions explicit; no cloud or live provider assumed. |
+
+## Testing Strategy
+
+R0 is documentation-only: no new application tests or full test/build rerun is required to validate unchanged production code. Confirm branch, clean starting baseline, migration ledger, scheduler/dependency findings, document completeness and final documentation diff/whitespace. Do not label the recorded Phase 10 totals as a fresh R0 test result.
+
+For each implementation step, add meaningful Pest feature/security and populated migration tests using the existing stack. Keep SQLite `:memory:` as configured; supplement with a separate MySQL test database for FKs/generated uniqueness/DDL/backfills/locking. Never target development data with `RefreshDatabase`. Run database-dependent suites sequentially unless fake-storage roots are deliberately isolated; they currently share local directories.
+
+| Step | Required additional coverage |
+| --- | --- |
+| R1 | Legacy channel/profile defaults, safe channel flips with historical internal drafts/revisions, external link validation/CTAs, forged direct internal intake and snapshot overrides, profile freeze, service knowledge freshness. |
+| R2 | Official settings preservation, greeting visibility, one structure image and retained tree rows, active ORMAWA category/detail/order, unauthorized management, image MIME/size/publication/XSS and file cleanup, homepage/nav empty states. |
+| R3 | LPJ optional ORMAWA and all submitter cases, single required PDF/no extra categories, draft/send validation, SK association/configured steps, retained revisions/official output versions, archive reference integrity/idempotency/filtering, policy intersection/confidential non-disclosure/no byte copy. |
+| R4 | PUBLIC/INTERNAL list/calendar/detail/file boundaries, own division versus institution events, inactive/revoked role checks, month/timezone/overlap/end-date limits, publication change and file replacement rollback. |
+| R5 | One form/contact alternatives/one PDF, category/recipient/path injection, tracking uniqueness/entropy/secret/uniform errors/throttles, legacy tracker denial, internal lifecycle/history, current target/division/revocation parity across all access paths, manual Agenda review/default privacy/idempotency/source non-disclosure. |
+| R6 | Backup configuration/path/credentials/process failure/low-space/overlap/partial output handling, manifest/checksum/root coverage and no recursive destination capture, retained last good backup, isolated actual restore, navigation and all Phase 1–10 regressions/security checks. |
+
+Before declaring any implementation step complete, run appropriate new migrations on a protected backed-up development state, `php vendor/bin/pint --test`, `php -d memory_limit=512M vendor/bin/phpstan analyse --no-progress`, `php artisan test`, `npm.cmd run build` (same npm build script on Windows), `git diff --check`, and `git status`. Preserve all tests and analysis rules; no external paid call is needed. Conduct focused browser/device accessibility/usability review when new interfaces are implemented; do not spend that work on final branding redesign.
+
+## Migration Safety
+
+1. Confirm `revision/v1` and inspect the working tree before each step. Never checkout/commit/merge/push to main, rewrite history, or silently overwrite unrelated edits. No automatic commit/push is required.
+2. Never run `php artisan migrate:fresh`, truncate/reset a database, edit an already-run migration, or destroy historical submissions/audits/archive/CMS/organization data.
+3. Take and verify a database plus all-file-version backup before schema work; test restoring it to a separately named target. This is an operator prerequisite, not permission to run backups/restores during R0.
+4. Add columns with legacy-safe defaults/nulls before enforcing new-profile validation. Preserve IDs, source file paths, current-version markers, division/confidentiality snapshots, document numbers, answers, and exact external identity keys.
+5. Plan dependencies explicitly: ORMAWA before association FKs; outputs before reference indexes; Agenda before letter conversion; source eligibility/policy before serving any new file. Add targeted indexes and restrictive FKs after checking prospective violations.
+6. Avoid guessed historical data backfills. Any later approved backfill uses bounded batches, validation, idempotency/checkpoints and resumable forward corrections, with before/after counts and checksums of old fields/bytes.
+7. MySQL DDL can commit independently of an application transaction and lock tables. Test partial-failure recovery on a restored populated database, pause relevant writes for rollout, and do not promise transaction-only schema rollback.
+8. Roll back application feature availability first if needed. Once new records/files exist, favor a corrective forward migration; do not drop populated revision tables/columns to recover deployment. Preserve Phase 9's intentionally forward-only identity upgrade.
+9. Do not change `.env` secrets, globally retime stored timestamps, generate public storage links for private roots, or infer off-site credentials. Backups/secrets stay outside Git and served paths.
+
+## Revision Status
+
+| Step | Status | Meaning |
+| --- | --- | --- |
+| R0 | COMPLETE | Repository audit and this specification only. |
+| R1 | PENDING | No service channel/profile migration or behavior implemented. |
+| R2 | PENDING | No homepage/greeting/ORMAWA/structure-image implementation. |
+| R3 | PENDING | No LPJ/SK/output/administrative archive implementation. |
+| R4 | PENDING | No Agenda implementation. |
+| R5 | PENDING | No correspondence/disposition/conversion implementation. |
+| R6 | PENDING | No backup scripts/schedule/off-site setup or final revision verification. |
+
+R0 repository change: only `docs/REVISION_V1.md`. No application source, schema, dependencies, secrets, seed data or production behavior was changed. The next action is review of this plan and a separate R1 instruction, with the manual backup prerequisite and intake/audience assumptions retained for the relevant step. Stop after R0.
