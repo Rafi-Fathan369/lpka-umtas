@@ -52,7 +52,7 @@ class ServiceTypeController extends Controller
 
     public function update(ServiceTypeRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        DB::transaction(fn () => $serviceType->update($request->validated()));
+        DB::transaction(fn () => ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail()->update($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Konfigurasi layanan berhasil disimpan.');
     }

@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceFormProfile;
+use App\Enums\ServiceSubmissionMethod;
+use Carbon\CarbonImmutable;
 use Database\Factories\SubmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
@@ -26,16 +30,47 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read ServiceType $serviceType
  * @property int|null $current_workflow_step_id
  * @property-read ServiceWorkflowStep|null $currentWorkflowStep
+ * @property ServiceFormProfile $form_profile
+ * @property ServiceSubmissionMethod $submission_method
+ * @property int|null $ormawa_id
+ * @property string|null $submitter_type
+ * @property string|null $submitter_label
+ * @property CarbonImmutable|null $activity_date
+ * @property-read Ormawa|null $ormawa
+ * @property-read User|null $user
  */
-#[Fillable(['user_id', 'service_type_id', 'division_id', 'tracking_code', 'title', 'description', 'is_confidential', 'status', 'submitted_at', 'completed_at', 'current_workflow_step_id', 'guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone'])]
+#[Fillable(['user_id', 'service_type_id', 'division_id', 'tracking_code', 'title', 'description', 'is_confidential', 'status', 'submitted_at', 'completed_at', 'current_workflow_step_id', 'guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone', 'form_profile', 'submission_method', 'activity_date', 'ormawa_id', 'submitter_type', 'submitter_label'])]
 class Submission extends Model
 {
     /** @use HasFactory<SubmissionFactory> */
     use HasFactory;
 
+    protected $attributes = ['form_profile' => ServiceFormProfile::STANDARD->value, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value];
+
+    protected static function booted(): void
+    {
+        static::updating(function (Submission $submission): void {
+            if ($submission->isDirty(['form_profile', 'submission_method']) || ($submission->getRawOriginal('status') !== 'DRAFT' && $submission->isDirty(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']))) {
+                throw ValidationException::withMessages(['form_profile' => 'Profil dan metadata pengajuan terkirim harus dipertahankan.']);
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['user_id' => 'integer', 'division_id' => 'integer', 'is_confidential' => 'boolean', 'submitted_at' => 'immutable_datetime', 'completed_at' => 'immutable_datetime'];
+        return ['user_id' => 'integer', 'division_id' => 'integer', 'is_confidential' => 'boolean', 'submitted_at' => 'immutable_datetime', 'completed_at' => 'immutable_datetime', 'form_profile' => ServiceFormProfile::class, 'submission_method' => ServiceSubmissionMethod::class, 'ormawa_id' => 'integer', 'activity_date' => 'immutable_date'];
+    }
+
+    /** @return BelongsTo<Ormawa, $this> */
+    public function ormawa(): BelongsTo
+    {
+        return $this->belongsTo(Ormawa::class);
+    }
+
+    /** @return HasMany<SubmissionOutputFile, $this> */
+    public function outputFiles(): HasMany
+    {
+        return $this->hasMany(SubmissionOutputFile::class)->orderByDesc('version');
     }
 
     public function confidential(): bool

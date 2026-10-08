@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Submissions;
 
 use App\Actions\Submissions\CreateSubmissionAction;
+use App\Actions\Submissions\SaveDraftSubmissionMetadataAction;
 use App\Actions\Submissions\SubmitSubmissionAction;
 use App\Actions\Submissions\UploadSubmissionFileAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Submissions\SaveDraftSubmissionMetadataRequest;
 use App\Http\Requests\Submissions\StoreSubmissionCommentRequest;
 use App\Http\Requests\Submissions\StoreSubmissionRequest;
 use App\Http\Requests\Submissions\UploadSubmissionFileRequest;
+use App\Models\Ormawa;
 use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\SubmissionApproval;
@@ -36,7 +39,7 @@ class SubmissionController extends Controller
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
         abort_if($request->filled('service_type_id') && ! $service, 404);
 
-        return view('submissions.create', compact('services', 'service') + ['guest' => false]);
+        return view('submissions.create', compact('services', 'service') + ['guest' => false, 'ormawas' => Ormawa::active()->ordered()->get(['id', 'name'])]);
     }
 
     public function store(StoreSubmissionRequest $request, CreateSubmissionAction $action): RedirectResponse
@@ -51,7 +54,7 @@ class SubmissionController extends Controller
     public function show(Request $request, Submission $submission): View
     {
         Gate::authorize('view', $submission);
-        $submission->load(['serviceType.requirements', 'files', 'histories']);
+        $submission->load(['serviceType.requirements', 'files', 'histories', 'ormawa']);
         $comments = $submission->comments();
         if (! Gate::allows('internal', [SubmissionComment::class, $submission])) {
             $comments->where('visibility', 'APPLICANT');
@@ -63,7 +66,24 @@ class SubmissionController extends Controller
             ? $submission->approvals()->with(['workflowStep', 'approver'])->get()
             : collect();
 
-        return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals]);
+        $outputQuery = $submission->outputFiles();
+        if ($request->user()?->hasRole('mahasiswa')) {
+            $outputQuery->where('is_current', true)->where('is_released', true);
+        }
+        $outputs = $outputQuery->paginate(20, ['*'], 'output_page')->withQueryString();
+        $outputs->setCollection($outputs->getCollection()->each(fn ($output) => $output->setRelation('submission', $submission))->filter(fn ($output) => Gate::allows('download', $output)));
+
+        return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals,
+            'outputs' => $outputs, 'ormawas' => Gate::allows('update', $submission) ? Ormawa::active()->ordered()->get(['id', 'name']) : collect()]);
+    }
+
+    public function metadata(SaveDraftSubmissionMetadataRequest $request, Submission $submission, SaveDraftSubmissionMetadataAction $action): RedirectResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+        $action->execute($submission, $actor, $request->validated());
+
+        return to_route('submissions.show', $submission)->with('status', 'Data draf diperbarui.');
     }
 
     public function history(Submission $submission): View

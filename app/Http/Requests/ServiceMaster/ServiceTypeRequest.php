@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\ServiceMaster;
 
+use App\Enums\ServiceFormProfile;
 use App\Enums\ServiceSubmissionMethod;
 use App\Models\ServiceType;
 use App\Rules\SafeExternalServiceUrl;
@@ -28,6 +29,7 @@ class ServiceTypeRequest extends FormRequest
         $this->mergeIfMissing([
             'submission_method' => $service instanceof ServiceType ? $service->submission_method->value : ServiceSubmissionMethod::INTERNAL->value,
             'external_url' => $service instanceof ServiceType ? $service->external_url : null,
+            'form_profile' => $service instanceof ServiceType ? $service->form_profile->value : ServiceFormProfile::STANDARD->value,
         ]);
     }
 
@@ -48,7 +50,7 @@ class ServiceTypeRequest extends FormRequest
             'is_active' => ['required', 'boolean'],
             'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
             'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, 'string', 'max:2048', new SafeExternalServiceUrl],
-            'form_profile' => ['prohibited'],
+            'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
         ];
     }
 

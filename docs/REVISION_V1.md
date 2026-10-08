@@ -238,6 +238,98 @@ Keep this archive separately labelled from `ReportArchive`, which stores uploade
 
 Acceptance: individual/committee LPJ without ORMAWA; required ORMAWA for SK; single PDF invariant; configurable workflow and revisions; source/version retention; authorized staff output upload; archive scope intersecting source confidentiality; filters/pagination; no physical duplication; no public/student archive disclosure.
 
+### R3 delivery — profiles, issued SK and administrative references (8 October 2026)
+
+**Baseline and resumption.** Work remains on `revision/v1`, based on committed R2 `03a3bad` (`feat: add revision v1 public content and ormawa`). The original working tree was clean. The interrupted R3 work had already introduced profile/activity enums, three additive migrations, profile/metadata validation, separate output/index models, policies, actions, requests, controllers and routes. Resumption preserved those changes, completed the operational forms/pages/navigation, corrected SQLite date normalization, added pagination and bounded relationship loading, completed regression/security coverage, and performed protected migration verification. Phase 1–10 and R0–R2 remain intact. No dependency, role, permission or production seeder is added; no fabricated production submission, organization, SK or archive row is created.
+
+**Profiles and schema.** `ServiceFormProfile` implements only STANDARD, LPJ and ORMAWA_SK. STANDARD preserves the generic form. LPJ/SK require INTERNAL and an authenticated mahasiswa; EXTERNAL_LINK and guest configuration are rejected for these profiles. An existing service's profile freezes once any submission, including a draft, exists. Profile and requirement configuration actions serialize on the service row alongside intake. `CreateSubmissionAction` derives immutable profile/channel snapshots from the locked service, ignoring client-owned configuration. Legacy rows receive STANDARD/INTERNAL defaults, and activity/organization/submitter fields remain null; nothing is inferred from old names or titles. Draft metadata can be repaired through an owned, authorized Form Request/action; special metadata becomes immutable after first sending.
+
+| New migration | Additive schema |
+| --- | --- |
+| `2026_10_08_000004_add_submission_profiles_and_activity_metadata.php` | `service_types.form_profile`; `submissions.form_profile`, `submission_method`, nullable `activity_date`, `ormawa_id` (restrictive FK), `submitter_type`, `submitter_label`; activity-date index and unique submission-file owner/ID pair for composite references. |
+| `2026_10_08_000005_create_submission_output_files_table.php` | Separate private output versions: submission/uploader, output code, official number/date, original/randomized names, path, detected MIME/size, version/current, explicit applicant-release flag and timestamps. Unique path, owner/version and owner/ID; nullable CASE-derived unique current owner enforces at most one current version on SQLite/MySQL. |
+| `2026_10_08_000006_create_administrative_document_entries_table.php` | Immutable owner and exact input/output version reference, allowlisted LPJ/SK kind, document date, active flag, creator and timestamps. Each version can be indexed once. Composite restrictive FKs enforce source ownership; a SQL-standard XOR CHECK requires exactly one source. Kind/date and active/date indexes support discovery. |
+
+New output/index tables are empty after deployment; existing submissions/files/history/audits/reports/CMS/ORMAWA/identity keys are not rewritten. Nullable uploader/creator references retain records if an account is removed. Ordinary output update/delete and archive identity/delete mutations are rejected; active index state and current/release transitions use narrowly scoped authorized actions. Privileged query-builder/database access can bypass model guards.
+
+**LPJ.** Activity name uses `submissions.title`; activity date and submitter type/label are required before sending. Individual mahasiswa labels come from their account, while ORMAWA/committee/other student-activity contexts supply a label. The submitting account remains the owner; these labels do not grant organization membership or access. ORMAWA is optional for every LPJ context. New selections must be active; authorized historical display resolves a subsequently inactive organization. Sending validates the normalized `Y-m-d` date on both databases.
+
+LPJ has exactly ONE mandatory PDF category and ONE applicant upload field. Financial details, photos and appendices belong inside that PDF. A newly configured LPJ can temporarily have zero requirements while being set up, but intake is denied until one valid requirement exists. Configuration, Form Requests and upload actions enforce PDF-only extension, detected MIME/signature and the configured positive size bound, capped at 20 MB. Foreign/extra requirement IDs, optional or split categories and invalid content are rejected. Existing private storage, randomized paths and retained revisions remain authoritative. Incomplete drafts are permitted; sending requires metadata and the PDF. Completed LPJ indexes its current PDF version with the activity date, and repeat synchronization preserves the same reference and deactivation state.
+
+**SK Kepengurusan.** Initial sending requires an active ORMAWA; incomplete drafts can be saved before selection. Administrative applicant requirements and reviewer roles/orders stay database-configured. Both LPJ and SK reuse the existing submission lifecycle, verification/decision/revision actions, approvals, comments, histories and completion notifications. No status, hard-coded service name/ID or universal reviewer sequence is introduced. Later ORMAWA deactivation does not prevent authorized review, file revision or historical reads.
+
+Only an active Super Admin with `verify-submission` and source read access can attach an institution-approved PDF to a COMPLETED ORMAWA_SK submission; student/head mixed roles cannot inherit this management access. This does not create or sign an SK. Staff supplies the official number/date. Outputs use the existing private `submissions` disk under `outputs/{submission-id}/{40-random-hex}.pdf`, separate from applicant requirement paths. Filename metadata is normalized; downloads validate the generated namespace and owner prefix, authorize the source on every request, and stream an attachment with private/no-store, noindex/no-referrer and nosniff headers.
+
+Replacement locks the submission, retains previous bytes, increments the version and creates a new current row. The normal form defaults release to false; a checkbox or authorized current-version release action explicitly makes that version available to its own applicant. Students can download only their own current released output. Replacement immediately removes applicant access to the previous version; internal authorized readers retain version history. Output history uses 20-row pagination; student queries fetch only current released rows, so unreleased version counts/numbers/names are not exposed. Storage/database/audit failures roll back current markers, rows and histories and remove newly written bytes.
+
+**Administrative archive.** `/dashboard/arsip-administrasi` is a separate, private discovery index for completed LPJ and issued SK, linked from the authorized internal sidebar. It does not replace Phase 8 uploaded `ReportArchive` records or operational statistics. Completion/output upload synchronizes exact source-version references idempotently within the existing transaction. No file path or PDF byte is copied into an archive store. Replacements retain earlier indexed output references; download redirects to the source's independently authorized attachment route. Deactivating an index hides it from the default active list and retains historical bytes/references; otherwise authorized direct historical reads remain available.
+
+Filters cover document kind, document year/date, ORMAWA, activity/title, submitter, completed status and active state. Search treats `%`, `_` and `!` literally using an explicit portable LIKE escape. Entries paginate at 20 rows with relationship eager loading and source-parent reuse; a 21-version rendered archive case verifies a bounded query count. ORMAWA choices derive only from visible source records, including historical inactive associations.
+
+| Actor | Internal index / indexed file | Output upload/release / index state |
+| --- | --- | --- |
+| Guest | Login required. | Denied. |
+| Mahasiswa, including mixed roles/direct archive grants | Denied. Separately retains own input access and current released output access. | Denied. |
+| Kepala Bagian | `view-own-report-archive` intersected with `view-submission` and historical own division/source file policy. | Read-only. |
+| Kepala LPKA | `view-all-report-archive` intersected with ordinary nonconfidential submission/source access. | Read-only. |
+| Super Admin | `view-all-report-archive` intersected with ordinary nonconfidential submission/source access. | Output management additionally needs `verify-submission`; index activation needs `manage-settings`. |
+
+Inactive users/divisions and revoked capabilities fail server-side authorization. A mixed kepala_bagian role retains the division boundary. Both confidentiality snapshot and current service confidentiality constrain institution-wide reads; the responsible head retains authorized own-division confidential reads. Filters, IDs, version URLs and pagination cannot widen scope. Selecting ORMAWA never grants permission. Public pages/navigation/Unduhan never expose this index, private filenames, official numbers or submitters. No new R3 model enters Phase 10 AI indexing/extraction, and human workflow decisions remain authoritative.
+
+**Audit and history.** Existing service-configuration auditing covers profile changes. Five registered safe events cover output upload/replacement/release and index creation/active state: `SUBMISSION_OUTPUT_UPLOADED`, `SUBMISSION_OUTPUT_REPLACED`, `SUBMISSION_OUTPUT_RELEASE_CHANGED`, `ADMINISTRATIVE_DOCUMENT_INDEXED`, `ADMINISTRATIVE_DOCUMENT_STATE_CHANGED`. Metadata contains only the existing integer version/boolean state allowlist. File contents, filenames, paths, official numbers and applicant payloads are omitted. Output changes also append generic completed-state submission histories; draft metadata changes append `DRAFT_METADATA_UPDATED`. No second log framework, automatic decision or new notification campaign is added.
+
+**Migration safety.** An initial fresh restore matched 49 tables/259 rows and one authoritative file, but subsequent development activity changed ORMAWA, audit and session rows. Pre-DDL comparison stopped safely. A second snapshot attempt also observed concurrent activity and did not apply development DDL. A brief reversible maintenance window then produced the consistent final recovery baseline at `C:/Users/lenovo/.codex/backups/20261008_073005`: a 97,601-byte dump, checksum/column/row/file manifest and copied authoritative file, outside Git and served roots. Temporary MySQL credentials and backup directories were restricted to the current Windows identity; the credential file was removed. No `.env` secret was changed or printed.
+
+The final dump restored to the separately named `lpka_umtas_r3_backup_20261008_073005`, with all 49 tables/254 rows exactly matching development before DDL. Five configured authoritative file roots were checked, including every retained version; their one file matched its copied size/hash. All three migrations were rehearsed on that populated restore, including repeated forward application at migration boundaries, then applied to development. Before/after hashes of every original column across 48 data tables/232 rows and original byte hashes matched exactly. Only the ledger advanced from 22 to 25 applied migrations and new schema appeared; R3 is development batch 14. No reset, truncation, rollback, old migration edit or destructive restore occurred. The temporary operator helper is outside the repository and does not implement R6 backup tooling. The application was returned to live state in `finally`; recovery copies are retained.
+
+**File inventory.** R3 adds 28 files and modifies 21 existing files, including this document; none is deleted.
+
+Added:
+
+- `app/Enums/ServiceFormProfile.php`, `ActivitySubmitterType.php`, `AdministrativeDocumentKind.php`.
+- `app/Models/SubmissionOutputFile.php`, `AdministrativeDocumentEntry.php`.
+- `app/Policies/SubmissionOutputFilePolicy.php`, `AdministrativeDocumentEntryPolicy.php`.
+- `app/Actions/Submissions/SaveDraftSubmissionMetadataAction.php`, `UploadSubmissionOutputAction.php`, `ReleaseSubmissionOutputAction.php`, `SyncAdministrativeDocumentsAction.php`, `SetAdministrativeEntryActiveAction.php`.
+- `app/Services/Submissions/SubmissionProfileRules.php`, `app/Services/AdministrativeArchive/AdministrativeArchiveQuery.php`.
+- `app/Http/Requests/Submissions/SaveDraftSubmissionMetadataRequest.php`, `UploadSubmissionOutputRequest.php`, `ReleaseSubmissionOutputRequest.php`.
+- `app/Http/Requests/AdministrativeArchive/ArchiveIndexRequest.php`, `SaveArchiveEntryRequest.php`.
+- `app/Http/Controllers/Submissions/SubmissionOutputController.php`, `app/Http/Controllers/AdministrativeArchive/AdministrativeArchiveController.php`.
+- The three migrations listed above.
+- `resources/views/submissions/profile-fields.blade.php`, `outputs.blade.php`, `resources/views/administrative-archive/index.blade.php`.
+- `tests/Feature/RevisionV1/SubmissionProfilesTest.php`.
+
+Modified:
+
+- `app/Actions/Submissions/CreateSubmissionAction.php`, `SubmitSubmissionAction.php`, `CompleteSubmissionAction.php`.
+- `app/Http/Controllers/ServiceMaster/ServiceTypeController.php`, `ServiceRequirementController.php`, `app/Http/Controllers/Submissions/SubmissionController.php`.
+- `app/Http/Requests/ServiceMaster/ServiceTypeRequest.php`, `app/Http/Requests/Submissions/StoreSubmissionRequest.php`.
+- `app/Models/ServiceType.php`, `ServiceRequirement.php`, `Submission.php`.
+- `app/Services/Submissions/RequirementUploadValidator.php`, `app/Services/Audit/AuditRecorder.php`.
+- `resources/views/service-master/service-form.blade.php`, `resources/views/submissions/form.blade.php`, `show.blade.php`, `timeline.blade.php`, `resources/views/layouts/app/sidebar.blade.php`.
+- `routes/submissions.php`, `tests/Feature/RevisionV1/ServiceChannelsTest.php`, `docs/REVISION_V1.md`.
+
+The earlier R1 assertion that LPJ configuration was unavailable now rejects the still-unimplemented CORRESPONDENCE profile. Its forged LPJ intake assertion remains intact, and R3 separately tests authorized LPJ/SK configuration. No test was skipped or weakened, and analysis/test database configuration remains unchanged.
+
+**Final verification.** All results below are from the final implementation on Herd PHP 8.4.26. SQLite `:memory:` remains the full-suite default; the supplemental MySQL override was process-local and targeted only the existing separate `lpka_umtas_testing` database. Database-dependent runs were sequential because fake storage roots are shared. No external provider request was sent.
+
+| Check | Final result |
+| --- | --- |
+| Focused R3 `SubmissionProfilesTest.php` | Passed: 56 cases, 341 assertions, zero failed; 13.944 seconds. |
+| Supplemental MySQL `tests/Feature/RevisionV1` | Passed: all 133 R1–R3 cases, 875 assertions, zero failed; 55.982 seconds. |
+| `php artisan test` | Passed: all 580 Phase 1–10 / R1–R3 tests, 3,411 assertions, zero failed; 98.831 seconds. |
+| `php vendor/bin/pint --test` | Passed. |
+| `php -d memory_limit=512M vendor/bin/phpstan analyse --no-progress` | Passed at unchanged level 7; zero errors. |
+| `npm.cmd run build` | Passed: 22 modules transformed. Existing optional Fontaine notice is non-blocking; no package was installed. |
+| `php artisan migrate:status` | All 25 migrations Ran; the three new R3 migrations are development batch 14. |
+| Route review | Seven new authenticated/verified/private routes: draft metadata, output upload/download/release, archive list/download/state. Submission writes retain existing throttling and policies/actions reauthorize server-side. No public archive route. |
+| `git diff --check` / new-file checks | Passed, including `git diff --no-index --check -- NUL <new-file>` for every new file and final documentation. |
+| Git/security review | `revision/v1`; 28 new and 21 modified files, none deleted. No secret/dump/upload tracked; dependency, test configuration, seeder, AI and later-step files unchanged. No commit, push or merge. |
+| Historical preservation / recovery | Fresh restored 49-table/254-row baseline; all original columns in 48 data tables/232 rows and one 1,781,708-byte authoritative file preserved; dump checksum verified. App live, temporary credential file removed. |
+
+The 56 new R3 cases cover legacy populated-schema preservation/repeat application, profile defaults/freeze/configuration restrictions, title/date/organization/submitter validation, one-PDF MIME/signature/size/ownership, LPJ/SK configurable workflow/revisions and inactive organization history, separate outputs/release/version retention, audit failure cleanup, current/source DB constraints, index idempotency/deactivation/filtering/query bounds/pagination, confidential/division/mixed-role/inactive/revoked access, and public non-disclosure. The oversized PDF fixture has actual 21 MB sparse bytes without allocating a whole large string; the unchanged full-suite PHP memory setting passes. Final runs supersede intermediate failures and verification-in-progress notes.
+
+**Assumptions and limitations.** Institution staff must configure actual LPJ/SK service requirements/workflows and supply institution-approved SK PDFs; no production data is guessed or seeded. Output issue/release is limited to ordinary completed SK submissions under existing source policies, and current-version release is explicit. No signing authority, document generator, public SK publication, historical LPJ/SK backfill, archive export or additional document kind is introduced. PDF signature/MIME/size checks are not a malware scan or full PDF parser. Process termination can leave orphan bytes; no retention/purge/orphan reconciliation utility is implemented. MySQL DDL is not transaction-atomic; forward reconciliation is needed for a process failure within a multi-statement migration, and populated revision schema must not be dropped as recovery. Interactive browser/device QA could not run because the computer-use inventory exposed no apps or browsers; rendered forms and security behavior are feature-tested. R4–R6 and Final UI/UX Polish remain unstarted. Proposed commit: `feat: add revision v1 lpj sk and administrative archive`. No commit/push/merge is performed. Stop after R3.
+
 ## R4 — Agenda
 
 The repository has published `Post`/`PostCategory` content and questionnaire date windows, but no event/calendar model, dated event schema, Agenda routes, or calendar dependency. A post publication timestamp does not represent a scheduled event, and categories do not supply private visibility, end times, or attachment authorization. Create a dedicated `agendas` entity.
@@ -487,9 +579,9 @@ Before declaring any implementation step complete, run appropriate new migration
 | R0 | COMPLETE | Repository audit and this specification only. |
 | R1 | COMPLETE | Configurable channels, safe external links/intake checks, additive migration and verified regressions. Profiles/snapshots deliberately deferred to R3/R5. |
 | R2 | COMPLETE | Configurable homepage/greeting, active ORMAWA directory/CMS, one public structure image, additive migrations and passing regressions. Interactive browser/device review remains unavailable. |
-| R3 | PENDING | No LPJ/SK/output/administrative archive implementation. |
+| R3 | COMPLETE | LPJ one PDF/optional ORMAWA, configured SK workflow, private issued versions/explicit release, internal source-reference archive, preserved migration data and passing SQLite/MySQL regressions. Browser/device review remains unavailable. |
 | R4 | PENDING | No Agenda implementation. |
 | R5 | PENDING | No correspondence/disposition/conversion implementation. |
 | R6 | PENDING | No backup scripts/schedule/off-site setup or final revision verification. |
 
-R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1's implementation and verification remain recorded above. R2 was separately requested and delivered as recorded above. The next action is review of R2 and institution-supplied public content. Stop after R2; R3–R6 require separate instructions.
+R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1–R3 were separately requested and delivered as recorded above. Review the R3 diff and perform browser/device review when available; institution staff should configure real LPJ/SK services and approve issued documents before use. Stop after R3. R4–R6 require separate instructions; Final UI/UX Polish was not performed. Proposed commit: `feat: add revision v1 lpj sk and administrative archive`.

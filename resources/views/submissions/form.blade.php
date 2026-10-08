@@ -15,7 +15,8 @@
                 @endforeach
             </div>
         @endif
-        <flux:input name="title" label="Judul pengajuan" :value="old('title')" required maxlength="255" />
+        <flux:input name="title" :label="$service->form_profile === \App\Enums\ServiceFormProfile::LPJ ? 'Nama kegiatan' : 'Judul pengajuan'" :value="old('title')" required maxlength="255" />
+        @include('submissions.profile-fields', ['profile' => $service->form_profile])
         <flux:textarea name="description" label="Deskripsi" rows="4" maxlength="10000">{{ old('description') }}</flux:textarea>
         <section class="space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h3 class="font-semibold">Persyaratan dokumen</h3>
             @forelse ($service->requirements as $requirement)

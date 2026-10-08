@@ -21,6 +21,12 @@
                 <flux:input name="slug" label="Slug" :value="old('slug', $service->slug)" description="Huruf kecil dan angka, dipisahkan tanda hubung." required maxlength="255" />
             </div>
             <flux:textarea name="description" label="Deskripsi" rows="3">{{ old('description', $service->description) }}</flux:textarea>
+            <flux:select name="form_profile" label="Bentuk formulir" required>
+                @foreach (\App\Enums\ServiceFormProfile::cases() as $profile)
+                    <option value="{{ $profile->value }}" @selected(old('form_profile', $service->form_profile->value) === $profile->value)>{{ $profile->label() }}</option>
+                @endforeach
+            </flux:select>
+            <p class="text-sm">Bentuk formulir tidak dapat diganti setelah ada pengajuan. LPJ dan SK menggunakan pengajuan internal dengan akun mahasiswa. LPJ memerlukan tepat satu persyaratan PDF wajib, maksimal 20 MB, sebelum menerima pengajuan.</p>
             <div class="grid gap-5 md:grid-cols-2">
                 <flux:select name="submission_method" label="Jalur pengajuan" required>
                     @foreach (\App\Enums\ServiceSubmissionMethod::cases() as $method)

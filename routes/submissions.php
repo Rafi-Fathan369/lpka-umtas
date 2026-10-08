@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AdministrativeArchive\AdministrativeArchiveController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\Submissions\GuestSubmissionController;
 use App\Http\Controllers\Submissions\SubmissionController;
 use App\Http\Controllers\Submissions\SubmissionFileController;
+use App\Http\Controllers\Submissions\SubmissionOutputController;
 use App\Http\Controllers\Submissions\SubmissionWorkflowController;
 use App\Http\Middleware\PrivateSubmissionResponse;
 use Illuminate\Support\Facades\Route;
@@ -13,13 +15,20 @@ Route::middleware(['auth', 'verified', PrivateSubmissionResponse::class])->prefi
     Route::get('/buat', [SubmissionController::class, 'create'])->name('create');
     Route::post('/', [SubmissionController::class, 'store'])->middleware('throttle:submission-write')->name('store');
     Route::get('/dokumen/{file}', [SubmissionFileController::class, 'download'])->name('files.download');
+    Route::get('/dokumen-terbit/{output}', [SubmissionOutputController::class, 'download'])->name('outputs.download');
+    Route::put('/dokumen-terbit/{output}/rilis', [SubmissionOutputController::class, 'release'])->middleware('throttle:submission-write')->name('outputs.release');
     Route::get('/{submission}', [SubmissionController::class, 'show'])->name('show');
     Route::get('/{submission}/riwayat', [SubmissionController::class, 'history'])->name('history');
     Route::post('/{submission}/kirim', [SubmissionController::class, 'submit'])->middleware('throttle:submission-write')->name('submit');
     Route::post('/{submission}/dokumen', [SubmissionController::class, 'upload'])->middleware('throttle:submission-write')->name('files.store');
+    Route::put('/{submission}/metadata', [SubmissionController::class, 'metadata'])->middleware('throttle:submission-write')->name('metadata');
+    Route::post('/{submission}/dokumen-terbit', [SubmissionOutputController::class, 'store'])->middleware('throttle:submission-write')->name('outputs.store');
     Route::post('/{submission}/catatan', [SubmissionController::class, 'comment'])->middleware('throttle:submission-write')->name('comments.store');
 });
 Route::middleware(['auth', 'verified', PrivateSubmissionResponse::class])->prefix('dashboard')->group(function (): void {
+    Route::get('/arsip-administrasi', [AdministrativeArchiveController::class, 'index'])->name('administrative-archive.index');
+    Route::get('/arsip-administrasi/{entry}/dokumen', [AdministrativeArchiveController::class, 'download'])->name('administrative-archive.download');
+    Route::put('/arsip-administrasi/{entry}', [AdministrativeArchiveController::class, 'update'])->name('administrative-archive.update');
     Route::get('/workflow', [SubmissionWorkflowController::class, 'index'])->name('workflow.queue');
     Route::post('/workflow/{submission}/verifikasi', [SubmissionWorkflowController::class, 'verify'])->middleware('throttle:workflow-decision')->name('workflow.verify');
     Route::post('/workflow/{submission}/keputusan', [SubmissionWorkflowController::class, 'decide'])->middleware('throttle:workflow-decision')->name('workflow.decide');

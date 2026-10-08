@@ -129,7 +129,7 @@ test('invalid channels and unimplemented profiles cannot be configured or smuggl
     $service = ServiceType::factory()->create();
     $this->actingAs(User::factory()->create()->assignRole('super_admin'))
         ->putJson(route('services.update', $service), r1ServicePayload($service, ['submission_method' => 'UNKNOWN']))->assertUnprocessable()->assertJsonValidationErrors('submission_method');
-    $this->putJson(route('services.update', $service), r1ServicePayload($service, ['form_profile' => 'LPJ']))->assertUnprocessable()->assertJsonValidationErrors('form_profile');
+    $this->putJson(route('services.update', $service), r1ServicePayload($service, ['form_profile' => 'CORRESPONDENCE']))->assertUnprocessable()->assertJsonValidationErrors('form_profile');
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->postJson(route('submissions.store'), [
         'service_type_id' => $service->id, 'title' => 'Forged', 'intent' => 'draft', 'submission_method' => 'INTERNAL', 'external_url' => 'https://evil.example.test', 'form_profile' => 'LPJ',
     ])->assertUnprocessable()->assertJsonValidationErrors(['submission_method', 'external_url', 'form_profile']);

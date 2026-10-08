@@ -3,6 +3,24 @@
         <header>@can('viewAny', \App\Models\Submission::class)<a href="{{ route('submissions.index') }}" class="text-sm underline">Pengajuan saya</a>@endcan<flux:heading size="xl" class="mt-3">{{ $submission->title }}</flux:heading><p class="mt-2 text-sm">{{ $submission->serviceType->name }} · {{ $submission->tracking_code }}</p><p class="mt-2 text-sm font-semibold">@include('submissions.status', ['status' => $submission->status])</p></header>
         @include('service-master.feedback')
         <p class="whitespace-pre-wrap text-sm">{{ $submission->description }}</p>
+        @if ($submission->form_profile !== \App\Enums\ServiceFormProfile::STANDARD)
+            <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                @if ($submission->activity_date)<div><dt class="font-medium">Tanggal kegiatan</dt><dd>{{ $submission->activity_date->format('d/m/Y') }}</dd></div>@endif
+                <div><dt class="font-medium">Pengaju</dt><dd>{{ $submission->submitter_label }}</dd></div>
+                <div><dt class="font-medium">ORMAWA</dt><dd>{{ $submission->ormawa?->name ?? 'Tidak terkait ORMAWA' }}</dd></div>
+            </dl>
+        @endif
+        @can('update', $submission)
+            <form method="POST" action="{{ route('submissions.metadata', $submission) }}" class="space-y-4 border-y border-zinc-200 py-5 dark:border-zinc-700">
+                @csrf @method('PUT')
+                <h2 class="text-lg font-semibold">Data draf</h2>
+                <flux:input name="title" :label="$submission->form_profile === \App\Enums\ServiceFormProfile::LPJ ? 'Nama kegiatan' : 'Judul pengajuan'" :value="old('title', $submission->title)" required maxlength="255" />
+                <flux:textarea name="description" label="Deskripsi" rows="3" maxlength="10000">{{ old('description', $submission->description) }}</flux:textarea>
+                @include('submissions.profile-fields', ['profile' => $submission->form_profile])
+                <flux:button type="submit">Simpan data draf</flux:button>
+            </form>
+        @endcan
+        @include('submissions.outputs')
         @if ($submission->confidential())<p class="border-l-2 border-zinc-500 pl-3 text-sm">Pengajuan rahasia. Akses dibatasi berdasarkan pemohon dan bagian penanggung jawab.</p>@endif
         @if ($submission->currentWorkflowStep)<p class="text-sm">Tahap saat ini: {{ $submission->currentWorkflowStep->name }}</p>@endif
         @can('actOnCurrentStep', $submission)

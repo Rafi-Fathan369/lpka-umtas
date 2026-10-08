@@ -6,6 +6,7 @@ use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Submissions\RequirementUploadValidator;
+use App\Services\Submissions\SubmissionProfileRules;
 use App\Services\Submissions\TrackingCodeGenerator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,14 +35,18 @@ class CreateSubmissionAction
                     throw ValidationException::withMessages(['service_type_id' => 'Layanan tidak tersedia untuk pengajuan ini.']);
                 }
                 $submit = ! $actor || $submit;
+                $profileRules = app(SubmissionProfileRules::class);
+                $profileRules->assertLpjRequirements($service);
+                $metadata = $profileRules->metadata($service->form_profile, $data, $actor, $submit);
                 $this->validator->validate($service, $uploads, $submit);
                 $attributes = array_intersect_key($data, array_flip(['title', 'description']));
                 if (! $actor) {
                     $attributes += array_intersect_key($data, array_flip(['guest_name', 'guest_nim', 'guest_study_program', 'guest_faculty', 'guest_email', 'guest_phone']));
                 }
-                $submission = Submission::create($attributes + [
+                $submission = Submission::create($attributes + $metadata + [
                     'user_id' => $actor?->id, 'service_type_id' => $service->id, 'division_id' => $service->division_id,
                     'tracking_code' => $this->tracking->generate(), 'status' => 'DRAFT', 'is_confidential' => $service->is_confidential,
+                    'form_profile' => $service->form_profile, 'submission_method' => $service->submission_method,
                 ]);
                 $submission->histories()->create(['user_id' => $actor?->id, 'action' => 'CREATED', 'to_status' => 'DRAFT']);
                 foreach ($uploads as $id => $file) {

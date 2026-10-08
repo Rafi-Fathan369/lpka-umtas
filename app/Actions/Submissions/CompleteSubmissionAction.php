@@ -2,6 +2,7 @@
 
 namespace App\Actions\Submissions;
 
+use App\Enums\ServiceFormProfile;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Submissions\SubmissionWorkflowNotifier;
@@ -16,6 +17,9 @@ class CompleteSubmissionAction
         $submission->histories()->create([
             'user_id' => $actor->id, 'action' => 'COMPLETED', 'from_status' => $fromStatus, 'to_status' => 'COMPLETED',
         ]);
+        if ($submission->form_profile !== ServiceFormProfile::STANDARD) {
+            app(SyncAdministrativeDocumentsAction::class)->execute($submission, $actor);
+        }
         $this->notifier->applicant($submission, 'completed', 'COMPLETED', 'Pengajuan Anda telah selesai.');
 
         return $submission;
