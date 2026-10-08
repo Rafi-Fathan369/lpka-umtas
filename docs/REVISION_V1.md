@@ -332,6 +332,8 @@ The 56 new R3 cases cover legacy populated-schema preservation/repeat applicatio
 
 ## R4 — Agenda
 
+The paragraphs below retain the R0 proposal and its pre-R4 assessment. The R4 delivery record that follows describes the completed implementation.
+
 The repository has published `Post`/`PostCategory` content and questionnaire date windows, but no event/calendar model, dated event schema, Agenda routes, or calendar dependency. A post publication timestamp does not represent a scheduled event, and categories do not supply private visibility, end times, or attachment authorization. Create a dedicated `agendas` entity.
 
 Fields: title, category, plain-text description, required start datetime, optional end datetime and location, visibility, active state, optional owning division, creator/updater, timestamps. Categories: `RAPAT`, `UNDANGAN`, `KEGIATAN`, `SEMINAR`, `PELATIHAN`, `DEADLINE`, `MONITORING`, `LAINNYA`. Visibility: `PUBLIC`, `INTERNAL`. Default new records to inactive INTERNAL. A null division denotes institution-level internal content, not permission for every division head.
@@ -343,6 +345,122 @@ Implement a bounded monthly grid using existing Blade/Tailwind and optionally ex
 Optional attachments use an isolated private disk and a version table. PUBLIC Agenda attachments require explicit approval as public material through `attachment_is_public` (default false); anonymous downloads resolve only the approved current version. Replacing an attachment resets approval until the new current version is deliberately approved. Publication of an event must not automatically publish a linked letter/document. Turning an event inactive/internal immediately denies anonymous access. Initially allow only bounded validated PDF attachments; additional formats require a defined purpose. R4 completes the homepage Agenda query and Agenda navigation.
 
 Acceptance: visibility and division isolation on lists/calendar/detail/files; URL/filter tampering; inactive/institution-level records; month overlap and timezone conversion; end-before-start rejection; file versions/rollback; public homepage non-disclosure of internal details; accessible list fallback.
+
+### R4 delivery — 8 October 2026
+
+R4 adds the dedicated Agenda module specified above, starting from the clean committed R3 baseline on `revision/v1`: `0a1cac6` (`feat: add revision v1 lpj sk and administrative archive`). Phase 1–10 and R0–R3 remain intact. The R4 enum/model/policy/validator/migration files written earlier in this work were preserved and finished with Actions, requests, queries, controllers, views, navigation, and tests. No old migration, dependency, `.env` secret, test database configuration, seeder, role, or permission is changed. R5/R6 and Final UI/UX Polish are outside this delivery.
+
+**Schema.** Two new forward migrations, using portable Laravel schema APIs and the selected connection explicitly:
+
+- `database/migrations/2026_10_08_000007_create_agendas_table.php`.
+- `database/migrations/2026_10_08_000008_create_agenda_file_versions_table.php`.
+
+| Table | Fields and constraints |
+| --- | --- |
+| `agendas` | Title, centralized category, optional plain-text description/location, required `start_at`, optional `end_at`, PUBLIC/INTERNAL visibility, active state, explicit attachment-publication flag, optional division, creator/updater, timestamps, soft deletion. Defaults: INTERNAL, inactive, attachment private. Division deletion is restrictive; removed actors become null. Visibility/active/start, division/start, category/start and end indexes support the calendars. |
+| `agenda_file_versions` | Agenda, optional uploader, original/randomized filenames, unique private path, detected PDF MIME, size, version, current flag and timestamps. Unique agenda/version and generated nullable `current_agenda_id` enforce one current upper bound on MySQL and SQLite. Referenced agenda deletion is restricted. Removed uploader becomes null. Ordinary model changes/deletions of versions throw. |
+
+`Agenda` relates to division, creator, updater, all versions and current version; `AgendaFileVersion` relates to agenda/uploader. No columns or rows are added to the historical domains. No agenda is fabricated or seeded in development. `AgendaFactory` supplies test fixtures only. `start_at`/`end_at` refine the R0 scheduling names without changing their meaning; category and visibility use string-backed enums, rather than database-specific enum types.
+
+**Management and boundaries.** Existing authenticated/verified dashboard routes provide list/calendar, create/edit/detail, activation/deactivation, visibility/category/division configuration, optional first PDF, replacement, explicit publication/withdrawal, and safe deletion. Requests validate metadata and forbid server-owned IDs, timestamps, actors, paths, versions, publication bypass and premature source-submission input. Thin controllers call Actions; Actions authorize again after locking the current agenda. `SaveAgendaAction` validates metadata independently, associates trusted actors, and saves metadata/files/audit within a transaction. File-only replacement preserves metadata and the original creator. `PublishAgendaAttachmentAction` requires the actual current file ID, preventing approval from a stale form after replacement. `DeleteAgendaAction` soft-deletes only inactive agendas with no file history, with transactional audit; active or versioned agendas must be retained/deactivated. There is no hard-delete or restore UI.
+
+| Actor | Public calendar/detail/approved current PDF | Internal calendar/detail/files | Management |
+| --- | --- | --- | --- |
+| Guest / Mahasiswa | Active PUBLIC agendas only. | Denied. | Denied, including directly granted administrative capabilities. |
+| Kepala Bagian | Same published public content. | Active INTERNAL agendas in the account's active `division_id`; institution-level and foreign internal events denied. A foreign/institution-level public event exposes only its deliberately public current attachment, never private filenames or history. | Denied. |
+| Kepala LPKA | Same published public content. | All active internal events, including institution-level events, with existing `view-submission`. | Read-only. |
+| Super Admin | Same published public content. | Existing `view-submission`; authorized managers also see inactive records and retained files. | Super Admin plus `manage-settings`, active account, and no restrictive student/head role. |
+
+`AgendaPolicy`, `AgendaFileVersionPolicy`, request authorization, query scopes and Actions enforce these rules server-side. `viewAny` additionally requires an existing internal role and an active application account. A mixed mahasiswa role denies internal access; a mixed kepala_bagian role keeps its own-division restriction and cannot manage agendas. Missing/inactive head divisions and revoked capabilities fail closed. Scopes are applied before filters/counts/pagination; division heads cannot request a foreign division filter to widen access. Public requests prohibit private visibility/division/active-state filters. Public resource routes query published rows explicitly; unpublished IDs return 404. Internal routes use private/no-store, no-referrer and noindex response middleware.
+
+**Dates and calendar.** Inputs use separately labelled date/time fields in Asia/Jakarta; Actions convert to UTC, and model setters preserve timezone-aware date instants. The global UTC application configuration and all old timestamps are unchanged. Optional end date/time must be supplied together and cannot precede start. A missing end, or end equal to start, denotes a point event. Durations use `[start,end)`; an event ending exactly at midnight does not appear on the following day. The supported selection/input years are 1900–2100.
+
+`AgendaCalendarQuery` uses an explicit published scope for public requests and a policy-equivalent staff scope internally. It defaults to the current WIB month and offers previous/next/current month, category, year and day selection; the internal view adds authorized division/visibility/state filters. Inclusive starting boundaries and exclusive end boundaries are converted to UTC and compared with bound SQL values. SQL uses a constant predicate and fixed allowlisted day aliases; no client input becomes a raw SQL identifier. One grouped aggregate query computes up to 31 daily counts without fetching every source row or making one query per day. The accessible native monthly table starts Monday, aligns dates, handles leap years and year/month transitions, and links each day to its overlapping events. A 20-row paginated chronological list and separate detail page supply the list fallback and honest empty states. Division relations are eager-loaded; version history is also paginated at 20 rows and reuses the authorized parent relation.
+
+**Attachments.** The isolated `agenda_attachments` private disk is rooted at `storage/app/agenda-private`, with `serve => false` and throwing writes, outside public roots and the local disk's served private-submission root. Files use `agendas/{id}/{40 random hex characters}.pdf`. Original names are normalized to a basename without control characters and retained as metadata. `AgendaAttachmentValidator` reuses `ReportFileValidator` and narrows it to positive-size PDF files up to 20 MB, checking extension, detected byte MIME, signature, upload validity and filename length. Requests additionally validate file type/size. Other formats are deferred.
+
+Replacement locks the agenda, assigns the next version, writes new bytes without overwriting earlier files, changes the former current marker internally, creates a new current version, and resets public approval. A successful Action leaves exactly one current version; generated uniqueness protects the database upper bound. Ordinary failed storage/database/audit operations restore metadata/current markers and remove newly written bytes. Earlier bytes remain intact. Attachment publication is a separate deliberate manager action for an active PUBLIC agenda's current version. Visibility changes, deactivation, withdrawal and replacement revoke anonymous access immediately on the next request. Re-publishing an event does not automatically approve a PDF again.
+
+Public downloads resolve by agenda ID to the current approved file, never a publicly selectable historical version. Every internal version download checks its policy. Both download paths validate the generated namespace/agenda prefix and private file existence, stream an attachment with octet-stream/nosniff/private-no-store headers, and disclose no raw storage path. Generic signed storage endpoints do not serve this separate root. Reassigning a division changes retained private-version authorization to the agenda's current division; it does not copy or delete files.
+
+**Homepage and navigation.** The R2 placeholder is now the bounded chronological query for four active PUBLIC upcoming/ongoing events, after ORMAWA and before latest news. A past-ended/point event, inactive event or internal event is excluded. Empty data displays “Belum ada agenda publik yang akan datang.” and the working “Lihat Semua Agenda” link. Existing hero, greeting, ORMAWA, published-news query, portals and footer remain in order. Desktop/mobile public navigation links to Agenda before Berita; the internal sidebar shows Agenda & Kalender only with `viewAny`. No public archive, private upload link or institution metric is introduced.
+
+Separate Berita observation: the development application-kernel smoke checks returned 200 for `/`, `/agenda` and `/berita`. At that check `Post::published()->count()` was zero, so Berita displayed its existing honest empty state. No pre-existing rendering defect was confirmed by these checks; interactive visual investigation is unavailable. Published-news list/detail behavior is covered by the unchanged regressions and a new R4 preservation case. News controllers/routes/views/publication rules were not changed to accommodate Agenda.
+
+**Routes.** `routes/agendas.php` is included by `routes/web.php`; route review found three public and ten authenticated/verified/private internal routes:
+
+| Method / path | Name / operation |
+| --- | --- |
+| GET `/agenda` | `public.agendas`: public month/calendar/list/filters. |
+| GET `/agenda/{agenda}` | `public.agenda`: active PUBLIC detail. |
+| GET `/agenda/{agenda}/lampiran` | `public.agenda-attachment`: approved current PDF only. |
+| GET / POST `/dashboard/agenda` | `agendas.index` / `agendas.store`. |
+| GET `/dashboard/agenda/create` | `agendas.create`. |
+| GET `/dashboard/agenda/{agenda}` | `agendas.show`. |
+| GET `/dashboard/agenda/{agenda}/edit` | `agendas.edit`. |
+| PUT / DELETE `/dashboard/agenda/{agenda}` | `agendas.update` / `agendas.destroy`. |
+| GET `/dashboard/agenda/lampiran/{file}` | `agendas.files.download`: policy-checked retained version. |
+| POST `/dashboard/agenda/{agenda}/lampiran` | `agendas.files.store`: first upload/replacement. |
+| PUT `/dashboard/agenda/{agenda}/lampiran/publikasi` | `agendas.attachment.publish`: explicit current-version approval/withdrawal. |
+
+**Audit.** Eight registered events extend the existing recorder: `AGENDA_CREATED`, `AGENDA_UPDATED`, `AGENDA_STATE_CHANGED`, `AGENDA_VISIBILITY_CHANGED`, `AGENDA_DELETED`, `AGENDA_FILE_UPLOADED`, `AGENDA_FILE_REPLACED`, `AGENDA_ATTACHMENT_PUBLICATION_CHANGED`. Writes share the mutation transaction. File-only replacement has a file event rather than inventing a metadata event. Metadata uses existing integer version/size/from-to-division IDs and boolean state; visibility adds only the two registered enum values. Publication `is_active` describes the attachment grant, separately from an agenda-state event. Titles, descriptions, locations, original filenames, paths, file bodies and payloads are excluded. Existing logs remain retained; no separate audit framework or notification campaign is added.
+
+**Backup and MySQL rollout.** The fresh protected backup is outside Git/served roots at `C:/Users/lenovo/.codex/backups/r4_20261008_083154`. Its 103,839-byte dump, SHA-256 manifest and copied authoritative bytes were created during a brief reversible maintenance window. Temporary client credentials used current-user ACLs, never command-line passwords or printed secrets; the credential file and one-time external helper were removed. `.env` is unchanged. This operator rehearsal does not add R6 application tooling or schedules.
+
+The dump restored to the separately named `lpka_umtas_r4_backup_20261008_083154`. All 51 tables/257 rows, including 25 ledger rows, matched the live baseline before DDL. Six distinct configured authoritative roots were checked, including the new initially empty agenda root; their one 1,781,708-byte file matched copied size/hash. Both additive migrations were rehearsed and repeated at completed migration boundaries in that populated restore before development DDL. All original columns across 50 data tables/232 rows and all original file bytes remained identical after both rehearsal and development migration. Only two empty new tables and two ledger entries appeared; development now has 27 applied migrations and R4 is batch 15. There was no reset, truncation, rollback, old migration edit or destructive restore. Dump checksum was independently rechecked, temporary credentials were absent, and the application was returned to live state.
+
+**File inventory.** R4 adds 34 files and modifies ten existing files, including this document; no existing file is deleted.
+
+Added:
+
+- `app/Enums/AgendaCategory.php`, `AgendaVisibility.php`.
+- `app/Models/Agenda.php`, `AgendaFileVersion.php`.
+- `app/Policies/AgendaPolicy.php`, `AgendaFileVersionPolicy.php`.
+- `app/Actions/Agendas/SaveAgendaAction.php`, `PublishAgendaAttachmentAction.php`, `DeleteAgendaAction.php`.
+- `app/Services/Agendas/AgendaInput.php`, `AgendaAttachmentValidator.php`, `AgendaCalendarQuery.php`.
+- `app/Http/Requests/Agendas/SaveAgendaRequest.php`, `StoreAgendaAttachmentRequest.php`, `PublishAgendaAttachmentRequest.php`, `PublicAgendaIndexRequest.php`, `AgendaIndexRequest.php`.
+- `app/Http/Controllers/Agendas/AgendaController.php`, `PublicAgendaController.php`, `AgendaFileController.php`.
+- `database/factories/AgendaFactory.php` and the two migrations listed above.
+- `routes/agendas.php`.
+- `resources/views/agendas/calendar.blade.php`, `filters.blade.php`, `schedule.blade.php`, `list.blade.php`, `index.blade.php`, `form.blade.php`, `show.blade.php`.
+- `resources/views/public/agendas.blade.php`, `agenda.blade.php`.
+- `tests/Feature/RevisionV1/AgendaTest.php`.
+
+Modified:
+
+- `app/Providers/AppServiceProvider.php`: public-view navigation composer registration.
+- `app/Services/Audit/AuditRecorder.php`: registered Agenda events and visibility metadata allowlist.
+- `app/Services/PublicWebsite/PublicSiteQuery.php`: bounded public homepage agenda query.
+- `config/filesystems.php`: isolated private agenda disk.
+- `resources/views/layouts/app/sidebar.blade.php`: authorized Agenda entry.
+- `resources/views/public/home.blade.php`, `navigation.blade.php`: live agenda section and desktop/mobile link.
+- `routes/web.php`: module registration.
+- `tests/Feature/RevisionV1/PublicContentTest.php`: replace the historical R2 “no Agenda table/route yet” assumption with the actual public route and preserved absence of internal navigation/archives.
+- `docs/REVISION_V1.md`: delivery record, checks and status.
+
+No existing test is skipped or weakened; the one superseded R2 timing assertion now checks the implemented R4 boundary. The new 87 R4 cases cover defaults/CRUD/state/audit, independent metadata validation, forbidden client fields, role/mixed-role/revocation/division isolation, public/internal detail and counts, leap/midnight/month/year/category/day selection, bounded SQL and both paginations, detected PDF types and actual oversized bytes, private/current/history/version uniqueness, explicit/stale publication, revoked URLs and division reassignment, download namespace/path denial, database foreign keys and null actors, ordinary failure rollback/cleanup, homepage/news/navigation/empty states, and repeated populated SQLite migration preservation.
+
+**Final verification.** Herd PHP 8.4.26; full-suite default SQLite `:memory:` unchanged. Supplemental MySQL used a process-local override to `lpka_umtas_testing`, never development, and database-dependent suites ran sequentially because fake roots are shared.
+
+| Check | Final result |
+| --- | --- |
+| Focused R4 `AgendaTest.php` | Passed: 87 cases, 459 assertions, zero failed; 17.447 seconds. |
+| Supplemental MySQL `tests/Feature/RevisionV1` | Passed: all 220 R1–R4 cases, 1,335 assertions, zero failed; 80.966 seconds. |
+| `php artisan test` | Passed: all 667 Phase 1–10 / R1–R4 tests, 3,871 assertions, zero failed; 124.481 seconds. |
+| `php vendor/bin/pint --test` | Passed. |
+| `php -d memory_limit=512M vendor/bin/phpstan analyse --no-progress` | Passed at unchanged level 7; zero errors. |
+| `npm.cmd run build` | Passed: 22 modules transformed; 6.26 seconds. Existing optional Fontaine notice is non-blocking; no dependency installed. |
+| `php artisan route:list` | Reviewed full JSON inventory and all 13 Agenda routes; ten internal routes are authenticated/verified/private. |
+| `php artisan migrate:status` | All 27 migrations Ran; two new R4 migrations in development batch 15. |
+| Migration/recovery preservation | Restored baseline and both forward repetitions passed; all original data columns and authoritative bytes preserved. |
+| Public application-kernel smoke | `/`, `/agenda`, `/berita` returned 200 on development; zero Agenda rows were fabricated and published-news count was zero. |
+| Git whitespace/security review | Passed: `git diff --check` and new-file whitespace checks (all 34 files). `revision/v1`, 34 new/ten modified files, none deleted; no secret/dump/upload tracked, no role/seeder/dependency/test-configuration or R5/R6 change. No commit/push/merge. |
+
+**Assumptions, limits and R5 extension point.** Null division denotes an institution-level internal event, which a division head cannot read. Authorized public event access does not confer access to foreign/private historical files. Retained versions follow the event's current division, and every publication request refers to a reviewed current version. Deletion is conservative soft deletion of inactive attachment-free events only. PDF validation is MIME/signature/size checking, not a full parser or malware scan; deployment upload limits must permit 20 MB. Database transactions cannot make writes crash-atomic, so abrupt process termination can leave orphan bytes; no cleanup/retention tool is included. Privileged query-builder/database operations can bypass ordinary model guards. MySQL multi-statement DDL is not transaction-atomic; whole-migration retries are verified after completed-table boundaries, while interruption within table/index creation requires operator inspection and a corrective forward migration. Existing populated schema must never be dropped for recovery.
+
+The native calendar has no recurrence, attendee/invitation management, calendar-provider API, notification campaign, PDF-to-calendar extraction, or export. Content uses plain text and existing components with responsive classes, native keyboard links, table labels and list fallback. Rendered views and their behavior are feature-tested; browser/device visual QA could not run because the computer-use inventory exposed no apps or browsers. No Agenda or attachment enters AI indexing. Institution administrators supply real agenda content and explicitly review public PDFs before use.
+
+R5 may reuse the validated `SaveAgendaAction` and manual form under the same policy. A future separately reviewed migration can add a unique, restrictive, nullable source correspondence FK with profile validation; it is not present in R4. Source letter access must remain independently authorized, and its PDF/private notes/reference must never inherit event publication. No correspondence root, tracking, classification, disposition, conversion action or source-copy/extraction is implemented here. R6 backup integration remains unstarted. Proposed commit: `feat: add revision v1 agenda and calendar module`. No commit/push/merge is performed. Stop after R4.
 
 ## R5 — Persuratan
 
@@ -580,8 +698,8 @@ Before declaring any implementation step complete, run appropriate new migration
 | R1 | COMPLETE | Configurable channels, safe external links/intake checks, additive migration and verified regressions. Profiles/snapshots deliberately deferred to R3/R5. |
 | R2 | COMPLETE | Configurable homepage/greeting, active ORMAWA directory/CMS, one public structure image, additive migrations and passing regressions. Interactive browser/device review remains unavailable. |
 | R3 | COMPLETE | LPJ one PDF/optional ORMAWA, configured SK workflow, private issued versions/explicit release, internal source-reference archive, preserved migration data and passing SQLite/MySQL regressions. Browser/device review remains unavailable. |
-| R4 | PENDING | No Agenda implementation. |
+| R4 | COMPLETE | PUBLIC/INTERNAL Agenda CRUD, scoped monthly calendars, private retained PDFs/explicit publication, homepage/navigation/audit and preserved additive rollout; all SQLite/MySQL and quality checks passed. Browser/device review remains unavailable. |
 | R5 | PENDING | No correspondence/disposition/conversion implementation. |
 | R6 | PENDING | No backup scripts/schedule/off-site setup or final revision verification. |
 
-R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1–R3 were separately requested and delivered as recorded above. Review the R3 diff and perform browser/device review when available; institution staff should configure real LPJ/SK services and approve issued documents before use. Stop after R3. R4–R6 require separate instructions; Final UI/UX Polish was not performed. Proposed commit: `feat: add revision v1 lpj sk and administrative archive`.
+R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1–R4 were separately requested and delivered as recorded above. Review the R4 diff and perform browser/device review when available; institution staff should supply real Agenda content and deliberately approve public PDFs before use. Stop after R4. R5–R6 require separate instructions; Final UI/UX Polish was not performed. Proposed commit: `feat: add revision v1 agenda and calendar module`. No commit/push/merge is performed.

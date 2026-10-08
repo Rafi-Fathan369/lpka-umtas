@@ -11,6 +11,9 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
+                @can('viewAny', \App\Models\Agenda::class)
+                    <flux:sidebar.item icon="calendar-days" :href="route('agendas.index')" :current="request()->routeIs('agendas.*')" wire:navigate>Agenda & Kalender</flux:sidebar.item>
+                @endcan
                 @can('viewAny', \App\Models\AdministrativeDocumentEntry::class)
                     <flux:sidebar.item icon="folder" :href="route('administrative-archive.index')" :current="request()->routeIs('administrative-archive.*')" wire:navigate>Arsip Administrasi</flux:sidebar.item>
                 @endcan

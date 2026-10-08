@@ -7,6 +7,7 @@ use App\Models\Ormawa;
 use App\Models\Post;
 use App\Models\PublicSiteSetting;
 use App\Models\QuickLink;
+use App\Services\Agendas\AgendaCalendarQuery;
 
 class PublicSiteQuery
 {
@@ -20,6 +21,7 @@ class PublicSiteQuery
     public function homepage(): array
     {
         return [
+            'agendas' => app(AgendaCalendarQuery::class)->homepage(),
             'ormawas' => Ormawa::active()->ordered()->limit(6)->get(['id', 'name', 'slug', 'category', 'abbreviation', 'logo', 'logo_alt']),
             'posts' => Post::published()->with('category:id,name')->latest('published_at')->limit(3)->get(['id', 'category_id', 'title', 'slug', 'excerpt', 'thumbnail', 'thumbnail_alt', 'published_at']),
             'links' => QuickLink::published()->orderBy('sort_order')->orderBy('id')->limit(6)->get(),

@@ -1,0 +1,1 @@
+<time datetime="{{ $agenda->start_at->toIso8601String() }}">{{ $agenda->start_at->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') }}</time>@if($agenda->end_at) — <time datetime="{{ $agenda->end_at->toIso8601String() }}">{{ $agenda->end_at->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') }}</time>@endif WIB

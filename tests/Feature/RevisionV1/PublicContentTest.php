@@ -314,6 +314,6 @@ test('homepage has bounded deterministic highlights news portals and working ser
     $this->get(route('public.services'))->assertOk()->assertSee('Katalog besar tidak ditampilkan');
     $this->get(route('guest-submissions.tracking'))->assertOk();
     $this->get(route('public.ormawas'))->assertOk()->assertSee('Organisasi aktif 8');
-    expect(Schema::hasTable('agendas'))->toBeFalse();
-    $response->assertDontSee('/agenda', false)->assertDontSee('dashboard/reports/archive');
+    expect(Schema::hasTable('agendas'))->toBeTrue();
+    $response->assertSee(route('public.agendas'), false)->assertDontSee('dashboard/agenda')->assertDontSee('dashboard/reports/archive');
 });

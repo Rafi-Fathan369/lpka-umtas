@@ -18,7 +18,10 @@
     <div class="public-section-heading"><div><p class="public-eyebrow">Organisasi kemahasiswaan</p><h2 id="ormawa-heading">ORMAWA UMTAS</h2></div><a href="{{ route('public.ormawas') }}" class="public-text-link">Lihat Semua ORMAWA</a></div>
     @include('public.ormawa-list', ['headingLevel' => 3])
 </section>
-{{-- R4 inserts the active public Agenda query/section here. No Agenda routes/data exist in R2. --}}
+<section class="public-container public-section" aria-labelledby="agenda-heading">
+    <div class="public-section-heading"><div><p class="public-eyebrow">Jadwal kegiatan</p><h2 id="agenda-heading">Agenda LPKA</h2></div><a href="{{ route('public.agendas') }}" class="public-text-link">Lihat Semua Agenda</a></div>
+    @forelse($agendas as $agenda)<div class="border-b border-zinc-200 py-4"><h3 class="font-semibold"><a href="{{ route('public.agenda', $agenda) }}">{{ $agenda->title }}</a></h3><p class="mt-2 text-sm text-zinc-600">@include('agendas.schedule')</p><p class="mt-1 text-sm text-zinc-600">{{ $agenda->category->label() }}@if($agenda->location) · {{ $agenda->location }}@endif</p></div>@empty<p class="text-sm text-zinc-600">Belum ada agenda publik yang akan datang.</p>@endforelse
+</section>
 <section class="public-container public-section"><div class="public-section-heading"><div><p class="public-eyebrow">Kegiatan & informasi</p><h2>Berita terbaru</h2></div><a href="{{ route('public.news') }}" class="public-text-link">Semua berita</a></div>@include('public.news-list')</section>
 <section class="public-container public-section"><div class="public-section-heading"><h2>Portal UMTAS</h2><a class="public-text-link" href="{{ route('public.portal') }}">Semua portal</a></div>@forelse($links as $link)<a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer external" class="flex items-center justify-between border-b border-zinc-200 py-4"><span>{{ $link->name }}<span class="sr-only"> (buka di tab baru)</span></span><span aria-hidden="true">↗</span></a>@empty<p class="text-sm text-zinc-600">Tautan portal resmi sedang dilengkapi.</p>@endforelse</section>
 @endsection

@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 class AuditRecorder
 {
-    public const EVENTS = ['SUBMISSION_OUTPUT_UPLOADED', 'SUBMISSION_OUTPUT_REPLACED', 'SUBMISSION_OUTPUT_RELEASE_CHANGED', 'ADMINISTRATIVE_DOCUMENT_INDEXED', 'ADMINISTRATIVE_DOCUMENT_STATE_CHANGED', 'LOGIN', 'USER_CREATED', 'USER_ACCOUNT_UPDATED', 'USER_ROLE_CHANGED', 'SERVICE_CONFIGURATION_SAVED', 'SERVICE_CONFIGURATION_DELETED', 'PUBLIC_CONTENT_SAVED', 'PUBLIC_CONTENT_DELETED', 'QUESTIONNAIRE_SAVED', 'QUESTIONNAIRE_BUILDER_UPDATED', 'REPORT_TYPE_SAVED', 'REPORT_ARCHIVE_CREATED', 'REPORT_ARCHIVE_UPDATED', 'REPORT_FILE_UPLOADED', 'REPORT_FILE_REPLACED', 'REPORT_FILE_DOWNLOADED', 'SYSTEM_REPORT_EXPORTED', 'INTEGRATION_SYNC_REQUESTED', 'EXTERNAL_IDENTITY_LINKED', 'AI_KNOWLEDGE_ELIGIBILITY_CHANGED', 'AI_KNOWLEDGE_REINDEX_REQUESTED'];
+    public const EVENTS = ['AGENDA_CREATED', 'AGENDA_UPDATED', 'AGENDA_STATE_CHANGED', 'AGENDA_VISIBILITY_CHANGED', 'AGENDA_DELETED', 'AGENDA_FILE_UPLOADED', 'AGENDA_FILE_REPLACED', 'AGENDA_ATTACHMENT_PUBLICATION_CHANGED', 'SUBMISSION_OUTPUT_UPLOADED', 'SUBMISSION_OUTPUT_REPLACED', 'SUBMISSION_OUTPUT_RELEASE_CHANGED', 'ADMINISTRATIVE_DOCUMENT_INDEXED', 'ADMINISTRATIVE_DOCUMENT_STATE_CHANGED', 'LOGIN', 'USER_CREATED', 'USER_ACCOUNT_UPDATED', 'USER_ROLE_CHANGED', 'SERVICE_CONFIGURATION_SAVED', 'SERVICE_CONFIGURATION_DELETED', 'PUBLIC_CONTENT_SAVED', 'PUBLIC_CONTENT_DELETED', 'QUESTIONNAIRE_SAVED', 'QUESTIONNAIRE_BUILDER_UPDATED', 'REPORT_TYPE_SAVED', 'REPORT_ARCHIVE_CREATED', 'REPORT_ARCHIVE_UPDATED', 'REPORT_FILE_UPLOADED', 'REPORT_FILE_REPLACED', 'REPORT_FILE_DOWNLOADED', 'SYSTEM_REPORT_EXPORTED', 'INTEGRATION_SYNC_REQUESTED', 'EXTERNAL_IDENTITY_LINKED', 'AI_KNOWLEDGE_ELIGIBILITY_CHANGED', 'AI_KNOWLEDGE_REINDEX_REQUESTED'];
 
     /** @param array<string, mixed> $metadata */
     public function record(string $event, ?User $actor = null, ?Model $subject = null, ?int $divisionId = null, array $metadata = []): AuditLog
@@ -39,7 +39,7 @@ class AuditRecorder
         if (isset($metadata['is_active']) && is_bool($metadata['is_active'])) {
             $safe['is_active'] = $metadata['is_active'];
         }
-        $choices = ['integration' => ['siakad', 'sso', 'tracer', 'email', 'whatsapp'], 'to_role' => ['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka'],
+        $choices = ['visibility' => ['PUBLIC', 'INTERNAL'], 'integration' => ['siakad', 'sso', 'tracer', 'email', 'whatsapp'], 'to_role' => ['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka'],
             'operation' => ['add-question', 'update-question', 'delete-question', 'add-option', 'update-option', 'delete-option', 'reorder-questions', 'reorder-options'],
             'section' => ['pages', 'organization', 'ormawas', 'faqs', 'settings', 'divisions', 'news', 'categories', 'links', 'downloads']];
         foreach ($choices as $key => $allowed) {

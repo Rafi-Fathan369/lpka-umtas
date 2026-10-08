@@ -30,6 +30,15 @@ return [
 
     'disks' => [
 
+        'agenda_attachments' => [
+            'driver' => 'local',
+            'root' => storage_path('app/agenda-private'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'report_archives' => [
             'driver' => 'local',
             'root' => storage_path('app/report-archives-private'),
