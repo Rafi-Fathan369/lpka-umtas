@@ -30,7 +30,7 @@ class CreateSubmissionAction
         try {
             return DB::transaction(function () use ($service, $data, $uploads, $actor, $submit, &$paths): Submission {
                 $service = ServiceType::whereKey($service->id)->lockForUpdate()->firstOrFail();
-                if (! $service->isAvailable() || (! $actor && ! $service->allow_guest)) {
+                if (! $service->isAvailable() || ! $service->acceptsInternalSubmissions() || (! $actor && ! $service->allow_guest)) {
                     throw ValidationException::withMessages(['service_type_id' => 'Layanan tidak tersedia untuk pengajuan ini.']);
                 }
                 $submit = ! $actor || $submit;

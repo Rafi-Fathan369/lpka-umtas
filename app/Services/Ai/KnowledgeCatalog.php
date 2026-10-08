@@ -48,11 +48,23 @@ class KnowledgeCatalog
             $model instanceof Faq => [$model->question, $model->question."\n".$model->answer, route('public.faq')],
             $model instanceof Division => [$model->name, $model->description."\n".$model->duties, route('public.division', $model->slug)],
             $model instanceof Post => [$model->title, $model->excerpt."\n".$model->content, route('public.article', $model->slug)],
-            $model instanceof ServiceType => [$model->name, $model->name."\n".$model->division->name."\n".$model->description."\n".
-                $model->requirements->map(fn ($r) => $r->name.' — '.($r->is_required ? 'Wajib' : 'Opsional').': '.$r->description)->implode("\n"), route('public.service', $model->slug)],
+            $model instanceof ServiceType => [$model->name, $this->serviceContent($model), route('public.service', $model->slug)],
         };
         $text = html_entity_decode(strip_tags((string) $content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return new KnowledgeDocument($type, $id, mb_substr((string) $title, 0, 255), mb_substr($text, 0, AiLimits::get('source_chars', 20000, 30000)), $url);
+    }
+
+    private function serviceContent(ServiceType $service): string
+    {
+        // Put the channel first so bounded content always changes when intake changes.
+        $intake = $service->acceptsInternalSubmissions()
+            ? 'Pengajuan melalui sistem internal LPKA.'
+            : 'Isi formulir eksternal melalui halaman layanan. Respons eksternal tidak dilacak atau disetujui melalui sistem LPKA.';
+        $requirements = $service->acceptsInternalSubmissions()
+            ? $service->requirements->map(fn ($r) => $r->name.' — '.($r->is_required ? 'Wajib' : 'Opsional').': '.$r->description)->implode("\n")
+            : '';
+
+        return $service->submission_method->label()."\n".$intake."\n".$service->name."\n".$service->division->name."\n".$service->description."\n".$requirements;
     }
 }

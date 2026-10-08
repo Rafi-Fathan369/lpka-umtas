@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceSubmissionMethod;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
+use App\Rules\SafeExternalServiceUrl;
 use Database\Factories\ServiceTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +12,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use LogicException;
 
 /**
@@ -22,18 +26,27 @@ use LogicException;
  * @property bool $allow_guest
  * @property bool $is_confidential
  * @property bool $is_active
+ * @property ServiceSubmissionMethod $submission_method
+ * @property string|null $external_url
  * @property-read Division $division
  */
-#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active'])]
+#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'submission_method', 'external_url'])]
 class ServiceType extends Model
 {
     /** @use HasFactory<ServiceTypeFactory> */
     use HasFactory, LogsServiceConfigurationChanges;
 
-    protected $attributes = ['allow_guest' => false, 'is_confidential' => false, 'is_active' => true];
+    protected $attributes = ['allow_guest' => false, 'is_confidential' => false, 'is_active' => true, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value];
 
     protected static function booted(): void
     {
+        static::saving(function (ServiceType $service): void {
+            Validator::make($service->getAttributes(), [
+                'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
+                'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, new SafeExternalServiceUrl],
+            ])->validate();
+        });
+
         static::deleting(function (): void {
             throw new LogicException('Layanan tidak boleh dihapus. Nonaktifkan layanan untuk mempertahankan konfigurasi dan riwayat.');
         });
@@ -41,7 +54,7 @@ class ServiceType extends Model
 
     protected function casts(): array
     {
-        return ['division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean'];
+        return ['division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'submission_method' => ServiceSubmissionMethod::class];
     }
 
     /** @return BelongsTo<Division, $this> */
@@ -83,7 +96,13 @@ class ServiceType extends Model
     /** @param Builder<ServiceType> $query */
     public function scopeGuestEnabled(Builder $query): void
     {
-        $query->available()->where('allow_guest', true);
+        $query->available()->internal()->where('allow_guest', true);
+    }
+
+    /** @param Builder<ServiceType> $query */
+    public function scopeInternal(Builder $query): void
+    {
+        $query->where('submission_method', ServiceSubmissionMethod::INTERNAL->value);
     }
 
     /** @param Builder<ServiceType> $query */
@@ -95,5 +114,16 @@ class ServiceType extends Model
     public function isAvailable(): bool
     {
         return $this->is_active && $this->division()->where('is_active', true)->exists();
+    }
+
+    public function acceptsInternalSubmissions(): bool
+    {
+        return $this->submission_method === ServiceSubmissionMethod::INTERNAL;
+    }
+
+    public function externalSubmissionUrl(): ?string
+    {
+        return $this->submission_method === ServiceSubmissionMethod::EXTERNAL_LINK && SafeExternalServiceUrl::isSafe($this->external_url)
+            ? $this->external_url : null;
     }
 }

@@ -19,6 +19,7 @@ class GuestSubmissionController extends Controller
     {
         $services = ServiceType::guestEnabled()->orderBy('name')->get();
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
+        abort_if($request->filled('service_type_id') && ! $service, 404);
 
         return view('submissions.guest-create', compact('services', 'service') + ['guest' => true]);
     }

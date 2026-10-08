@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\ServiceMaster;
 
+use App\Enums\ServiceSubmissionMethod;
 use App\Models\ServiceType;
+use App\Rules\SafeExternalServiceUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -19,7 +21,17 @@ class ServiceTypeRequest extends FormRequest
             : Gate::allows('create', ServiceType::class);
     }
 
-    /** @return array<string, list<string|\Stringable>> */
+    protected function prepareForValidation(): void
+    {
+        $service = $this->route('serviceType');
+        // Preserve existing configuration when an older client omits the new fields.
+        $this->mergeIfMissing([
+            'submission_method' => $service instanceof ServiceType ? $service->submission_method->value : ServiceSubmissionMethod::INTERNAL->value,
+            'external_url' => $service instanceof ServiceType ? $service->external_url : null,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $service = $this->route('serviceType');
@@ -34,6 +46,9 @@ class ServiceTypeRequest extends FormRequest
             'allow_guest' => ['required', 'boolean'],
             'is_confidential' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
+            'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
+            'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, 'string', 'max:2048', new SafeExternalServiceUrl],
+            'form_profile' => ['prohibited'],
         ];
     }
 
@@ -41,6 +56,8 @@ class ServiceTypeRequest extends FormRequest
     {
         return [
             'required' => ':attribute wajib diisi.',
+            'required_if' => ':attribute wajib diisi untuk formulir eksternal.',
+            'submission_method.enum' => 'Jalur pengajuan tidak tersedia.',
             'division_id.exists' => 'Bagian yang dipilih tidak tersedia.',
             'code.unique' => 'Kode layanan sudah digunakan.',
             'slug.unique' => 'Slug layanan sudah digunakan.',
@@ -65,6 +82,6 @@ class ServiceTypeRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['division_id' => 'Bagian', 'code' => 'Kode', 'name' => 'Nama layanan', 'slug' => 'Slug', 'allow_guest' => 'Akses tamu', 'is_confidential' => 'Kerahasiaan', 'is_active' => 'Status aktif'];
+        return ['division_id' => 'Bagian', 'code' => 'Kode', 'name' => 'Nama layanan', 'slug' => 'Slug', 'allow_guest' => 'Akses tamu', 'is_confidential' => 'Kerahasiaan', 'is_active' => 'Status aktif', 'submission_method' => 'Jalur pengajuan', 'external_url' => 'URL formulir eksternal'];
     }
 }

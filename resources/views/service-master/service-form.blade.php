@@ -21,6 +21,14 @@
                 <flux:input name="slug" label="Slug" :value="old('slug', $service->slug)" description="Huruf kecil dan angka, dipisahkan tanda hubung." required maxlength="255" />
             </div>
             <flux:textarea name="description" label="Deskripsi" rows="3">{{ old('description', $service->description) }}</flux:textarea>
+            <div class="grid gap-5 md:grid-cols-2">
+                <flux:select name="submission_method" label="Jalur pengajuan" required>
+                    @foreach (\App\Enums\ServiceSubmissionMethod::cases() as $method)
+                        <option value="{{ $method->value }}" @selected(old('submission_method', $service->submission_method->value) === $method->value)>{{ $method->label() }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:input name="external_url" type="url" label="URL formulir eksternal" :value="old('external_url', $service->external_url)" maxlength="2048" description="Wajib berupa HTTPS untuk jalur eksternal. Pengajuan internal yang sudah ada tetap diproses di LPKA." />
+            </div>
             <div class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 @foreach (['is_active' => 'Layanan aktif', 'allow_guest' => 'Izinkan pengajuan tamu', 'is_confidential' => 'Layanan rahasia'] as $field => $label)
                     <input type="hidden" name="{{ $field }}" value="0">

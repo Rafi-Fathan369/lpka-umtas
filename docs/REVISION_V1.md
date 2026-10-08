@@ -42,6 +42,8 @@ No new service-specific submission root, permission-bypass role, public administ
 
 ## R1 — Foundation & Service Configuration
 
+The numbered items below retain the R0 proposal. The R1 delivery record immediately following them refines its shared-schema scope under the subsequent R1 instruction: form profiles and submission snapshots wait for their consuming features in R3/R5.
+
 1. Require a recoverable database/file backup before the first schema change. Automated backup tooling is R6; a verified operator-managed backup is the prerequisite for R1.
 2. Add `submission_method` (`INTERNAL`, `EXTERNAL_LINK`, default `INTERNAL`), nullable `external_url`, and `form_profile` (`STANDARD`, `LPJ`, `ORMAWA_SK`, `CORRESPONDENCE`, default `STANDARD`) to service configuration. These are technical profiles, not hard-coded service names/divisions or a universal approval sequence.
 3. Snapshot `form_profile` and `submission_method` on newly created submissions using trusted server configuration; defaults preserve legacy records. Do not infer old LPJ/SK/letter records from their names/titles. The specialized profiles remain unavailable until R3/R5 validation and policies exist.
@@ -51,6 +53,74 @@ No new service-specific submission root, permission-bypass role, public administ
 7. Extend service editor/policies, public CTAs, applicant/guest selectors, and Phase 10 service knowledge facts/checksums so recommendations point to the correct current public service flow. New revision entities are not automatically AI-indexable.
 
 Acceptance: legacy defaults/flows unchanged; invalid external configuration and direct INTERNAL bypass denied; history retained across channel changes; one role per division boundary; existing in-progress workflows continue; repeatable forward migration on populated SQLite and MySQL. No ORMAWA, LPJ, Agenda, or letter functionality starts here.
+
+### R1 delivery — 8 October 2026
+
+R1 extends the existing service master and generic intake only. No future module/table, dependency, seeder, role, permission, route, or final visual redesign is introduced. The Phase 1–10 migrations, `.env`, `phpunit.xml`, earlier tests, and private storage configuration are unchanged.
+
+**Schema and domain.** New migration: `database/migrations/2026_10_08_000001_add_submission_channel_to_service_types.php`. It adds only two fields to `service_types`:
+
+| Field | Definition | Purpose |
+| --- | --- | --- |
+| `submission_method` | varchar(20), non-null, default `INTERNAL` | Current new-intake channel, centrally represented by the string-backed `ServiceSubmissionMethod` enum (`INTERNAL`, `EXTERNAL_LINK`). |
+| `external_url` | varchar(2048), nullable | Administrator-configured external form destination; required and validated for EXTERNAL_LINK. |
+
+Portable Laravel schema APIs use the selected connection explicitly. Column existence checks allow a forward retry after partially committed DDL. No old table/row is dropped or reclassified. The normal `down()` removes only these new configuration columns; it is not a deployment recovery instruction. Once configuration is used, prefer a corrective forward migration.
+
+No `submissions` fields or snapshots are added in R1. Every existing/new locally stored submission currently originates from INTERNAL intake; external responses are never stored here. A channel snapshot adds no distinction at this stage, and profile metadata has no implemented consumer. R3/R5 can introduce server-owned profiles/snapshots with legacy INTERNAL/STANDARD defaults alongside actual profile validation and authorization. The original R0 profile-freeze proposal applies when profiles exist; it is not claimed as implemented in R1. Activity/ORMAWA/output/letter metadata and all seven proposed future tables remain deferred.
+
+**Management and authorization.** `ServiceType` casts the enum, supplies the legacy default, exposes the internal query scope/channel predicate/safe destination, and validates channel/URL on ordinary model saves. `ServiceTypeRequest` validates the same configuration and rejects premature `form_profile` input. Existing clients omitting the new fields get INTERNAL on creation and retain the persisted channel/URL on updates. The current Super Admin + `manage-services`, active-account policies and authenticated/verified management routes remain authoritative. Existing controllers continue saving configuration and its administrative audit atomically; no new management system or blanket role bypass is added.
+
+The editor adds labelled channel/URL fields. INTERNAL allows a null URL; switching channels retains requirements/workflow definitions and historical records. EXTERNAL_LINK requires a complete HTTPS destination, following the stricter R0 rule. HTTP, script/data/file/relative schemes, credentials, raw/encoded control characters, backslashes, malformed or overlong URLs are rejected. `SafeExternalServiceUrl` is reused by requests, model validation, and public link resolution. Nothing fetches a destination or appends applicant identity. External URLs are excluded from application-log attributes/changes, and the existing administrative audit retains its safe allowlist without URL/query data.
+
+**Public and intake behavior.** The public service list identifies external forms and still links to the existing service detail page. External detail shows an escaped persisted “Isi formulir” link with `target="_blank"` and `rel="noopener noreferrer"`, accessible new-tab text, and an explicit notice that responses have no local tracking/approval. Its internal/login/guest intake CTAs and local requirements table are omitted. Existing INTERNAL CTAs/layouts remain available. Query parameters cannot supply/replace a destination; an invalid URL injected directly through the database produces an unavailable-form message. Existing active-service/division publication checks still apply.
+
+Student/guest selectors include INTERNAL services only; requesting an unavailable/external service explicitly returns 404. A forged POST fails validation with 422. `CreateSubmissionAction` independently reloads and locks the service before checking its current channel, so a stale model or direct Action call cannot create a local root, history, or file for EXTERNAL_LINK. Client-supplied channel/URL/profile fields are prohibited in intake and never mass-assigned. Existing draft send/upload, revision, approval, historical queries/tracking and resource/file policies remain channel-independent. Service/division availability, ownership and confidentiality rules continue to apply; channel changes do not grant historical access or override deactivation.
+
+**Existing service knowledge.** `KnowledgeCatalog` places controlled channel facts before bounded service content, so a channel change invalidates the old checksum. External knowledge directs users to the current public service page and omits local requirement instructions and destination URL/query data. Stale service indexes are excluded until an authorized explicit reindex; existing service sources require reindex after deployment because the service content format changed. No live provider, paid call, automatic indexing or new AI capability is introduced.
+
+**Preflight and migration verification.** Starting branch was `revision/v1`, working tree clean, with R0 at `e54fff1` and Phase 1–10 at `358117f`. `backups/lpka_umtas_before_revision_v1.sql` was 91,590 bytes, contained 48 table definitions and a dump-completion marker, and restored into the separately named `lpka_umtas_r1_backup_20261008_012815` database. All 48 tables/225 rows matched development exactly before DDL, including 19 migration rows. Five configured application storage roots contained zero files excluding `.gitignore`; there were no authoritative bytes to copy. The existing `/backups/` ignore rule covers the dump; no SQL file is tracked. No backup tooling/schedule/off-site integration was built.
+
+The initial verification helper copied the original connection's `name` into its alias. Laravel's migrator consequently applied the additive columns to development while recording the migration in the restore database. The helper was corrected to remove that inherited name and verify the selected database. Forward reconciliation completed the restored schema and development ledger without dropping columns or resetting data. Comparing all original columns confirmed 47 data tables/206 historical rows unchanged; both ledgers contain 20 applied migrations, and all eight legacy services are INTERNAL with null URLs. Repeated forward application also succeeded. The isolated restore database is retained for operator review; no destructive cleanup was run.
+
+**Files created (4):**
+
+- `app/Enums/ServiceSubmissionMethod.php`.
+- `app/Rules/SafeExternalServiceUrl.php`.
+- `database/migrations/2026_10_08_000001_add_submission_channel_to_service_types.php`.
+- `tests/Feature/RevisionV1/ServiceChannelsTest.php`.
+
+**Files modified (13):**
+
+- `app/Models/ServiceType.php`, `app/Models/Concerns/LogsServiceConfigurationChanges.php`.
+- `app/Http/Requests/ServiceMaster/ServiceTypeRequest.php`, `app/Http/Requests/Submissions/StoreSubmissionRequest.php`.
+- `app/Actions/Submissions/CreateSubmissionAction.php`.
+- `app/Http/Controllers/Submissions/SubmissionController.php`, `GuestSubmissionController.php`.
+- `app/Services/Ai/KnowledgeCatalog.php`.
+- `resources/views/service-master/service-form.blade.php`, `index.blade.php`.
+- `resources/views/public/service.blade.php`, `services.blade.php`.
+- `docs/REVISION_V1.md`.
+
+**Tests.** The new file contains 38 cases covering model/database/legacy defaults, populated SQLite migration and repeat application, administrator creation/updates and older clients, unsafe destinations, invalid channels/profiles, direct model validation, guest/non-admin denial even with a direct capability, persisted/escaped CTA attributes and URL tampering, invalid direct-database destinations, unchanged internal CTAs, guest/student forged intake, stale Action inputs with no writes, both channel flips, historical drafts/files/approvals/revisions, confidential division isolation, service knowledge invalidation/reindex, and URL-free audit/application logs. Existing tests are preserved.
+
+**Final verification (Herd PHP 8.4, 8 October 2026):**
+
+| Check | Final result |
+| --- | --- |
+| Focused SQLite service/submission/workflow/AI/R1 tests | Passed: 214 cases, 1,159 assertions, zero failures; 91.492 seconds. |
+| Supplemental MySQL R1 tests | Passed: 38 cases, 244 assertions, zero failures; 32.167 seconds. Only the separate `lpka_umtas_testing` database was used. |
+| `php artisan test` | Passed on unchanged SQLite `:memory:` configuration: 485 tests, 2,776 assertions, zero failed/skipped; 89.681 seconds. Includes all 447 baseline cases and 38 new R1 cases. |
+| `php vendor/bin/pint --test` | Passed. |
+| `php -d memory_limit=512M vendor/bin/phpstan analyse --no-progress` | Passed, zero errors. |
+| `npm.cmd run build` | Passed: 22 modules, 9.68 seconds. Existing optional Fontaine and plugin timing notices are non-blocking; no dependency was added. |
+| `php artisan route:list` | Succeeded: 158 total routes (102 excluding vendor); R1 adds no route. |
+| `php artisan migrate:status` | All 20 migrations Ran; R1 is batch 12. |
+| `git diff --check`, including separate checks of new files | Passed. Final diff/status reviewed: 4 new source/test/migration files, 13 modified files, no deletion. |
+| Backup and tracked-sensitive-file checks | Dump checksum unchanged; backup ignored/untracked; no SQL dump, `.env`, or private upload tracked. |
+
+Database-dependent test runs were sequential. No test was skipped/weakened, no analysis rule relaxed, and no external HTTP/provider request sent. R0 and R1 are COMPLETE; R2–R6 are PENDING. No commit, push, merge, or next-step implementation was performed. Proposed commit: `feat: add revision v1 service channel foundation`.
+
+Limitations: external response retrieval/synchronization and destination availability checks are outside R1. Privileged query-builder/database writes can bypass model validation, although public URL resolution fails closed. Interactive browser/device QA has not been performed; rendered operational/public views are feature-tested. R2–R6 remain PENDING and require separate instructions.
 
 ## R2 — Public Content
 
@@ -313,7 +383,7 @@ For each implementation step, add meaningful Pest feature/security and populated
 
 | Step | Required additional coverage |
 | --- | --- |
-| R1 | Legacy channel/profile defaults, safe channel flips with historical internal drafts/revisions, external link validation/CTAs, forged direct internal intake and snapshot overrides, profile freeze, service knowledge freshness. |
+| R1 | Legacy channel defaults, safe channel flips with historical internal drafts/revisions, external link validation/CTAs, forged direct intake/configuration overrides, service knowledge freshness. Profiles/snapshots/freeze wait for their R3/R5 consumers under the R1 scope refinement. |
 | R2 | Official settings preservation, greeting visibility, one structure image and retained tree rows, active ORMAWA category/detail/order, unauthorized management, image MIME/size/publication/XSS and file cleanup, homepage/nav empty states. |
 | R3 | LPJ optional ORMAWA and all submitter cases, single required PDF/no extra categories, draft/send validation, SK association/configured steps, retained revisions/official output versions, archive reference integrity/idempotency/filtering, policy intersection/confidential non-disclosure/no byte copy. |
 | R4 | PUBLIC/INTERNAL list/calendar/detail/file boundaries, own division versus institution events, inactive/revoked role checks, month/timezone/overlap/end-date limits, publication change and file replacement rollback. |
@@ -339,11 +409,11 @@ Before declaring any implementation step complete, run appropriate new migration
 | Step | Status | Meaning |
 | --- | --- | --- |
 | R0 | COMPLETE | Repository audit and this specification only. |
-| R1 | PENDING | No service channel/profile migration or behavior implemented. |
+| R1 | COMPLETE | Configurable channels, safe external links/intake checks, additive migration and verified regressions. Profiles/snapshots deliberately deferred to R3/R5. |
 | R2 | PENDING | No homepage/greeting/ORMAWA/structure-image implementation. |
 | R3 | PENDING | No LPJ/SK/output/administrative archive implementation. |
 | R4 | PENDING | No Agenda implementation. |
 | R5 | PENDING | No correspondence/disposition/conversion implementation. |
 | R6 | PENDING | No backup scripts/schedule/off-site setup or final revision verification. |
 
-R0 repository change: only `docs/REVISION_V1.md`. No application source, schema, dependencies, secrets, seed data or production behavior was changed. The next action is review of this plan and a separate R1 instruction, with the manual backup prerequisite and intake/audience assumptions retained for the relevant step. Stop after R0.
+R0 changed only `docs/REVISION_V1.md`; it made no application/schema change. R1's actual additive implementation, backup/migration reconciliation, file inventory and successful verification are recorded above. The next action is review of R1 and its proposed commit; R2 requires a separate instruction. Stop after R1.

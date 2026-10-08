@@ -32,8 +32,9 @@ class SubmissionController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('create', Submission::class);
-        $services = ServiceType::available()->orderBy('name')->get();
+        $services = ServiceType::available()->internal()->orderBy('name')->get();
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
+        abort_if($request->filled('service_type_id') && ! $service, 404);
 
         return view('submissions.create', compact('services', 'service') + ['guest' => false]);
     }

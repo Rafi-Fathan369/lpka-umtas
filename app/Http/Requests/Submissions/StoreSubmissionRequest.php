@@ -31,6 +31,7 @@ class StoreSubmissionRequest extends FormRequest
             'files' => ['sometimes', 'array'], 'files.*' => ['file'],
             'user_id' => ['prohibited'], 'division_id' => ['prohibited'], 'status' => ['prohibited'],
             'tracking_code' => ['prohibited'], 'current_workflow_step_id' => ['prohibited'],
+            'submission_method' => ['prohibited'], 'external_url' => ['prohibited'], 'form_profile' => ['prohibited'],
         ];
         foreach (['name', 'nim', 'study_program', 'faculty', 'email', 'phone'] as $field) {
             $rules['guest_'.$field] = $guest ? ['required', 'string', 'max:255'] : ['prohibited'];
@@ -52,7 +53,7 @@ class StoreSubmissionRequest extends FormRequest
                 return;
             }
             $service = ServiceType::findOrFail($this->integer('service_type_id'));
-            if (! $service->isAvailable() || ($this->routeIs('guest-submissions.store') && ! $service->allow_guest)) {
+            if (! $service->isAvailable() || ! $service->acceptsInternalSubmissions() || ($this->routeIs('guest-submissions.store') && ! $service->allow_guest)) {
                 $validator->errors()->add('service_type_id', 'Layanan tidak tersedia untuk pengajuan ini.');
 
                 return;

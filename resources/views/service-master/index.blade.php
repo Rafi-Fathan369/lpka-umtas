@@ -18,7 +18,7 @@
                         <tr>
                             <td class="px-3 py-4"><a href="{{ route('services.edit', $service) }}" class="font-medium underline-offset-4 hover:underline">{{ $service->name }}</a><p class="mt-1 text-xs text-zinc-500">{{ $service->code }}</p></td>
                             <td class="px-3 py-4">{{ $service->division->code }}</td>
-                            <td class="px-3 py-4">{{ $service->allow_guest ? 'Diizinkan' : 'Login wajib' }}</td>
+                            <td class="px-3 py-4">{{ $service->acceptsInternalSubmissions() ? ($service->allow_guest ? 'Diizinkan' : 'Login wajib') : $service->submission_method->label() }}</td>
                             <td class="px-3 py-4">{{ $service->is_confidential ? 'Rahasia' : 'Standar' }}</td>
                             <td class="px-3 py-4">{{ $service->is_active ? 'Aktif' : 'Nonaktif' }}@unless($service->division->is_active)<p class="text-xs text-zinc-500">Bagian nonaktif</p>@endunless</td>
                             <td class="px-3 py-4 text-right"><a href="{{ route('services.edit', $service) }}" class="underline underline-offset-4">Kelola</a></td>
