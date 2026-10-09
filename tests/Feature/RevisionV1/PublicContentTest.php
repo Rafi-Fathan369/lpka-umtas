@@ -239,7 +239,7 @@ test('existing settings manage hero greeting and structure while retaining all o
     $payload = r2SettingsPayload(['hero_title' => 'Judul beranda resmi', 'short_description' => 'Pengantar resmi', 'hero_image' => UploadedFile::fake()->image('hero.jpg'), 'hero_alt' => 'Kegiatan kampus', 'greeting_name' => 'Nama resmi uji', 'greeting_position' => 'Kepala LPKA UMTAS', 'greeting_content' => "Assalamu’alaikum\nSambutan resmi <script>bad()</script>", 'greeting_photo' => UploadedFile::fake()->image('head.png'), 'greeting_photo_alt' => 'Foto pimpinan', 'greeting_is_active' => true, 'structure_image' => UploadedFile::fake()->image('structure.png'), 'structure_image_alt' => 'Struktur resmi UMTAS']);
     $this->actingAs($admin)->put(route('public-content.update', ['settings', $setting->getKey()]), $payload)->assertRedirect();
     expect($setting->fresh()->only(array_keys($legacy)))->toBe($legacy)->and(OrganizationMember::orderBy('id')->get()->map->getAttributes()->all())->toBe($members);
-    $this->get(route('home'))->assertOk()->assertSeeInOrder(['Judul beranda resmi', 'id="greeting-heading"', 'Nama resmi uji', 'id="ormawa-heading"', 'Berita terbaru', 'Portal UMTAS'], false)
+    $this->get(route('home'))->assertOk()->assertSeeInOrder(['Judul beranda resmi', 'id="greeting-heading"', 'Nama resmi uji', 'id="agenda-heading"', 'Berita terbaru', 'id="ormawa-heading"', 'Portal UMTAS'], false)
         ->assertSee('Pengantar resmi')->assertSee('alt="Foto pimpinan"', false)->assertDontSee('<script>bad()</script>', false)->assertSee(route('public.services'), false)->assertSee(route('guest-submissions.tracking'), false);
     $this->get(route('public.image', ['greeting', 'institution']))->assertOk();
     $this->get(route('public.image', ['hero', 'institution']))->assertOk();
@@ -269,7 +269,7 @@ test('greeting visibility and optional photo are empty-safe and incomplete publi
     $this->get(route('home'))->assertOk()->assertDontSee('id="greeting-heading"', false);
     $this->get(route('public.image', ['greeting', 'institution']))->assertNotFound();
     $setting->delete();
-    $this->get(route('home'))->assertOk()->assertSee('Selamat Datang di LPKA UMTAS')->assertDontSee('id="greeting-heading"', false);
+    $this->get(route('home'))->assertOk()->assertSee('Bersama Mengembangkan Potensi Mahasiswa')->assertDontSee('id="greeting-heading"', false);
 });
 
 test('structure image replacement and removal preserve hierarchy rows and previous files', function () {
@@ -308,9 +308,9 @@ test('homepage has bounded deterministic highlights news portals and working ser
     $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
     DB::disableQueryLog();
     expect($queries)->not->toContain('service_types', 'downloads', 'organization_members');
-    $main = Str::between($response->getContent(), '<main id="main-content">', '</main>');
-    expect(strpos($main, 'ORMAWA UMTAS'))->toBeLessThan(strpos($main, 'Berita terbaru'))
-        ->and(strpos($main, 'Berita terbaru'))->toBeLessThan(strpos($main, 'Portal UMTAS'));
+    $main = Str::between($response->getContent(), '<main id="main-content" tabindex="-1">', '</main>');
+    expect(strpos($main, 'Agenda Terdekat'))->toBeLessThan(strpos($main, 'Berita terbaru'))
+        ->and(strpos($main, 'Berita terbaru'))->toBeLessThan(strpos($main, 'ORMAWA UMTAS'));
     $this->get(route('public.services'))->assertOk()->assertSee('Katalog besar tidak ditampilkan');
     $this->get(route('guest-submissions.tracking'))->assertOk();
     $this->get(route('public.ormawas'))->assertOk()->assertSee('Organisasi aktif 8');

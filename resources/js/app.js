@@ -1,8 +1,14 @@
 import { initializeUploadGuards } from './upload-guard';
+import { initializePublicNavigation } from './public-navigation';
+
+function initializePage() {
+    initializeUploadGuards();
+    initializePublicNavigation();
+}
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeUploadGuards);
+    document.addEventListener('DOMContentLoaded', initializePage);
 } else {
-    initializeUploadGuards();
+    initializePage();
 }
-document.addEventListener('livewire:navigated', initializeUploadGuards);
+document.addEventListener('livewire:navigated', initializePage);

@@ -452,8 +452,8 @@ test('homepage includes only bounded chronological upcoming or ongoing public ag
     r4Agenda(extra: ['title' => 'Nonaktif beranda', 'is_active' => false]);
     $category = PostCategory::create(['name' => 'Berita resmi', 'slug' => 'berita-resmi']);
     $news = Post::create(['category_id' => $category->id, 'title' => 'Berita tetap tampil', 'slug' => 'berita-tetap', 'content' => 'Isi berita', 'status' => 'PUBLISHED', 'published_at' => now()->subHour()]);
-    $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="ormawa-heading"', 'id="agenda-heading"', 'Sedang berlangsung', 'Agenda urut 0', 'Agenda urut 2', 'Berita terbaru', 'Berita tetap tampil', 'Portal UMTAS'], false)
-        ->assertDontSee('Agenda urut 3')->assertDontSee('Sudah lewat')->assertDontSee('Rahasia beranda')->assertDontSee('Nonaktif beranda')->assertSee('Lihat Semua Agenda');
+    $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="agenda-heading"', 'Sedang berlangsung', 'Agenda urut 0', 'Agenda urut 2', 'Berita terbaru', 'Berita tetap tampil', 'id="ormawa-heading"', 'Portal UMTAS'], false)
+        ->assertDontSee('Agenda urut 3')->assertDontSee('Sudah lewat')->assertDontSee('Rahasia beranda')->assertDontSee('Nonaktif beranda')->assertSee('Lihat Semua<span class="sr-only"> Agenda</span>', false);
     $this->get(route('public.news'))->assertOk()->assertSee($news->title);
     $this->get(route('public.article', $news->slug))->assertOk()->assertSee('Isi berita');
 });

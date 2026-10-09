@@ -50,7 +50,7 @@ test('homepage has the complete accessible institutional navigation and no inter
     }
     $response->assertSee('lang="id"', false)->assertSee('Lewati navigasi')->assertSee('aria-label="Navigasi utama"', false)
         ->assertSee('aria-label="Navigasi publik mobile"', false)->assertSee('meta name="description"', false)->assertSee('rel="canonical"', false)
-        ->assertSee('Foto resmi kegiatan mahasiswa akan ditambahkan.')->assertDontSee('Arsip Laporan')->assertDontSee('glassmorphism');
+        ->assertSee('home-hero-fallback', false)->assertDontSee('home-hero-photo', false)->assertDontSee('Arsip Laporan')->assertDontSee('glassmorphism');
     foreach (Division::active()->get() as $division) {
         $response->assertSee($division->name);
     }
