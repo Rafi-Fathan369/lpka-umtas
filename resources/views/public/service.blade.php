@@ -2,9 +2,9 @@
 @section('title', $service->name)
 @section('content')
 <div class="public-container py-12">
-    <p class="public-eyebrow">{{ $service->division->name }}</p>
+    <p class="public-eyebrow">{{ $service->division?->name ?? 'LPKA / tingkat lembaga' }}</p>
     <h1 class="public-page-title">{{ $service->name }}</h1>
-    @if($service->description)<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->description }}</p>@endif
+    @if($service->publicDescription())<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->publicDescription() }}</p>@else<p class="mt-3 text-sm text-zinc-600">Informasi layanan sedang dilengkapi oleh LPKA.</p>@endif
     <div class="mt-7 flex flex-wrap gap-3">
         @if(! app(\App\Services\PublicWebsite\ServiceIntakeAvailability::class)->ready($service))
             <p class="text-sm text-zinc-600">{{ $service->acceptsInternalSubmissions() ? 'Layanan belum siap menerima pengajuan. Hubungi pengelola layanan.' : 'Formulir eksternal belum tersedia. Hubungi pengelola layanan.' }}</p>

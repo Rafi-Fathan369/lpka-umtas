@@ -46,13 +46,17 @@ class UpdateLetterAction
                 $record->processed_at = now();
             } elseif ($operation === 'handle') {
                 $validated = Validator::make($data, ['processing_note' => ['nullable', 'string', 'max:10000']])->validate();
-                $record->currentDisposition?->update(['handled_at' => now(), 'processing_note' => $validated['processing_note'] ?? null]);
+                if ($record->currentDisposition) {
+                    $record->currentDisposition->update(['handled_at' => now(), 'processing_note' => $validated['processing_note'] ?? null]);
+                } else {
+                    $record->fill(['handled_at' => now(), 'processing_note' => $validated['processing_note'] ?? null]);
+                }
             } else {
                 app(CompleteSubmissionAction::class)->execute($root, $actor, $from);
             }
             $record->save();
             if ($operation !== 'complete') {
-                $root->histories()->create(['user_id' => $actor->id, 'action' => $event, 'from_status' => $from, 'to_status' => $root->status]);
+                $root->histories()->create(['user_id' => $actor->id, 'action' => $event, 'from_status' => $from, 'to_status' => $root->status, 'notes' => $operation === 'handle' ? ($data['processing_note'] ?? null) : null]);
             }
             app(AuditRecorder::class)->record($event, $actor, $record, $record->assigned_division_id ?? $root->division_id);
 

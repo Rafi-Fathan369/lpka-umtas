@@ -23,7 +23,16 @@ class SavePublicContentRequest extends FormRequest
     {
         $section = $this->route('section');
 
-        return is_string($section) && Gate::allows('managePublicContent', [User::class, $section]);
+        if (! is_string($section) || ! Gate::allows('managePublicContent', [User::class, $section])) {
+            return false;
+        }
+        foreach (app(PublicContentRegistry::class)->uploadFields($section) as $field) {
+            if ($this->filled('reuse_'.$field) && (! Gate::allows('managePublicContent', [User::class, 'news']) || ! Gate::allows('managePublicContent', [User::class, 'settings']))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function record(): ?Model
@@ -90,6 +99,7 @@ class SavePublicContentRequest extends FormRequest
         foreach ($registry->uploadFields($section) as $field) {
             if ($field !== 'file') {
                 $rules['remove_'.$field] = ['sometimes', 'boolean'];
+                $rules['reuse_'.$field] = ['nullable', 'string', 'regex:/^[a-f0-9]{64}$/D'];
             }
         }
         if (in_array($section, ['pages', 'divisions'], true)) {
@@ -143,6 +153,6 @@ class SavePublicContentRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['required' => ':attribute wajib diisi.', 'required_if' => ':attribute wajib diisi saat dipublikasikan.', 'required_with' => ':attribute wajib diisi ketika mengunggah foto.', 'unique' => ':attribute sudah digunakan.', 'prohibited' => ':attribute tidak boleh ditentukan dari formulir.', 'exists' => ':attribute tidak ditemukan.', 'url' => 'Gunakan alamat HTTP atau HTTPS yang lengkap.', 'mimes' => 'Jenis berkas tidak diizinkan.', 'extensions' => 'Ekstensi berkas tidak diizinkan.', 'max' => ':attribute melebihi batas :max.', 'date' => ':attribute harus berupa tanggal yang valid.'];
+        return ['uploaded' => 'Unggahan tidak berhasil diterima server. Gambar maksimal 4 MB; pilih kembali berkas atau hubungi pengelola untuk memeriksa batas PHP.', 'required' => ':attribute wajib diisi.', 'required_if' => ':attribute wajib diisi saat dipublikasikan.', 'required_with' => ':attribute wajib diisi ketika mengunggah foto.', 'unique' => ':attribute sudah digunakan.', 'prohibited' => ':attribute tidak boleh ditentukan dari formulir.', 'exists' => ':attribute tidak ditemukan.', 'url' => 'Gunakan alamat HTTP atau HTTPS yang lengkap.', 'mimes' => 'Jenis berkas tidak diizinkan.', 'extensions' => 'Ekstensi berkas tidak diizinkan.', 'max' => ':attribute melebihi batas :max.', 'date' => ':attribute harus berupa tanggal yang valid.'];
     }
 }

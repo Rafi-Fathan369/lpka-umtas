@@ -20,7 +20,7 @@
         @endforeach
         <p class="sm:col-span-2 text-xs text-zinc-600">Isi setidaknya satu kontak: email atau nomor HP yang valid.</p>
         <div class="sm:col-span-2"><label for="letter-subject" class="mb-2 block text-sm">Perihal Surat</label><input id="letter-subject" name="subject" required maxlength="255" value="{{ old('subject') }}" class="w-full rounded-md border border-zinc-300 px-3 py-2"></div>
-        <div class="sm:col-span-2"><label for="letter-file" class="mb-2 block text-sm">Upload Surat PDF (satu berkas)</label><input id="letter-file" type="file" name="file" accept=".pdf,application/pdf" required class="w-full text-sm"></div>
+        <div class="sm:col-span-2"><label for="letter-file" class="mb-2 block text-sm">Upload Surat PDF (satu berkas)</label><input id="letter-file" data-max-file-bytes="{{ $maxFileBytes }}" aria-describedby="letter-file-error" type="file" name="file" accept=".pdf,application/pdf" required class="w-full text-sm"><p id="letter-file-error" role="alert" aria-live="polite" class="mt-2 text-sm text-red-700"></p><p class="mt-2 text-xs text-zinc-600">Setelah validasi server atau muat ulang, pilih kembali PDF. Peramban tidak dapat mengembalikan berkas secara otomatis.</p></div>
         <div class="sm:col-span-2"><label for="letter-note" class="mb-2 block text-sm">Keterangan (opsional)</label><textarea id="letter-note" name="note" rows="4" maxlength="10000" class="w-full rounded-md border border-zinc-300 px-3 py-2">{{ old('note') }}</textarea></div>
         <div class="sm:col-span-2"><button class="public-button public-button-primary" type="submit">Kirim Surat</button><a class="public-text-link ml-4" href="{{ route('public.letter-tracking') }}">Cek Status Surat</a></div>
     </form>

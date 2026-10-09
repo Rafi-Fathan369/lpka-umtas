@@ -15,10 +15,11 @@ beforeEach(function () {
 });
 
 test('administrator operational setup screen applies explicit choices through the existing master domain', function () {
-    $this->actingAs($this->admin)->get(route('services.operational-setup'))->assertOk()->assertSee('Belum ditentukan')->assertSee('Workflow yang disetujui institusi');
-    $this->post(route('services.operational-setup.store'), ['lpj_division' => 'PMB', 'lpj_workflow' => 'division', 'sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan pengesahan', 'correspondence_division' => 'PMB'])->assertRedirect(route('services.operational-setup'))->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->get(route('services.operational-setup'))->assertRedirect(route('services.index'));
+    $this->get(route('services.index'))->assertOk()->assertSee('Belum ditentukan')->assertSee('Workflow yang disetujui institusi');
+    $this->post(route('services.operational-setup.store'), ['lpj_division' => 'PMB', 'lpj_workflow' => 'division', 'sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan pengesahan', 'correspondence_division' => 'PMB'])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
     expect(ServiceType::where('form_profile', 'CORRESPONDENCE')->sole()->requirements()->count())->toBe(1);
-    $this->get(route('services.operational-setup'))->assertOk()->assertSee('Siap menerima pengajuan');
+    $this->get(route('services.index'))->assertOk()->assertSee('Siap menerima pengajuan');
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->post(route('services.operational-setup.store'), [])->assertForbidden();
 });
 

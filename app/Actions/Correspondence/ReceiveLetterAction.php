@@ -31,7 +31,11 @@ class ReceiveLetterAction
                 }
                 $validated = app(CorrespondenceIntake::class)->validate($data);
                 $requirement = $service->requirements()->firstOrFail();
-                app(RequirementUploadValidator::class)->validate($service, [$requirement->id => $pdf], true);
+                try {
+                    app(RequirementUploadValidator::class)->validate($service, [$requirement->id => $pdf], true);
+                } catch (ValidationException $exception) {
+                    throw ValidationException::withMessages(['file' => array_merge(...array_values($exception->errors()))]);
+                }
                 $secret = bin2hex(random_bytes(32));
                 // The public sender snapshot is authoritative; selecting an organization/account grants no private ownership.
                 $root = Submission::create(['service_type_id' => $service->id, 'division_id' => $service->division_id, 'tracking_code' => app(TrackingCodeGenerator::class)->generate(ServiceFormProfile::CORRESPONDENCE), 'form_profile' => 'CORRESPONDENCE', 'submission_method' => 'INTERNAL', 'status' => 'DRAFT', 'is_confidential' => false, 'title' => $validated['subject'], 'description' => $validated['note'] ?? null, 'guest_name' => $validated['sender_name'], 'guest_nim' => $validated['nim'] ?? null, 'guest_email' => $validated['email'] ?? null, 'guest_phone' => $validated['phone'] ?? null, 'ormawa_id' => $validated['ormawa_id'] ?? null, 'submitter_label' => $validated['organization_name']]);

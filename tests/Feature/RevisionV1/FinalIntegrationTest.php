@@ -19,7 +19,7 @@ test('CMS news draft scheduled publication homepage pagination detail and withdr
     $admin = User::factory()->create()->assignRole('super_admin');
     $category = PostCategory::firstOrCreate(['slug' => 'r6-fixture'], ['name' => 'Kategori fixture R6']);
     $fields = ['category_id' => $category->id, 'title' => 'Berita fixture dari CMS R6', 'slug' => 'berita-cms-r6', 'excerpt' => 'Ringkasan fixture', 'content' => '<script>private-fixture</script> Isi berita resmi fixture.', 'status' => 'DRAFT', 'published_at' => null, 'thumbnail' => UploadedFile::fake()->image('fixture.jpg'), 'thumbnail_alt' => 'Foto fixture pengujian'];
-    $this->actingAs($admin)->post(route('public-content.store', 'news'), $fields)->assertRedirect(route('public-content.index', 'news'));
+    $this->actingAs($admin)->post(route('public-content.store', 'news'), $fields)->assertRedirect(route('public-content.edit', ['news', Post::where('slug', $fields['slug'])->sole()->id]));
     $post = Post::where('slug', 'berita-cms-r6')->firstOrFail();
     $detail = route('public.article', $post->slug);
     $image = route('public.image', ['kind' => 'post', 'identifier' => $post->slug]);

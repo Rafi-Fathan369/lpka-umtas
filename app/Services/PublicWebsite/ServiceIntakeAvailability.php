@@ -11,7 +11,7 @@ class ServiceIntakeAvailability
 {
     public function ready(ServiceType $service): bool
     {
-        if (! $service->is_active || ! $service->division->is_active) {
+        if (! $service->isAvailable()) {
             return false;
         }
         if (! $service->acceptsInternalSubmissions()) {
@@ -28,6 +28,56 @@ class ServiceIntakeAvailability
                 && ServiceType::available()->where('form_profile', 'CORRESPONDENCE')->count() === 1;
         }
 
+        if ($service->form_profile === ServiceFormProfile::ORMAWA_SK && $service->requirements->where('is_required', true)->isEmpty()) {
+            return false;
+        }
+
         return $service->workflowSteps->isNotEmpty();
+    }
+
+    /** @return list<string> */
+    public function missing(ServiceType $service): array
+    {
+        $missing = [];
+        if ($service->archived_at) {
+            $missing[] = 'Layanan diarsipkan.';
+        }
+        if (! $service->is_active) {
+            $missing[] = 'Layanan nonaktif.';
+        }
+        if ($service->division_id !== null && ! $service->division?->is_active) {
+            $missing[] = 'Bagian penanggung jawab nonaktif.';
+        }
+        if (! $service->is_public) {
+            $missing[] = 'Tidak ditampilkan di katalog publik.';
+        }
+        if (blank($service->description) || preg_match('/^\s*Konfigurasi awal layanan\b/iu', $service->description ?? '')) {
+            $missing[] = 'Lengkapi deskripsi resmi; teks sementara belum layak dipublikasikan.';
+        }
+        if (! $service->acceptsInternalSubmissions()) {
+            if ($service->externalSubmissionUrl() === null) {
+                $missing[] = 'URL eksternal HTTPS yang aman diperlukan.';
+            }
+
+            return $missing;
+        }
+        $service->loadMissing(['requirements', 'workflowSteps']);
+        try {
+            app(SubmissionProfileRules::class)->assertLpjRequirements($service);
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $messages) {
+                foreach ($messages as $message) {
+                    $missing[] = $message;
+                }
+            }
+        }
+        if ($service->form_profile !== ServiceFormProfile::CORRESPONDENCE && $service->workflowSteps->isEmpty()) {
+            $missing[] = 'Tetapkan tahap dan kewenangan keputusan sesuai kebijakan institusi.';
+        }
+        if ($service->form_profile === ServiceFormProfile::ORMAWA_SK && $service->requirements->where('is_required', true)->isEmpty()) {
+            $missing[] = 'Tetapkan dokumen pemohon SK yang diwajibkan institusi.';
+        }
+
+        return array_values(array_unique($missing));
     }
 }

@@ -29,6 +29,6 @@ class ServiceTypePolicy
 
     public function delete(User $user, ServiceType $record): bool
     {
-        return false;
+        return $this->viewAny($user) && $record->canSafelyDelete();
     }
 }

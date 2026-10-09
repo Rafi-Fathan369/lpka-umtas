@@ -34,7 +34,7 @@ class DisposeLetterAction
             }
             $record->dispositions()->where('is_active', true)->update(['is_active' => false, 'revoked_at' => now(), 'revoked_by' => $actor->id, 'updated_at' => now()]);
             $record->dispositions()->create(['issued_by' => $actor->id, 'recipient_id' => $recipient->id, 'recipient_role' => $head ? 'kepala_bagian' : 'kepala_lpka', 'division_id' => $head ? $recipient->division_id : null, 'note' => $validated['note'] ?? null, 'is_active' => true]);
-            $record->update(['assigned_division_id' => $head ? $recipient->division_id : null, 'processed_at' => null]);
+            $record->update(['assigned_division_id' => $head ? $recipient->division_id : null, 'processed_at' => null, 'handled_at' => null, 'processing_note' => null]);
             $root->histories()->create(['user_id' => $actor->id, 'action' => 'LETTER_DISPOSITIONED', 'from_status' => $root->status, 'to_status' => $root->status]);
             app(AuditRecorder::class)->record('LETTER_DISPOSITIONED', $actor, $record, $record->assigned_division_id ?? $root->division_id);
             app(LetterNotifier::class)->assigned($root, $recipient);

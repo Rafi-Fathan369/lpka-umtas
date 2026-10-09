@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * @property int $id
  * @property int|null $user_id
  * @property int $service_type_id
- * @property int $division_id
+ * @property int|null $division_id
  * @property string $tracking_code
  * @property string $status
  * @property string $title

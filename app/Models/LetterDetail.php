@@ -25,18 +25,20 @@ use LogicException;
  * @property string $tracking_secret_hash
  * @property CarbonImmutable|null $verified_at
  * @property CarbonImmutable|null $processed_at
+ * @property CarbonImmutable|null $handled_at
+ * @property string|null $processing_note
  * @property int|null $assigned_division_id
  * @property-read Submission $submission
  * @property-read LetterDisposition|null $currentDisposition
  */
-#[Fillable(['submission_id', 'sender_origin', 'organization_name', 'tracking_secret_hash', 'category', 'verified_at', 'processed_at', 'assigned_division_id'])]
+#[Fillable(['submission_id', 'sender_origin', 'organization_name', 'tracking_secret_hash', 'category', 'verified_at', 'processed_at', 'handled_at', 'processing_note', 'assigned_division_id'])]
 class LetterDetail extends Model
 {
     protected $hidden = ['tracking_secret_hash'];
 
     protected function casts(): array
     {
-        return ['submission_id' => 'integer', 'assigned_division_id' => 'integer', 'sender_origin' => LetterSenderOrigin::class, 'category' => LetterCategory::class, 'verified_at' => 'immutable_datetime', 'processed_at' => 'immutable_datetime'];
+        return ['submission_id' => 'integer', 'assigned_division_id' => 'integer', 'sender_origin' => LetterSenderOrigin::class, 'category' => LetterCategory::class, 'verified_at' => 'immutable_datetime', 'processed_at' => 'immutable_datetime', 'handled_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void

@@ -9,6 +9,7 @@ use App\Models\Ormawa;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\PublicSiteSetting;
+use App\Services\PublicWebsite\PublicMedia;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -42,9 +43,8 @@ class PublicAssetController extends Controller
         if ($kind === 'greeting') {
             abort_unless($record instanceof PublicSiteSetting && $record->hasPublishedGreeting(), 404);
         }
-        $path = $record->getAttribute($field);
-        abort_unless(is_string($path) && preg_match('/^media\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/D', $path), 404);
-        abort_unless(Storage::disk('public_media')->exists($path), 404);
+        $path = app(PublicMedia::class)->path($record->getAttribute($field));
+        abort_if($path === null, 404);
 
         return response()->file(Storage::disk('public_media')->path($path), ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-cache']);
     }

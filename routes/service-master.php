@@ -15,6 +15,7 @@ Route::middleware(['auth', 'verified', 'role:super_admin', 'permission:manage-se
         Route::post('/', [ServiceTypeController::class, 'store'])->name('store');
         Route::get('/{serviceType}/edit', [ServiceTypeController::class, 'edit'])->name('edit');
         Route::put('/{serviceType}', [ServiceTypeController::class, 'update'])->name('update');
+        Route::post('/{serviceType}/status/{operation}', [ServiceTypeController::class, 'lifecycle'])->whereIn('operation', ['deactivate', 'archive', 'reactivate', 'delete'])->middleware('throttle:submission-write')->name('lifecycle');
 
         Route::get('/{serviceType}/persyaratan/buat', [ServiceRequirementController::class, 'create'])->name('requirements.create');
         Route::post('/{serviceType}/persyaratan', [ServiceRequirementController::class, 'store'])->name('requirements.store');

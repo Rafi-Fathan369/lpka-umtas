@@ -12,12 +12,15 @@ use App\Models\PostCategory;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicContentRegistry;
+use App\Services\PublicWebsite\PublicMedia;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PublicContentController extends Controller
 {
@@ -47,7 +50,10 @@ class PublicContentController extends Controller
 
     private function form(string $section, Model $record): View
     {
+        $actor = auth()->user();
+
         return view('public-content.form', ['section' => $section, 'record' => $record, 'registry' => $this->registry,
+            'recoverable' => $actor instanceof User && $actor->can('managePublicContent', [User::class, 'news']) && $actor->can('managePublicContent', [User::class, 'settings']) ? array_slice(app(PublicMedia::class)->recoverable(), 0, 100, true) : [],
             'choices' => ['category' => OrmawaCategory::options(), 'category_id' => PostCategory::orderBy('name')->pluck('name', 'id')->all(), 'division_id' => Division::orderBy('name')->pluck('name', 'id')->all(), 'parent_id' => OrganizationMember::where('id', '!=', $record->getKey() ?? 0)->orderBy('sort_order')->pluck('position', 'id')->all(), 'status' => ['DRAFT' => 'Draf', 'PUBLISHED' => 'Publikasi']]]);
     }
 
@@ -66,9 +72,17 @@ class PublicContentController extends Controller
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
         $section = $request->section();
-        $action->execute($section, $request->record() ?? $this->registry->model($section), $actor, $request->validated());
+        try {
+            $record = $action->execute($section, $request->record() ?? $this->registry->model($section), $actor, $request->validated());
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            Log::warning('PUBLIC_CONTENT_SAVE_FAILED', ['exception_type' => class_basename($exception)]);
 
-        return to_route('public-content.index', $section)->with('status', 'Konten publik berhasil disimpan.');
+            return back()->withInput($request->except(array_merge($this->registry->uploadFields($section), ['_token', 'password', 'receipt_secret'])))->withErrors(['media' => 'Konten belum tersimpan. Periksa berkas atau coba kembali; berkas sebelumnya tetap dipertahankan.']);
+        }
+
+        return to_route('public-content.edit', [$section, $record->getKey()])->with('status', 'Konten berhasil disimpan. Periksa gambar tersimpan di preview; gambar publik mengikuti status publikasi.');
     }
 
     public function destroy(string $section, string $record): RedirectResponse

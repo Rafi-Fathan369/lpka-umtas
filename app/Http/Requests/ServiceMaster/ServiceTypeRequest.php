@@ -27,6 +27,7 @@ class ServiceTypeRequest extends FormRequest
         $service = $this->route('serviceType');
         // Preserve existing configuration when an older client omits the new fields.
         $this->mergeIfMissing([
+            'is_public' => $service instanceof ServiceType ? $service->is_public : true,
             'submission_method' => $service instanceof ServiceType ? $service->submission_method->value : ServiceSubmissionMethod::INTERNAL->value,
             'external_url' => $service instanceof ServiceType ? $service->external_url : null,
             'external_cta_label' => $service instanceof ServiceType ? $service->external_cta_label : null,
@@ -41,7 +42,7 @@ class ServiceTypeRequest extends FormRequest
         $id = $service instanceof ServiceType ? $service->id : null;
 
         return [
-            'division_id' => ['required', 'integer', Rule::exists('divisions', 'id')],
+            'division_id' => ['present', 'nullable', 'integer', Rule::exists('divisions', 'id')],
             'code' => ['required', 'string', 'max:255', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('service_types', 'code')->ignore($id)],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('service_types', 'slug')->ignore($id)],
@@ -49,6 +50,7 @@ class ServiceTypeRequest extends FormRequest
             'allow_guest' => ['required', 'boolean'],
             'is_confidential' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
+            'is_public' => ['required', 'boolean'],
             'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
             'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, 'string', 'max:2048', new SafeExternalServiceUrl],
             'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],

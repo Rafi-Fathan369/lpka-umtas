@@ -17,7 +17,7 @@ class SetupRevisionV2ServicesRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $rules = ['sk_requirement' => ['nullable', 'required_with:sk_division', 'string', 'max:255']];
+        $rules = ['sk_requirement' => ['nullable', 'required_with:sk_division', 'string', 'max:255'], 'correspondence_institution' => ['sometimes', 'boolean']];
         foreach (['lpj', 'sk', 'correspondence'] as $key) {
             $rules[$key.'_division'] = ['nullable', 'string', Rule::exists('divisions', 'code')->where('is_active', true)];
         }

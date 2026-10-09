@@ -1,7 +1,7 @@
 <div class="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
     @forelse($ormawas as $ormawa)
         <article class="flex items-start gap-4 border-t border-zinc-200 py-6">
-            @if($ormawa->logo)<img src="{{ route('public.image', ['ormawa', $ormawa->slug]) }}" alt="{{ $ormawa->logo_alt }}" width="80" height="80" loading="lazy" class="size-20 shrink-0 object-contain">@endif
+            <x-public-media :reference="$ormawa->logo" kind="ormawa" :identifier="$ormawa->slug" :alt="$ormawa->logo_alt ?: $ormawa->name" width="80" height="80" loading="lazy" class="size-20 shrink-0 object-contain" />
             <div class="min-w-0">
                 <p class="text-xs text-zinc-600">{{ $ormawa->category->label() }}</p>
                 <h{{ $headingLevel }} class="mt-2 text-lg font-medium"><a href="{{ route('public.ormawa', $ormawa->slug) }}" class="break-words hover:underline">{{ $ormawa->name }}</a></h{{ $headingLevel }}>

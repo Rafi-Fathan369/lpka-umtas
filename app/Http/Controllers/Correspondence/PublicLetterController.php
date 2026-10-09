@@ -21,7 +21,10 @@ class PublicLetterController extends Controller
 {
     public function create(CorrespondenceIntake $intake): View
     {
-        return view('public.letter-form', ['available' => $intake->service() !== null, 'ormawas' => Ormawa::active()->ordered()->get(['id', 'name'])]);
+        $service = $intake->service();
+        $requirement = $service?->requirements()->first();
+
+        return view('public.letter-form', ['available' => $service !== null, 'maxFileBytes' => (float) ($requirement?->getAttribute('max_size_mb') ?? 20) * 1024 * 1024, 'ormawas' => Ormawa::active()->ordered()->get(['id', 'name'])]);
     }
 
     public function store(ReceiveLetterRequest $request, ReceiveLetterAction $action): RedirectResponse
@@ -35,7 +38,7 @@ class PublicLetterController extends Controller
         } catch (Throwable $exception) {
             Log::warning('LETTER_INTAKE_FAILED', ['exception_type' => class_basename($exception)]);
 
-            return back()->withErrors(['file' => 'Surat belum berhasil dikirim. Silakan coba kembali atau hubungi LPKA.']);
+            return back()->withInput($request->except(['file', '_token', 'receipt_secret']))->withErrors(['file' => 'Surat belum berhasil dikirim. Silakan coba kembali atau hubungi LPKA.']);
         }
 
         return to_route('public.letter-receipt')->with('letter_receipt', $receipt->toArray());

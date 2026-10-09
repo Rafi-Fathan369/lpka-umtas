@@ -19,7 +19,7 @@
                 @php($file = $entry->sourceFile ?? $entry->outputFile)
                 <tr><td class="py-3 pe-4">{{ $entry->kind->label() }}<p>{{ $entry->document_date->format('d/m/Y') }}</p>@if ($entry->outputFile)<p>{{ $entry->outputFile->document_number }}</p>@endif</td>
                     <td class="pe-4">{{ $entry->submission->title }}<p>{{ $entry->submission->submitter_label }}</p><p>@include('submissions.status', ['status' => $entry->submission->status])</p></td>
-                    <td class="pe-4">{{ $entry->submission->division->name }}<p>{{ $entry->submission->ormawa?->name ?? 'Tanpa ORMAWA' }}</p></td>
+                    <td class="pe-4">{{ $entry->submission->division?->name ?? 'LPKA / tingkat lembaga' }}<p>{{ $entry->submission->ormawa?->name ?? 'Tanpa ORMAWA' }}</p></td>
                     <td class="pe-4">{{ $file->version }} ({{ $file->is_current ? 'terkini' : 'sebelumnya' }})</td>
                     <td class="space-y-2 py-3"><a class="block underline" href="{{ route('administrative-archive.download', $entry) }}">Unduh versi ini</a><a class="block underline" href="{{ route('submissions.show', $entry->submission) }}">Pengajuan sumber</a>
                         @can('update', $entry)<form method="POST" action="{{ route('administrative-archive.update', $entry) }}">@csrf @method('PUT')<input type="hidden" name="is_active" value="{{ $entry->is_active ? '0' : '1' }}"><button type="submit" class="underline">{{ $entry->is_active ? 'Nonaktifkan indeks' : 'Aktifkan indeks' }}</button></form>@endcan

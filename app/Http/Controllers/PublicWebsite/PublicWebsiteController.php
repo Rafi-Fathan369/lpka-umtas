@@ -55,19 +55,19 @@ class PublicWebsiteController extends Controller
 
         return view('public.division', [
             'division' => $division,
-            'services' => ServiceType::available()->where('division_id', $division->id)->orderBy('name')->get(['id', 'name', 'slug', 'description', 'allow_guest']),
+            'services' => ServiceType::publiclyAvailable()->where('division_id', $division->id)->orderBy('name')->get(['id', 'name', 'slug', 'description', 'allow_guest']),
             'posts' => Post::published()->where('division_id', $division->id)->with('category')->latest('published_at')->paginate(6),
         ]);
     }
 
     public function services(): View
     {
-        return view('public.services', ['services' => ServiceType::available()->with(['division', 'requirements', 'workflowSteps'])->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)])->orderBy('name')->paginate(12)]);
+        return view('public.services', ['services' => ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)])->orderBy('name')->paginate(12)]);
     }
 
     public function service(string $slug): View
     {
-        return view('public.service', ['service' => ServiceType::available()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail()]);
+        return view('public.service', ['service' => ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail()]);
     }
 
     public function guide(): View

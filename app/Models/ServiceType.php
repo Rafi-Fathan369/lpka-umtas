@@ -7,6 +7,7 @@ use App\Enums\ServiceSubmissionMethod;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
 use App\Rules\SafeExternalServiceUrl;
 use App\Services\Submissions\SubmissionProfileRules;
+use Carbon\CarbonImmutable;
 use Database\Factories\ServiceTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ use LogicException;
 
 /**
  * @property int $id
- * @property int $division_id
+ * @property int|null $division_id
  * @property string $code
  * @property string $name
  * @property string $slug
@@ -33,19 +34,27 @@ use LogicException;
  * @property string|null $external_url
  * @property string|null $external_cta_label
  * @property ServiceFormProfile $form_profile
- * @property-read Division $division
+ * @property bool $is_public
+ * @property CarbonImmutable|null $archived_at
+ * @property-read Division|null $division
  */
-#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'submission_method', 'external_url', 'external_cta_label', 'form_profile'])]
+#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'is_public', 'archived_at', 'submission_method', 'external_url', 'external_cta_label', 'form_profile'])]
 class ServiceType extends Model
 {
     /** @use HasFactory<ServiceTypeFactory> */
     use HasFactory, LogsServiceConfigurationChanges;
 
-    protected $attributes = ['allow_guest' => false, 'is_confidential' => false, 'is_active' => true, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value, 'form_profile' => ServiceFormProfile::STANDARD->value];
+    protected $attributes = ['allow_guest' => false, 'is_confidential' => false, 'is_active' => true, 'is_public' => true, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value, 'form_profile' => ServiceFormProfile::STANDARD->value];
 
     protected static function booted(): void
     {
         static::saving(function (ServiceType $service): void {
+            if ($service->archived_at !== null && $service->is_active) {
+                throw ValidationException::withMessages(['is_active' => 'Pulihkan arsip melalui tindakan reaktivasi setelah konfigurasi valid.']);
+            }
+            if ($service->division_id === null && ($service->is_confidential || ($service->exists && $service->workflowSteps()->where('role_key', 'kepala_bagian')->exists()))) {
+                throw ValidationException::withMessages(['division_id' => 'Layanan rahasia atau tahap Kepala Bagian memerlukan bagian penanggung jawab.']);
+            }
             Validator::make($service->getAttributes(), [
                 'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
                 'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
@@ -69,14 +78,16 @@ class ServiceType extends Model
             app(SubmissionProfileRules::class)->assertLpjRequirements($service, false);
         });
 
-        static::deleting(function (): void {
-            throw new LogicException('Layanan tidak boleh dihapus. Nonaktifkan layanan untuk mempertahankan konfigurasi dan riwayat.');
+        static::deleting(function (ServiceType $service): void {
+            if (! $service->canSafelyDelete()) {
+                throw new LogicException('Layanan memiliki dependensi. Nonaktifkan atau arsipkan untuk mempertahankan riwayat.');
+            }
         });
     }
 
     protected function casts(): array
     {
-        return ['division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
+        return ['division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'immutable_datetime', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
     }
 
     /** @return BelongsTo<Division, $this> */
@@ -106,19 +117,25 @@ class ServiceType extends Model
     /** @param Builder<ServiceType> $query */
     public function scopeActive(Builder $query): void
     {
-        $query->where('is_active', true);
+        $query->where('is_active', true)->whereNull('archived_at');
     }
 
     /** @param Builder<ServiceType> $query */
     public function scopeAvailable(Builder $query): void
     {
-        $query->active()->whereHas('division', fn (Builder $division) => $division->where('is_active', true));
+        $query->active()->where(fn (Builder $owner) => $owner->whereNull('division_id')->orWhereHas('division', fn (Builder $division) => $division->where('is_active', true)));
+    }
+
+    /** @param Builder<ServiceType> $query */
+    public function scopePubliclyAvailable(Builder $query): void
+    {
+        $query->available()->where('is_public', true);
     }
 
     /** @param Builder<ServiceType> $query */
     public function scopeGuestEnabled(Builder $query): void
     {
-        $query->available()->internal()->where('form_profile', ServiceFormProfile::STANDARD->value)->where('allow_guest', true);
+        $query->publiclyAvailable()->internal()->where('form_profile', ServiceFormProfile::STANDARD->value)->where('allow_guest', true);
     }
 
     /** @param Builder<ServiceType> $query */
@@ -135,7 +152,18 @@ class ServiceType extends Model
 
     public function isAvailable(): bool
     {
-        return $this->is_active && $this->division()->where('is_active', true)->exists();
+        return $this->is_active && $this->archived_at === null && ($this->division_id === null || $this->division()->where('is_active', true)->exists());
+    }
+
+    public function canSafelyDelete(): bool
+    {
+        return $this->exists && ! $this->submissions()->exists() && ! $this->requirements()->exists() && ! $this->workflowSteps()->exists()
+            && ! KnowledgeSource::where('source_type', 'service')->where('source_id', $this->id)->exists();
+    }
+
+    public function publicDescription(): ?string
+    {
+        return blank($this->description) || preg_match('/^\s*Konfigurasi awal layanan\b/iu', $this->description ?? '') ? null : $this->description;
     }
 
     public function acceptsInternalSubmissions(): bool

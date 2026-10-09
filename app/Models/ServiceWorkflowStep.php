@@ -28,6 +28,9 @@ class ServiceWorkflowStep extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceWorkflowStep $step): void {
+            if ($step->role_key === 'kepala_bagian' && $step->serviceType->division_id === null) {
+                throw ValidationException::withMessages(['role_key' => 'Tetapkan bagian layanan sebelum menambahkan tahap Kepala Bagian.']);
+            }
             if ($step->serviceType->form_profile === ServiceFormProfile::CORRESPONDENCE) {
                 throw ValidationException::withMessages(['role_key' => 'Persuratan memakai verifikasi dan disposisi, bukan tahap persetujuan layanan.']);
             }

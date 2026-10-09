@@ -14,7 +14,7 @@ class CorrespondenceIntake
 {
     public function service(bool $lock = false): ?ServiceType
     {
-        $query = ServiceType::available()->internal()->where('form_profile', 'CORRESPONDENCE')->where('allow_guest', true)->where('is_confidential', false)->orderBy('id')->limit(2);
+        $query = ServiceType::publiclyAvailable()->internal()->where('form_profile', 'CORRESPONDENCE')->where('allow_guest', true)->where('is_confidential', false)->orderBy('id')->limit(2);
         if ($lock) {
             $query->lockForUpdate();
         }

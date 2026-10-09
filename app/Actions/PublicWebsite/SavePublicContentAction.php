@@ -5,6 +5,7 @@ namespace App\Actions\PublicWebsite;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicContentRegistry;
+use App\Services\PublicWebsite\PublicMedia;
 use App\Services\PublicWebsite\PublicUploadValidator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -37,6 +38,18 @@ class SavePublicContentAction
                     $upload = $attributes[$field] ?? null;
                     unset($attributes[$field]);
                     $remove = $data['remove_'.$field] ?? false;
+                    $reuse = $data['reuse_'.$field] ?? null;
+                    if ($reuse !== null && $reuse !== '') {
+                        if ($field === 'file' || ! is_string($reuse) || ! preg_match('/^[a-f0-9]{64}$/D', $reuse) || $upload !== null || $remove) {
+                            throw ValidationException::withMessages([$field => 'Pilih salah satu: unggah, hapus, atau gunakan gambar tersimpan.']);
+                        }
+                        $media = app(PublicMedia::class);
+                        $path = $media->recover($actor, $reuse);
+                        $this->validator->validate(new UploadedFile(Storage::disk('public_media')->path($path), basename($path), test: true), $field);
+                        $attributes[$field] = $path;
+
+                        continue;
+                    }
                     if (! in_array($remove, [false, true, 0, 1, '0', '1'], true)) {
                         throw ValidationException::withMessages(['remove_'.$field => 'Pilihan hapus gambar tidak valid.']);
                     }

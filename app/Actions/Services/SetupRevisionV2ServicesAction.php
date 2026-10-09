@@ -32,6 +32,7 @@ class SetupRevisionV2ServicesAction
             $rules[$key.'_workflow'] = ['nullable', 'required_with:'.$key.'_division', Rule::in(['division', 'head'])];
         }
         $rules['sk_requirement'] = ['nullable', 'required_with:sk_division', 'string', 'max:255'];
+        $rules['correspondence_institution'] = ['sometimes', 'boolean'];
         Validator::make($configuration, $rules)->validate();
 
         return DB::transaction(function () use ($configuration): array {
@@ -58,11 +59,12 @@ class SetupRevisionV2ServicesAction
             }
             foreach (['lpj' => [ServiceFormProfile::LPJ, 'LPJ', 'LPJ / Laporan Kegiatan', 'lpj-laporan-kegiatan'], 'sk' => [ServiceFormProfile::ORMAWA_SK, 'SK_ORMAWA', 'SK Kepengurusan ORMAWA', 'sk-kepengurusan-ormawa'], 'correspondence' => [ServiceFormProfile::CORRESPONDENCE, 'SURAT', 'Kirim Surat', 'kirim-surat']] as $key => [$profile, $code, $name, $slug]) {
                 if (ServiceType::where('form_profile', $profile->value)->exists()) {
-                    $messages[] = $code.': record yang ada dipertahankan; kelola melalui Master Layanan.';
+                    $messages[] = $code.': record yang ada dipertahankan; kelola melalui Manajemen Layanan.';
 
                     continue;
                 }
-                if (empty($configuration[$key.'_division'])) {
+                $institution = $key === 'correspondence' && ($configuration['correspondence_institution'] ?? false);
+                if (empty($configuration[$key.'_division']) && ! $institution) {
                     $messages[] = $code.': memerlukan pilihan bagian'.($key === 'correspondence' ? '.' : ', workflow dan persyaratan institusi.');
 
                     continue;
@@ -70,8 +72,8 @@ class SetupRevisionV2ServicesAction
                 if (ServiceType::where('code', $code)->orWhere('slug', $slug)->exists()) {
                     throw ValidationException::withMessages(['service' => $code.': kode/slug sudah digunakan oleh profil lain.']);
                 }
-                $division = Division::active()->where('code', $configuration[$key.'_division'])->firstOrFail();
-                $service = ServiceType::create(['division_id' => $division->id, 'code' => $code, 'slug' => $slug, 'name' => $name, 'form_profile' => $profile, 'is_active' => true, 'allow_guest' => $key === 'correspondence']);
+                $division = $institution ? null : Division::active()->where('code', $configuration[$key.'_division'])->firstOrFail();
+                $service = ServiceType::create(['division_id' => $division?->id, 'code' => $code, 'slug' => $slug, 'name' => $name, 'form_profile' => $profile, 'is_active' => true, 'allow_guest' => $key === 'correspondence']);
                 $service->requirements()->create(['name' => $key === 'sk' ? $configuration['sk_requirement'] : ($key === 'lpj' ? 'Laporan kegiatan' : 'Surat'), 'document_code' => $key === 'sk' ? 'PENGAJUAN_SK' : 'PDF', 'allowed_extensions' => ['pdf'], 'is_required' => true, 'max_size_mb' => 20, 'sort_order' => 1]);
                 if ($key !== 'correspondence') {
                     $roles = ['super_admin', 'kepala_bagian'];
@@ -84,7 +86,7 @@ class SetupRevisionV2ServicesAction
                         }, 'is_required' => true]);
                     }
                 }
-                $messages[] = $code.': dibuat dengan pilihan operator; dapat dikelola melalui Master Layanan.';
+                $messages[] = $code.': dibuat dengan pilihan operator; dapat dikelola melalui Manajemen Layanan.';
             }
 
             return $messages;

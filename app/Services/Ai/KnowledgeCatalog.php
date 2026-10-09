@@ -23,7 +23,7 @@ class KnowledgeCatalog
             'page' => Page::published()->whereIn('slug', ['tentang-lpka', 'visi-misi', 'struktur-organisasi', 'tugas-fungsi', 'panduan']),
             'faq' => Faq::where('is_active', true),
             'division' => Division::active(),
-            'service' => ServiceType::available()->with(['division', 'requirements']),
+            'service' => ServiceType::publiclyAvailable()->with(['division', 'requirements']),
             'post' => Post::published(),
             default => throw new \InvalidArgumentException('Sumber tidak diizinkan.'),
         };
@@ -70,6 +70,6 @@ class KnowledgeCatalog
             $intake = 'Kirim Surat melalui satu formulir publik tanpa login, satu PDF dan kunci tanda terima untuk cek status. Buka halaman layanan untuk tautan Kirim Surat.';
         }
 
-        return $service->submission_method->label()."\n".$intake."\n".$service->name."\n".$service->division->name."\n".$service->description."\n".$requirements;
+        return $service->submission_method->label()."\n".$intake."\n".$service->name."\n".($service->division_id === null ? 'LPKA / tingkat lembaga' : $service->division->name)."\n".$service->description."\n".$requirements;
     }
 }

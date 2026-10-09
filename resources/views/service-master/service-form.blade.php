@@ -1,7 +1,7 @@
 <x-layouts::app :title="$service->exists ? 'Kelola Layanan' : 'Tambah Layanan'">
     <div class="mx-auto max-w-5xl space-y-8">
         <header>
-            <a href="{{ route('services.index') }}" class="text-sm underline underline-offset-4">Master Layanan</a>
+            <a href="{{ route('services.index') }}" class="text-sm underline underline-offset-4">Manajemen Layanan</a>
             <flux:heading size="xl" class="mt-3">{{ $service->exists ? $service->name : 'Tambah layanan' }}</flux:heading>
             <flux:text class="mt-2">Atur konfigurasi layanan. Nonaktifkan layanan untuk menghentikan ketersediaannya.</flux:text>
         </header>
@@ -11,8 +11,8 @@
             @if ($service->exists) @method('PUT') @endif
             <div class="grid gap-5 md:grid-cols-2">
                 <flux:input name="name" label="Nama layanan" :value="old('name', $service->name)" required maxlength="255" />
-                <flux:select name="division_id" label="Bagian penanggung jawab" required>
-                    <option value="">Pilih bagian</option>
+                <flux:select name="division_id" label="Penanggung jawab">
+                    <option value="">LPKA / tingkat lembaga</option>
                     @foreach ($divisions as $division)
                         <option value="{{ $division->id }}" @selected(old('division_id', $service->division_id) == $division->id)>{{ $division->code }} — {{ $division->name }}{{ $division->is_active ? '' : ' (nonaktif)' }}</option>
                     @endforeach
@@ -37,7 +37,7 @@
                 <flux:input name="external_cta_label" label="Teks tombol formulir eksternal" :value="old('external_cta_label', $service->external_cta_label)" maxlength="100" description="Jika kosong, gunakan Isi formulir." />
             </div>
             <div class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-                @foreach (['is_active' => 'Layanan aktif', 'allow_guest' => 'Izinkan pengajuan tamu', 'is_confidential' => 'Layanan rahasia'] as $field => $label)
+                @foreach (['is_public' => 'Tampilkan di katalog publik', 'is_active' => 'Layanan aktif', 'allow_guest' => 'Izinkan pengajuan tamu', 'is_confidential' => 'Layanan rahasia'] as $field => $label)
                     <input type="hidden" name="{{ $field }}" value="0">
                     <label class="flex items-center gap-2"><input type="checkbox" name="{{ $field }}" value="1" @checked(old($field, $service->$field)) class="size-4">{{ $label }}</label>
                 @endforeach
@@ -45,6 +45,19 @@
             <flux:button type="submit" variant="primary">Simpan layanan</flux:button>
         </form>
         @if ($service->exists)
+            <section class="space-y-3 border-t border-zinc-200 pt-5">
+                <h2 class="font-medium">Kesiapan dan status layanan</h2>
+                <p class="text-sm">{{ app(\App\Services\PublicWebsite\ServiceIntakeAvailability::class)->ready($service) ? 'Siap menerima pengajuan' : 'Perlu konfigurasi / aktivasi' }}</p>
+                <ul class="list-disc space-y-1 pl-5 text-sm">@foreach(app(\App\Services\PublicWebsite\ServiceIntakeAvailability::class)->missing($service) as $message)<li>{{ $message }}</li>@endforeach</ul>
+                <div class="flex flex-wrap gap-4">
+                @foreach(['deactivate' => 'Nonaktifkan', 'archive' => 'Arsipkan', 'reactivate' => 'Reaktivasi setelah valid', 'delete' => 'Hapus tanpa dependensi'] as $operation => $label)
+                    @if($operation !== 'delete' || $service->canSafelyDelete())
+                    <form method="POST" action="{{ route('services.lifecycle', [$service, $operation]) }}" @if($operation === 'delete') onsubmit="return confirm('Hapus layanan tanpa konfigurasi atau pengajuan?')" @endif>@csrf<flux:button type="submit" size="sm">{{ $label }}</flux:button></form>
+                    @endif
+                @endforeach
+                </div>
+                <p class="text-sm text-zinc-500">Arsip tetap terhubung dengan riwayat. Hapus permanen hanya tersedia jika tidak ada pengajuan, persyaratan atau tahap workflow.</p>
+            </section>
             <section class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
                 <div class="flex flex-wrap items-center justify-between gap-3"><flux:heading size="lg">Persyaratan dokumen</flux:heading><flux:button :href="route('services.requirements.create', $service)" size="sm">Tambah persyaratan</flux:button></div>
                 <div class="overflow-x-auto">

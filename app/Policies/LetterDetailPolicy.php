@@ -43,19 +43,28 @@ class LetterDetailPolicy
 
     public function process(User $actor, LetterDetail $letter): bool
     {
-        return $this->access->assigned($actor, $letter) && $letter->submission->status === 'IN_REVIEW' && ! $letter->processed_at && ! $letter->currentDisposition?->handled_at;
+        return $this->handler($actor, $letter) && $letter->verified_at !== null && $letter->submission->status === 'IN_REVIEW' && ! $letter->processed_at && ! $letter->handled_at && ! $letter->currentDisposition?->handled_at;
     }
 
     public function handle(User $actor, LetterDetail $letter): bool
     {
-        return $this->access->assigned($actor, $letter) && $letter->submission->status === 'IN_REVIEW' && $letter->processed_at !== null && ! $letter->currentDisposition?->handled_at;
+        return $this->handler($actor, $letter) && $letter->submission->status === 'IN_REVIEW' && $letter->processed_at !== null && ! $letter->handled_at && ! $letter->currentDisposition?->handled_at;
     }
 
     public function complete(User $actor, LetterDetail $letter): bool
     {
         $recipient = $letter->currentDisposition?->recipient;
 
-        return $this->manage($actor, $letter) && $letter->submission->status === 'IN_REVIEW' && $letter->verified_at !== null && $letter->processed_at !== null && $letter->currentDisposition?->handled_at !== null && $recipient !== null && $this->access->assigned($recipient, $letter);
+        $handled = $letter->currentDisposition
+            ? $letter->currentDisposition->handled_at !== null && $recipient !== null && $this->access->assigned($recipient, $letter)
+            : $letter->handled_at !== null;
+
+        return $this->manage($actor, $letter) && $letter->submission->status === 'IN_REVIEW' && $letter->verified_at !== null && $letter->processed_at !== null && $handled;
+    }
+
+    private function handler(User $actor, LetterDetail $letter): bool
+    {
+        return $letter->currentDisposition ? $this->access->assigned($actor, $letter) : $this->manage($actor, $letter);
     }
 
     public function convert(User $actor, LetterDetail $letter): bool

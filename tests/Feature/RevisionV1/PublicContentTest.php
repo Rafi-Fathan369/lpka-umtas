@@ -87,7 +87,7 @@ test('R2 migrations preserve populated legacy settings and hierarchy on SQLite a
 test('super admin manages ORMAWA through the existing CMS with safe audit and stable slugs', function () {
     $admin = User::factory()->create()->assignRole('super_admin');
     $this->actingAs($admin)->get(route('public-content.create', 'ormawas'))->assertOk()->assertSee('Unit Kegiatan Mahasiswa')->assertSee('Lembaga Mahasiswa');
-    $this->post(route('public-content.store', 'ormawas'), r2OrmawaPayload(['name' => 'Unit Musik', 'abbreviation' => 'UM', 'description' => 'Deskripsi resmi', 'instagram_url' => 'https://www.instagram.com/unit_musik/']))->assertRedirect(route('public-content.index', 'ormawas'));
+    $this->post(route('public-content.store', 'ormawas'), r2OrmawaPayload(['name' => 'Unit Musik', 'abbreviation' => 'UM', 'description' => 'Deskripsi resmi', 'instagram_url' => 'https://www.instagram.com/unit_musik/']))->assertRedirect(route('public-content.edit', ['ormawas', Ormawa::where('name', 'Unit Musik')->sole()->id]));
     $ormawa = Ormawa::sole();
     expect($ormawa->slug)->toBe('unit-musik')->and($ormawa->category)->toBe(OrmawaCategory::UKM);
     $this->get(route('public-content.edit', ['ormawas', $ormawa->id]))->assertOk()->assertSee('value="UKM" selected', false);
