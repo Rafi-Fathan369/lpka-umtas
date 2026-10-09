@@ -4,6 +4,7 @@ namespace App\Http\Requests\AdministrativeArchive;
 
 use App\Enums\AdministrativeDocumentKind;
 use App\Models\AdministrativeDocumentEntry;
+use App\Models\InternalTask;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,7 @@ class ArchiveIndexRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Gate::allows('viewAny', AdministrativeDocumentEntry::class);
+        return Gate::allows('viewAny', AdministrativeDocumentEntry::class) || Gate::allows('viewAny', InternalTask::class);
     }
 
     /** @return array<string, mixed> */

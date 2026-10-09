@@ -7,10 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdministrativeArchive\ArchiveIndexRequest;
 use App\Http\Requests\AdministrativeArchive\SaveArchiveEntryRequest;
 use App\Models\AdministrativeDocumentEntry;
+use App\Models\InternalTask;
 use App\Models\User;
 use App\Services\AdministrativeArchive\AdministrativeArchiveQuery;
+use App\Services\InternalTasks\InternalTaskQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 
 class AdministrativeArchiveController extends Controller
@@ -20,7 +23,12 @@ class AdministrativeArchiveController extends Controller
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
 
-        return view('administrative-archive.index', $query->execute($actor, $request->validated()));
+        $filters = $request->validated();
+        $data = Gate::allows('viewAny', AdministrativeDocumentEntry::class) ? $query->execute($actor, $filters)
+            : ['entries' => new LengthAwarePaginator([], 0, 20), 'ormawas' => collect(), 'filters' => $filters];
+        $data['outgoing'] = Gate::allows('viewAny', InternalTask::class) ? app(InternalTaskQuery::class)->outgoing($actor, $filters) : null;
+
+        return view('administrative-archive.index', $data);
     }
 
     public function update(SaveArchiveEntryRequest $request, AdministrativeDocumentEntry $entry, SetAdministrativeEntryActiveAction $action): RedirectResponse

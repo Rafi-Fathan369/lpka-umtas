@@ -14,7 +14,7 @@
                 <option value="{{ $type->id }}" @selected((string) old('report_type_id', $archive->report_type_id) === (string) $type->id)>{{ $type->name }}</option>
             @endforeach
         </select></div>
-        <div><label for="report-division" class="mb-2 block text-sm">Bagian</label><select id="report-division" name="division_id" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800"><option value="">LPKA — seluruh lembaga</option>
+        <div><label for="report-division" class="mb-2 block text-sm">Bagian</label><select id="report-division" name="division_id" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800">@unless(auth()->user()->hasRole('kepala_bagian'))<option value="">LPKA — seluruh lembaga</option>@endunless
             @foreach($divisions as $division)
                 <option value="{{ $division->id }}" @selected((string) old('division_id', $archive->division_id) === (string) $division->id)>{{ $division->name }}</option>
             @endforeach

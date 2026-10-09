@@ -15,6 +15,7 @@ require __DIR__.'/settings.php';
 
 require __DIR__.'/service-master.php';
 require __DIR__.'/submissions.php';
+require __DIR__.'/internal-tasks.php';
 require __DIR__.'/public-content.php';
 require __DIR__.'/questionnaires.php';
 require __DIR__.'/reporting.php';

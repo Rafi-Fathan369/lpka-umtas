@@ -42,7 +42,7 @@ class RolePermissionSeeder extends Seeder
                 'kepala_lpka' => [
                     'view-submission', 'approve-head-submission',
                     'request-revision', 'reject-submission',
-                    'view-all-report-archive', 'view-system-report',
+                    'view-all-report-archive', 'view-system-report', 'upload-report-archive',
                 ],
             ];
 

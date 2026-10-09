@@ -17,7 +17,7 @@ class PublishAgendaAttachmentAction
     {
         return DB::transaction(function () use ($agenda, $actor, $currentFileId, $publish): Agenda {
             $record = Agenda::whereKey($agenda->id)->lockForUpdate()->firstOrFail();
-            Gate::forUser($actor)->authorize('update', $record);
+            Gate::forUser($actor)->authorize('publish', $record);
             $file = $record->currentFile;
             if (! $file || $file->id !== $currentFileId) {
                 throw ValidationException::withMessages(['current_file_id' => 'Versi lampiran telah berubah. Tinjau versi terkini terlebih dahulu.']);

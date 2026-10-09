@@ -61,10 +61,10 @@ test('news management does not grant publication to other roles with direct capa
 
 test('final public navigation includes real revision destinations and keeps operational archives private', function () {
     $response = $this->get(route('home'))->assertOk();
-    foreach (['Beranda', 'Profil', 'ORMAWA', 'Bagian', 'Layanan', 'Agenda', 'Berita', 'Kuesioner', 'Portal', 'Unduhan', 'Kontak', 'Login', 'Kirim Surat', 'Cek Status Surat'] as $label) {
+    foreach (['Beranda', 'Profil', 'ORMAWA', 'Bagian', 'Layanan', 'Agenda', 'Berita', 'Kuesioner', 'Portal', 'Unduhan', 'Kontak', 'Login', 'Ajukan Layanan', 'Cek Status', 'Panduan', 'FAQ'] as $label) {
         $response->assertSee($label);
     }
-    foreach (['public.ormawas', 'public.agendas', 'public.news', 'public.services', 'public.portal', 'public.downloads', 'public.contact', 'public.letter-create', 'public.letter-tracking'] as $name) {
+    foreach (['public.ormawas', 'public.agendas', 'public.news', 'public.services', 'public.portal', 'public.downloads', 'public.contact', 'guest-submissions.tracking', 'public.guide', 'public.faq'] as $name) {
         $response->assertSee(route($name), false);
     }
     $response->assertDontSee('Arsip Administrasi')->assertDontSee('Arsip Laporan')->assertDontSee('lpka:backup')->assertDontSee('Disposisi');

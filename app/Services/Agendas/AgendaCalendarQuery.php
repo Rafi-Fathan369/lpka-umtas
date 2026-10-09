@@ -19,16 +19,16 @@ class AgendaCalendarQuery
     {
         Gate::forUser($actor)->authorize('viewAny', Agenda::class);
         $query = Agenda::query();
-        if (app(AgendaPolicy::class)->create($actor)) {
+        if (app(AgendaPolicy::class)->administrator($actor)) {
             return $query;
         }
 
-        return $query->where('is_active', true)->where(function (Builder $query) use ($actor): void {
-            $query->where('visibility', 'PUBLIC');
+        return $query->where(function (Builder $query) use ($actor): void {
+            $query->where(fn (Builder $q) => $q->where('is_active', true)->where('visibility', 'PUBLIC'));
             if ($actor->hasRole('kepala_bagian')) {
-                $query->orWhere(fn (Builder $q) => $q->where('visibility', 'INTERNAL')->where('division_id', $actor->division_id));
+                $query->orWhere('division_id', $actor->division_id);
             } elseif ($actor->hasRole('kepala_lpka')) {
-                $query->orWhere('visibility', 'INTERNAL');
+                $query->orWhereNull('division_id')->orWhere(fn (Builder $q) => $q->where('is_active', true)->where('visibility', 'INTERNAL'));
             }
         });
     }

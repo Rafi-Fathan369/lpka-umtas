@@ -39,6 +39,8 @@ Route::middleware(['guest', PrivateSubmissionResponse::class])->prefix('pengajua
     Route::get('/tamu', [GuestSubmissionController::class, 'create'])->name('create');
     Route::post('/tamu', [GuestSubmissionController::class, 'store'])->middleware('throttle:guest-submission')->name('store');
     Route::get('/bukti', [GuestSubmissionController::class, 'receipt'])->name('receipt');
+});
+Route::middleware(PrivateSubmissionResponse::class)->prefix('pengajuan')->name('guest-submissions.')->group(function (): void {
     Route::get('/cek-status', [GuestSubmissionController::class, 'tracking'])->name('tracking');
     Route::post('/cek-status', [GuestSubmissionController::class, 'track'])->middleware('throttle:guest-tracking')->name('track');
 });

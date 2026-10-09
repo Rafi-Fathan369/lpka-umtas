@@ -2,6 +2,7 @@
     <div class="mx-auto max-w-6xl space-y-6">
         <header><flux:heading size="xl">Arsip administrasi</flux:heading><p class="mt-2 text-sm">LPJ selesai dan SK resmi yang terbit dari pengajuan. Setiap baris merujuk versi berkas asli yang disimpan privat.</p></header>
         @include('service-master.feedback')
+        @include('administrative-archive.outgoing')
         <form method="GET" class="grid gap-3 border-y border-zinc-200 py-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-zinc-700">
             <flux:select name="kind" label="Jenis dokumen"><option value="">Semua jenis</option>@foreach (\App\Enums\AdministrativeDocumentKind::cases() as $kind)<option value="{{ $kind->value }}" @selected(($filters['kind'] ?? '') === $kind->value)>{{ $kind->label() }}</option>@endforeach</flux:select>
             <flux:input name="year" type="number" label="Tahun dokumen" min="1900" max="9999" :value="$filters['year'] ?? ''" />

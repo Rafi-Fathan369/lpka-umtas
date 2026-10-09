@@ -14,6 +14,7 @@ use App\Models\Agenda;
 use App\Models\Division;
 use App\Models\Submission;
 use App\Models\User;
+use App\Policies\AgendaPolicy;
 use App\Services\Agendas\AgendaCalendarQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -49,7 +50,18 @@ class AgendaController extends Controller
 
     private function form(Agenda $agenda): View
     {
-        return view('agendas.form', ['agenda' => $agenda, 'divisions' => Division::active()->orWhere('id', $agenda->division_id)->orderBy('name')->get(['id', 'name'])]);
+        $actor = $this->actor(request());
+        $divisions = Division::active()->orWhere('id', $agenda->division_id);
+        if ($actor->hasRole('kepala_bagian')) {
+            $divisions = Division::whereKey($actor->division_id);
+            if (! $agenda->exists) {
+                $agenda->division_id = $actor->division_id;
+            }
+        } elseif (! app(AgendaPolicy::class)->administrator($actor)) {
+            $divisions = Division::whereRaw('1=0');
+        }
+
+        return view('agendas.form', ['agenda' => $agenda, 'divisions' => $divisions->orderBy('name')->get(['id', 'name'])]);
     }
 
     public function show(Request $request, Agenda $agenda): View

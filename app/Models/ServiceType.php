@@ -31,10 +31,11 @@ use LogicException;
  * @property bool $is_active
  * @property ServiceSubmissionMethod $submission_method
  * @property string|null $external_url
+ * @property string|null $external_cta_label
  * @property ServiceFormProfile $form_profile
  * @property-read Division $division
  */
-#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'submission_method', 'external_url', 'form_profile'])]
+#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'submission_method', 'external_url', 'external_cta_label', 'form_profile'])]
 class ServiceType extends Model
 {
     /** @use HasFactory<ServiceTypeFactory> */
@@ -49,6 +50,7 @@ class ServiceType extends Model
                 'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
                 'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
                 'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, new SafeExternalServiceUrl],
+                'external_cta_label' => ['nullable', 'string', 'max:100'],
             ])->validate();
             if (in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::ORMAWA_SK], true) && ($service->allow_guest || ! $service->acceptsInternalSubmissions())) {
                 throw ValidationException::withMessages(['form_profile' => 'Profil LPJ/SK memerlukan jalur INTERNAL dan akun mahasiswa.']);

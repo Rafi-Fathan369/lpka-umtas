@@ -6,7 +6,9 @@
     <h1 class="public-page-title">{{ $service->name }}</h1>
     @if($service->description)<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->description }}</p>@endif
     <div class="mt-7 flex flex-wrap gap-3">
-        @if($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)
+        @if(! app(\App\Services\PublicWebsite\ServiceIntakeAvailability::class)->ready($service))
+            <p class="text-sm text-zinc-600">{{ $service->acceptsInternalSubmissions() ? 'Layanan belum siap menerima pengajuan. Hubungi pengelola layanan.' : 'Formulir eksternal belum tersedia. Hubungi pengelola layanan.' }}</p>
+        @elseif($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)
             <a class="public-button public-button-primary" href="{{ route('public.letter-create') }}">Kirim Surat</a>
         @elseif($service->acceptsInternalSubmissions())
             @can('create', \App\Models\Submission::class)
@@ -22,7 +24,7 @@
                 <a class="public-button" href="{{ route('guest-submissions.create', ['service_type_id' => $service->id]) }}">Ajukan sebagai tamu</a>
             @endif
         @elseif($service->externalSubmissionUrl())
-            <a class="public-button public-button-primary" href="{{ $service->externalSubmissionUrl() }}" target="_blank" rel="noopener noreferrer">Isi formulir<span class="sr-only"> (buka di tab baru)</span></a>
+            <a class="public-button public-button-primary" href="{{ $service->externalSubmissionUrl() }}" target="_blank" rel="noopener noreferrer">{{ $service->external_cta_label ?: 'Isi formulir' }}<span class="sr-only"> (buka di tab baru)</span></a>
         @else
             <p class="text-sm text-zinc-600">Formulir eksternal belum tersedia. Hubungi pengelola layanan.</p>
         @endif

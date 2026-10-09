@@ -46,7 +46,7 @@ class AdministrativeDocumentEntry extends Model
                 || ($kind === AdministrativeDocumentKind::LPJ && ($root->form_profile !== ServiceFormProfile::LPJ || ! $entry->submission_file_id))
                 || ($kind === AdministrativeDocumentKind::SK_KEPENGURUSAN && ($root->form_profile !== ServiceFormProfile::ORMAWA_SK || ! $entry->submission_output_file_id))
                 || ($kind === AdministrativeDocumentKind::SURAT_MASUK && (! $root->isLetter() || ! $entry->submission_file_id || ! $root->letterDetail))
-                || ! $kind instanceof AdministrativeDocumentKind) {
+                || ! $kind instanceof AdministrativeDocumentKind || $kind === AdministrativeDocumentKind::SURAT_KELUAR) {
                 throw ValidationException::withMessages(['archive' => 'Arsip harus merujuk satu dokumen milik pengajuan selesai dengan profil yang sesuai.']);
             }
         });

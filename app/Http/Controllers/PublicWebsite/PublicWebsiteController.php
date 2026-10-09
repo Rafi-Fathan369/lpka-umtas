@@ -62,12 +62,12 @@ class PublicWebsiteController extends Controller
 
     public function services(): View
     {
-        return view('public.services', ['services' => ServiceType::available()->with('division:id,name')->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)])->orderBy('name')->paginate(12)]);
+        return view('public.services', ['services' => ServiceType::available()->with(['division', 'requirements', 'workflowSteps'])->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)])->orderBy('name')->paginate(12)]);
     }
 
     public function service(string $slug): View
     {
-        return view('public.service', ['service' => ServiceType::available()->with(['division', 'requirements'])->where('slug', $slug)->firstOrFail()]);
+        return view('public.service', ['service' => ServiceType::available()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail()]);
     }
 
     public function guide(): View

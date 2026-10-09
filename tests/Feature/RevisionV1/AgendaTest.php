@@ -126,15 +126,19 @@ test('guest and student public access excludes internal inactive or deleted agen
     $student ? $this->get(route('agendas.index'))->assertForbidden() : $this->get(route('agendas.index'))->assertRedirect(route('login'));
 })->with([false, true]);
 
-test('read-only internal roles cannot mutate via URLs or Actions even with granted management permission', function (string $role) {
+test('students and heads cannot mutate foreign scope or publish through management permission alone', function (string $role) {
     $division = Division::factory()->create();
     $user = User::factory()->create(['division_id' => $division->id])->assignRole($role)->givePermissionTo('manage-settings');
-    $agenda = r4Agenda(extra: ['division_id' => $division->id, 'visibility' => 'INTERNAL']);
+    $agenda = r4Agenda(extra: ['division_id' => Division::factory()->create()->id, 'visibility' => 'INTERNAL']);
     $this->actingAs($user);
     foreach (['agendas.create', 'agendas.edit'] as $name) {
-        $this->get(route($name, $agenda))->assertForbidden();
+        if ($name === 'agendas.create' && $role !== 'mahasiswa') {
+            $this->get(route($name, $agenda))->assertOk();
+        } else {
+            $this->get(route($name, $agenda))->assertForbidden();
+        }
     }
-    $this->post(route('agendas.store'), r4Payload())->assertForbidden();
+    $this->post(route('agendas.store'), r4Payload(['division_id' => $agenda->division_id]))->assertForbidden();
     $this->put(route('agendas.update', $agenda), r4Payload())->assertForbidden();
     $this->post(route('agendas.files.store', $agenda), ['file' => r4Pdf()])->assertForbidden();
     $this->put(route('agendas.attachment.publish', $agenda), ['current_file_id' => 1, 'attachment_is_public' => true])->assertForbidden();
@@ -142,7 +146,7 @@ test('read-only internal roles cannot mutate via URLs or Actions even with grant
     expect(fn () => app(SaveAgendaAction::class)->execute($agenda, $user, ['file' => r4Pdf()]))->toThrow(AuthorizationException::class);
 })->with(['mahasiswa', 'kepala_bagian', 'kepala_lpka']);
 
-test('division heads only see active own internal agendas and public events', function () {
+test('division heads see own drafts and active own internal agendas and public events', function () {
     $own = Division::factory()->create();
     $foreign = Division::factory()->create();
     $user = User::factory()->create(['division_id' => $own->id])->assignRole('kepala_bagian');
@@ -151,23 +155,24 @@ test('division heads only see active own internal agendas and public events', fu
     $institution = r4Agenda(extra: ['title' => 'Internal lembaga', 'visibility' => 'INTERNAL']);
     $inactive = r4Agenda(extra: ['title' => 'Internal nonaktif', 'visibility' => 'INTERNAL', 'division_id' => $own->id, 'is_active' => false]);
     r4Agenda(extra: ['title' => 'Publik bagian lain', 'division_id' => $foreign->id]);
-    $this->actingAs($user)->get(route('agendas.index'))->assertOk()->assertSee($mine->title)->assertSee('Publik bagian lain')->assertDontSee($other->title)->assertDontSee($institution->title)->assertDontSee($inactive->title);
+    $this->actingAs($user)->get(route('agendas.index'))->assertOk()->assertSee($mine->title)->assertSee('Publik bagian lain')->assertDontSee($other->title)->assertDontSee($institution->title)->assertSee($inactive->title);
     $this->get(route('agendas.show', $mine))->assertOk();
-    foreach ([$other, $institution, $inactive] as $agenda) {
+    $this->get(route('agendas.show', $inactive))->assertOk();
+    foreach ([$other, $institution] as $agenda) {
         $this->get(route('agendas.show', $agenda))->assertForbidden();
     }
     $this->getJson(route('agendas.index', ['division_id' => $foreign->id]))->assertUnprocessable();
-    $this->get(route('agendas.index', ['visibility' => 'INTERNAL', 'is_active' => 0]))->assertOk()->assertDontSee($inactive->title);
+    $this->get(route('agendas.index', ['visibility' => 'INTERNAL', 'is_active' => 0]))->assertOk()->assertSee($inactive->title);
 });
 
-test('Kepala LPKA reads all active internal agendas while administrator also reads inactive', function () {
+test('Kepala LPKA reads all active internal agendas and own institutional drafts', function () {
     $active = r4Agenda(extra: ['visibility' => 'INTERNAL', 'title' => 'Lembaga aktif']);
     $inactive = r4Agenda(extra: ['visibility' => 'INTERNAL', 'is_active' => false, 'title' => 'Lembaga nonaktif']);
     $head = User::factory()->create()->assignRole('kepala_lpka');
     $admin = User::factory()->create()->assignRole('super_admin');
-    $this->actingAs($head)->get(route('agendas.index'))->assertOk()->assertSee($active->title)->assertDontSee($inactive->title);
+    $this->actingAs($head)->get(route('agendas.index'))->assertOk()->assertSee($active->title)->assertSee($inactive->title);
     $this->get(route('agendas.show', $active))->assertOk();
-    $this->get(route('agendas.show', $inactive))->assertForbidden();
+    $this->get(route('agendas.show', $inactive))->assertOk();
     $this->actingAs($admin)->get(route('agendas.index'))->assertOk()->assertSee($inactive->title);
     $this->get(route('agendas.show', $inactive))->assertOk();
 });
@@ -198,7 +203,8 @@ test('inactive missing-division revoked and restrictive mixed-role accounts fail
         $user->assignRole('kepala_bagian', 'kepala_lpka');
     }
     $agenda = r4Agenda(extra: ['visibility' => 'INTERNAL', 'division_id' => $foreign->id]);
-    $this->actingAs($user)->get(route('agendas.create'))->assertForbidden();
+    $create = $this->actingAs($user)->get(route('agendas.create'));
+    $case === 'mixed-head' ? $create->assertOk() : $create->assertForbidden();
     $this->get(route('agendas.show', $agenda))->assertForbidden();
     expect(Gate::forUser($user)->allows('update', $agenda))->toBeFalse();
 })->with(['inactive', 'student', 'missing-division', 'inactive-division', 'revoked', 'mixed-head']);

@@ -62,6 +62,7 @@ test('every phase six public page works without authentication', function (strin
 
 test('active services and their ordered requirements appear without inactive service leakage', function () {
     $active = ServiceType::factory()->create(['name' => 'Layanan aktif publik', 'allow_guest' => true]);
+    $active->workflowSteps()->create(['step_order' => 1, 'role_key' => 'super_admin', 'name' => 'Verifikasi', 'is_required' => true]);
     $inactive = ServiceType::factory()->create(['name' => 'Layanan tidak aktif publik', 'is_active' => false]);
     $blockedDivision = Division::factory()->create(['is_active' => false]);
     $blocked = ServiceType::factory()->create(['division_id' => $blockedDivision->id, 'name' => 'Layanan bagian nonaktif']);
@@ -78,6 +79,7 @@ test('active services and their ordered requirements appear without inactive ser
 
 test('authenticated mahasiswa service calls to action reuse the existing submission flow', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
+    $service->workflowSteps()->create(['step_order' => 1, 'role_key' => 'super_admin', 'name' => 'Verifikasi', 'is_required' => true]);
     $student = User::factory()->create()->assignRole('mahasiswa');
     $this->actingAs($student)->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan sebagai mahasiswa')
         ->assertSee(route('submissions.create', ['service_type_id' => $service->id]), false)->assertDontSee('Ajukan sebagai tamu');

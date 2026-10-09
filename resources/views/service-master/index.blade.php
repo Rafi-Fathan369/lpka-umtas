@@ -8,6 +8,7 @@
             <flux:button :href="route('services.create')" variant="primary">Tambah layanan</flux:button>
         </header>
         @include('service-master.feedback')
+        <a href="{{ route('services.operational-setup') }}" class="inline-block text-sm underline">Setup layanan operasional V2</a>
         <div class="overflow-x-auto border-y border-zinc-200 dark:border-zinc-700">
             <table class="w-full text-left text-sm">
                 <thead class="text-xs uppercase text-zinc-500">

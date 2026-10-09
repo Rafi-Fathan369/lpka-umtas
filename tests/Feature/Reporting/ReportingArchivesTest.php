@@ -133,7 +133,7 @@ test('public and mahasiswa cannot access internal archive reporting exports type
     $student ? $response->assertForbidden() : $response->assertRedirect(route('login'));
 })->with([false, true]);
 
-test('division heads see only their archives and cannot bypass filters routes downloads or write permissions', function () {
+test('division heads manage own archives and cannot bypass foreign filters routes or downloads', function () {
     $ownDivision = Division::factory()->create();
     $otherDivision = Division::factory()->create();
     $own = reportArchive($ownDivision, ['title' => 'Arsip sendiri']);
@@ -142,18 +142,20 @@ test('division heads see only their archives and cannot bypass filters routes do
     $head = reportActor('kepala_bagian', $ownDivision);
     $response = $this->actingAs($head)->get(route('report-archives.index'))->assertOk()->assertSee('Arsip sendiri')->assertDontSee('Arsip bagian lain')->assertDontSee('Arsip pusat lembaga');
     expect($response->viewData('archives')->total())->toBe(1);
-    $this->get(route('report-archives.show', $own))->assertOk()->assertDontSee('Unggah versi baru');
+    $this->get(route('report-archives.show', $own))->assertOk()->assertSee('Unggah versi baru');
     foreach ([$other, $central] as $foreign) {
         $this->get(route('report-archives.show', $foreign))->assertForbidden();
         $this->get(route('report-archives.download', $foreign->files()->first()))->assertForbidden();
     }
     $this->get(route('report-archives.index', ['division_id' => $otherDivision->id]))->assertSessionHasErrors('division_id');
-    $this->post(route('report-archives.store'), reportPayload($ownDivision))->assertForbidden();
-    $this->post(route('report-archives.replace', $own), ['file' => reportPayload()['file']])->assertForbidden();
+    $this->post(route('report-archives.store'), reportPayload($ownDivision))->assertSessionHasNoErrors();
+    $this->post(route('report-archives.replace', $own), ['file' => reportPayload()['file']])->assertSessionHasNoErrors();
+    $this->post(route('report-archives.store'), reportPayload($otherDivision))->assertForbidden();
+    $this->post(route('report-archives.replace', $other), ['file' => reportPayload()['file']])->assertForbidden();
     expect(app(ArchiveQuery::class)->visibleTo($head)->where('division_id', $otherDivision->id)->count())->toBe(0);
 });
 
-test('institution roles read all divisions and institution archives but only Super Admin manages them', function (string $role) {
+test('institution roles read all archives and Kepala LPKA manages institution scope only', function (string $role) {
     $one = reportArchive(Division::factory()->create());
     $two = reportArchive(null);
     $this->actingAs(reportActor($role));
@@ -165,6 +167,7 @@ test('institution roles read all divisions and institution archives but only Sup
     expect($download->streamedContent())->toStartWith('%PDF-');
     if ($role === 'kepala_lpka') {
         $this->get(route('report-archives.edit', $one))->assertForbidden();
+        $this->get(route('report-archives.edit', $two))->assertOk();
         $this->get(route('report-types.index'))->assertForbidden();
         $this->get(route('audit.index'))->assertForbidden();
     }

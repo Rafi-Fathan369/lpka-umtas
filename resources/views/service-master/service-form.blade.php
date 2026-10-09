@@ -34,6 +34,7 @@
                     @endforeach
                 </flux:select>
                 <flux:input name="external_url" type="url" label="URL formulir eksternal" :value="old('external_url', $service->external_url)" maxlength="2048" description="Wajib berupa HTTPS untuk jalur eksternal. Pengajuan internal yang sudah ada tetap diproses di LPKA." />
+                <flux:input name="external_cta_label" label="Teks tombol formulir eksternal" :value="old('external_cta_label', $service->external_cta_label)" maxlength="100" description="Jika kosong, gunakan Isi formulir." />
             </div>
             <div class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 @foreach (['is_active' => 'Layanan aktif', 'allow_guest' => 'Izinkan pengajuan tamu', 'is_confidential' => 'Layanan rahasia'] as $field => $label)

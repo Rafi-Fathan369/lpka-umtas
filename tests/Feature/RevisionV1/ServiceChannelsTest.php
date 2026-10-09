@@ -180,6 +180,7 @@ test('an invalid destination introduced outside application validation fails clo
 
 test('public internal CTAs and intake remain available for internal services', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
+    $service->workflowSteps()->create(['step_order' => 1, 'role_key' => 'super_admin', 'name' => 'Pemeriksaan administrasi', 'is_required' => true]);
     $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Login untuk mengajukan')->assertSee('Ajukan sebagai tamu');
     $this->get(route('guest-submissions.create', ['service_type_id' => $service->id]))->assertOk()->assertSee($service->name);
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan sebagai mahasiswa');

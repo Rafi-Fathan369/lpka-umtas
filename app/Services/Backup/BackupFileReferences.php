@@ -35,7 +35,13 @@ class BackupFileReferences
             $references[$domain] = [];
             $report[$domain] = ['referenced' => 0, 'missing' => 0, 'invalid' => 0, 'size_mismatch' => 0, 'unreferenced' => 0];
         }
-        foreach (self::SOURCES as $table => [$disk, $columns, $sizeColumn]) {
+        $sources = self::SOURCES;
+        // Pre-V2 backups remain recoverable. When the task domain exists, its retained
+        // files become authoritative; an absent version table fails the check below.
+        if ($connection->getSchemaBuilder()->hasTable('internal_tasks') || $connection->getSchemaBuilder()->hasTable('internal_task_file_versions')) {
+            $sources['internal_task_file_versions'] = ['submissions', ['file_path'], 'file_size'];
+        }
+        foreach ($sources as $table => [$disk, $columns, $sizeColumn]) {
             if (! isset($aliases[$disk]) || ! $connection->getSchemaBuilder()->hasTable($table)) {
                 throw new BackupFailure('An authoritative file-reference domain is absent.');
             }

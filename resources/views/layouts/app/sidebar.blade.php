@@ -21,6 +21,9 @@
                     <flux:sidebar.item icon="folder" :href="route('administrative-archive.index')" :current="request()->routeIs('administrative-archive.*')" wire:navigate>Arsip Administrasi</flux:sidebar.item>
                 @endcan
                 <flux:sidebar.group heading="Layanan LPKA" class="grid">
+                    @can('viewAny', \App\Models\InternalTask::class)
+                        <flux:sidebar.item icon="clipboard-document-list" :href="route('internal-tasks.index')" :current="request()->routeIs('internal-tasks.*')" wire:navigate>Penugasan Internal</flux:sidebar.item>
+                    @endcan
                     @can('viewDashboard', \App\Models\User::class)
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}

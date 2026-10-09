@@ -34,6 +34,10 @@ class SaveAgendaAction
                 // File-only replacement preserves all agenda metadata.
                 if ($creating || count(array_diff(array_keys($data), ['file'])) > 0) {
                     $record->fill($this->input->attributes($data, $creating ? null : $record));
+                    Gate::forUser($actor)->authorize('manageScope', [Agenda::class, $record->division_id]);
+                    if ($record->isPublished()) {
+                        Gate::forUser($actor)->authorize('publish', $record);
+                    }
                 }
                 $changed = $record->isDirty();
                 if ($creating) {
