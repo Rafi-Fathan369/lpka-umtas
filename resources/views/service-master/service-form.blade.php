@@ -1,8 +1,8 @@
 <x-layouts::app :title="$service->exists ? 'Kelola Layanan' : 'Tambah Layanan'">
-    <div class="mx-auto max-w-5xl space-y-8">
+    <div class="dashboard-page mx-auto max-w-5xl space-y-8">
         <header>
             <a href="{{ route('services.index') }}" class="text-sm underline underline-offset-4">Manajemen Layanan</a>
-            <flux:heading size="xl" class="mt-3">{{ $service->exists ? $service->name : 'Tambah layanan' }}</flux:heading>
+            <x-dashboard-heading class="mt-3">{{ $service->exists ? $service->name : 'Tambah layanan' }}</x-dashboard-heading>
             <flux:text class="mt-2">Atur konfigurasi layanan. Nonaktifkan layanan untuk menghentikan ketersediaannya.</flux:text>
         </header>
         @include('service-master.feedback')
@@ -52,7 +52,7 @@
                 <div class="flex flex-wrap gap-4">
                 @foreach(['deactivate' => 'Nonaktifkan', 'archive' => 'Arsipkan', 'reactivate' => 'Reaktivasi setelah valid', 'delete' => 'Hapus tanpa dependensi'] as $operation => $label)
                     @if($operation !== 'delete' || $service->canSafelyDelete())
-                    <form method="POST" action="{{ route('services.lifecycle', [$service, $operation]) }}" @if($operation === 'delete') onsubmit="return confirm('Hapus layanan tanpa konfigurasi atau pengajuan?')" @endif>@csrf<flux:button type="submit" size="sm">{{ $label }}</flux:button></form>
+                    <form method="POST" action="{{ route('services.lifecycle', [$service, $operation]) }}" @if($operation === 'delete') onsubmit="return confirm('Hapus layanan tanpa konfigurasi atau pengajuan?')" @endif data-confirm-message="Terapkan perubahan status layanan yang dipilih?">@csrf<flux:button type="submit" size="sm">{{ $label }}</flux:button></form>
                     @endif
                 @endforeach
                 </div>
@@ -60,9 +60,9 @@
             </section>
             <section class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
                 <div class="flex flex-wrap items-center justify-between gap-3"><flux:heading size="lg">Persyaratan dokumen</flux:heading><flux:button :href="route('services.requirements.create', $service)" size="sm">Tambah persyaratan</flux:button></div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="text-xs uppercase text-zinc-500"><tr><th class="py-3 pe-4">Urutan</th><th class="py-3 pe-4">Dokumen</th><th class="py-3 pe-4">Ketentuan</th><th class="py-3 pe-4">Ekstensi / ukuran</th><th class="py-3"><span class="sr-only">Tindakan</span></th></tr></thead>
+                <div class="min-w-0">
+                    <x-dashboard-table label="Persyaratan dokumen layanan"><table class="w-full text-left text-sm">
+                        <thead class="text-xs uppercase text-zinc-500"><tr><th scope="col" class="py-3 pe-4">Urutan</th><th scope="col" class="py-3 pe-4">Dokumen</th><th scope="col" class="py-3 pe-4">Ketentuan</th><th scope="col" class="py-3 pe-4">Ekstensi / ukuran</th><th scope="col" class="py-3"><span class="sr-only">Tindakan</span></th></tr></thead>
                         <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                             @forelse ($service->requirements as $requirement)
                                 <tr>
@@ -70,32 +70,32 @@
                                     <td class="py-3 pe-4 font-medium">{{ $requirement->name }}<p class="text-xs font-normal text-zinc-500">{{ $requirement->document_code }}</p></td>
                                     <td class="py-3 pe-4">{{ $requirement->is_required ? 'Wajib' : 'Opsional' }}</td>
                                     <td class="py-3 pe-4">{{ implode(', ', $requirement->allowed_extensions) }}<p class="text-xs text-zinc-500">Maks. {{ $requirement->max_size_mb }} MB</p></td>
-                                    <td class="py-3 text-right"><div class="flex justify-end gap-4"><a class="underline underline-offset-4" href="{{ route('services.requirements.edit', [$service, $requirement]) }}">Edit</a><form method="POST" action="{{ route('services.requirements.destroy', [$service, $requirement]) }}" onsubmit="return confirm('Hapus persyaratan dari konfigurasi layanan?')">@csrf @method('DELETE')<button class="text-red-700 underline underline-offset-4 dark:text-red-400" type="submit">Hapus</button></form></div></td>
+                                    <td class="py-3 text-right"><div class="flex justify-end gap-4"><a class="underline underline-offset-4" href="{{ route('services.requirements.edit', [$service, $requirement]) }}">Edit</a><form method="POST" action="{{ route('services.requirements.destroy', [$service, $requirement]) }}" onsubmit="return confirm('Hapus persyaratan dari konfigurasi layanan?')" data-confirm-message="Hapus persyaratan dari konfigurasi layanan?" data-confirm-danger>@csrf @method('DELETE')<button class="text-red-700 underline underline-offset-4 dark:text-red-400" type="submit">Hapus</button></form></div></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="py-5 text-zinc-500">Belum ada persyaratan dokumen.</td></tr>
                             @endforelse
                         </tbody>
-                    </table>
+                    </table></x-dashboard-table>
                 </div>
             </section>
             <section class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
                 <div class="flex flex-wrap items-center justify-between gap-3"><flux:heading size="lg">Tahap workflow</flux:heading><flux:button :href="route('services.workflow.create', $service)" size="sm">Tambah tahap</flux:button></div>
                 <flux:text>Urutan peninjauan dapat berbeda untuk setiap layanan. Kepala Bagian ditentukan berdasarkan bagian layanan.</flux:text>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="text-xs uppercase text-zinc-500"><tr><th class="py-3 pe-4">Urutan</th><th class="py-3 pe-4">Tahap</th><th class="py-3 pe-4">Penanggung jawab</th><th class="py-3 pe-4">Ketentuan</th><th class="py-3"><span class="sr-only">Tindakan</span></th></tr></thead>
+                <div class="min-w-0">
+                    <x-dashboard-table label="Tahap workflow layanan"><table class="w-full text-left text-sm">
+                        <thead class="text-xs uppercase text-zinc-500"><tr><th scope="col" class="py-3 pe-4">Urutan</th><th scope="col" class="py-3 pe-4">Tahap</th><th scope="col" class="py-3 pe-4">Penanggung jawab</th><th scope="col" class="py-3 pe-4">Ketentuan</th><th scope="col" class="py-3"><span class="sr-only">Tindakan</span></th></tr></thead>
                         <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                             @forelse ($service->workflowSteps as $step)
                                 <tr>
                                     <td class="py-3 pe-4">{{ $step->step_order }}</td><td class="py-3 pe-4 font-medium">{{ $step->name }}</td><td class="py-3 pe-4">{{ str_replace('_', ' ', ucfirst($step->role_key)) }}</td><td class="py-3 pe-4">{{ $step->is_required ? 'Wajib' : 'Opsional' }}</td>
-                                    <td class="py-3 text-right"><div class="flex justify-end gap-4"><a class="underline underline-offset-4" href="{{ route('services.workflow.edit', [$service, $step]) }}">Edit</a><form method="POST" action="{{ route('services.workflow.destroy', [$service, $step]) }}" onsubmit="return confirm('Hapus tahap dari konfigurasi workflow?')">@csrf @method('DELETE')<button class="text-red-700 underline underline-offset-4 dark:text-red-400" type="submit">Hapus</button></form></div></td>
+                                    <td class="py-3 text-right"><div class="flex justify-end gap-4"><a class="underline underline-offset-4" href="{{ route('services.workflow.edit', [$service, $step]) }}">Edit</a><form method="POST" action="{{ route('services.workflow.destroy', [$service, $step]) }}" onsubmit="return confirm('Hapus tahap dari konfigurasi workflow?')" data-confirm-message="Hapus tahap dari konfigurasi workflow?" data-confirm-danger>@csrf @method('DELETE')<button class="text-red-700 underline underline-offset-4 dark:text-red-400" type="submit">Hapus</button></form></div></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="py-5 text-zinc-500">Belum ada tahap workflow. Tambahkan tahap sesuai proses layanan.</td></tr>
                             @endforelse
                         </tbody>
-                    </table>
+                    </table></x-dashboard-table>
                 </div>
             </section>
         @endif

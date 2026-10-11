@@ -1,6 +1,6 @@
 <x-layouts::app :title="$agenda->exists ? 'Edit Agenda' : 'Buat Agenda'">
-<div class="mx-auto max-w-4xl space-y-6">
-    <a href="{{ route('agendas.index') }}" class="text-sm underline">Agenda & Kalender</a><h1 class="text-2xl font-semibold">{{ $agenda->exists ? 'Edit Agenda' : 'Buat Agenda' }}</h1>
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
+    <a href="{{ route('agendas.index') }}" class="text-sm underline">Agenda & Kalender</a><x-dashboard-heading class="text-2xl font-semibold">{{ $agenda->exists ? 'Edit Agenda' : 'Buat Agenda' }}</x-dashboard-heading>
     @include('service-master.feedback')
     @unless(app(\App\Policies\AgendaPolicy::class)->administrator(auth()->user()))
         <p class="text-sm">Kelola agenda dalam lingkup kewenangan Anda. Agenda publik aktif dan publikasi lampiran memerlukan peninjauan serta persetujuan Super Admin; simpan sebagai internal atau draf publik.</p>

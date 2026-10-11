@@ -1,8 +1,8 @@
 <x-layouts::app title="Integrasi eksternal">
-<div class="mx-auto max-w-6xl space-y-7">
-    <div><h1 class="text-2xl font-semibold">Integrasi eksternal</h1><p class="mt-3 text-sm leading-relaxed text-zinc-500">Provider kampus memerlukan dokumentasi dan konfigurasi resmi. Status konfigurasi bukan bukti koneksi berhasil. Login lokal dan proses layanan tetap tersedia.</p></div>
+<div class="dashboard-page mx-auto max-w-6xl space-y-7">
+    <div><x-dashboard-heading class="text-2xl font-semibold">Integrasi eksternal</x-dashboard-heading><p class="mt-3 text-sm leading-relaxed text-zinc-500">Provider kampus memerlukan dokumentasi dan konfigurasi resmi. Status konfigurasi bukan bukti koneksi berhasil. Login lokal dan proses layanan tetap tersedia.</p></div>
     @include('service-master.feedback')
-    <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-3 pr-4">Integrasi / driver</th><th class="pr-4">Status</th><th class="pr-4">Pelaksanaan terakhir</th><th>Berhasil terakhir</th></tr></thead><tbody>
+    <div class="min-w-0"><x-dashboard-table label="Status integrasi eksternal"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-3 pr-4">Integrasi / driver</th><th scope="col" class="pr-4">Status</th><th scope="col" class="pr-4">Pelaksanaan terakhir</th><th scope="col">Berhasil terakhir</th></tr></thead><tbody>
         @foreach($states as $item)
             @php
                 $state = $item['state'];
@@ -20,7 +20,7 @@
                 @endif
             </td></tr>
         @endforeach
-    </tbody></table></div>
+    </tbody></table></x-dashboard-table></div>
     <p class="text-xs text-zinc-500">Antrean: integrations · Koneksi: {{ $queueMode }}. Status pekerja antrean tidak dipantau oleh halaman ini.</p>
     @if(collect($states)->contains(fn ($item) => in_array($item['state']->key, ['siakad', 'tracer'], true) && $item['state']->enabled))
         <section class="border-t border-zinc-300 pt-6"><h2 class="text-lg font-medium">Pemeriksaan profil</h2><p class="mt-2 text-sm text-zinc-500">Pemeriksaan menggunakan NIM pada akun dan hanya mencatat apakah profil ditemukan.</p>
@@ -61,13 +61,13 @@
             @endforeach
             <div class="flex items-end gap-4"><flux:button type="submit">Terapkan</flux:button><a class="self-center text-sm underline" href="{{ route('integrations.index') }}">Reset</a></div>
         </form>
-        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-3 pr-4">Waktu / ID</th><th class="pr-4">Operasi / hasil</th><th>Detail</th></tr></thead><tbody>
+        <div class="min-w-0"><x-dashboard-table label="Log pelaksanaan integrasi"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-3 pr-4">Waktu / ID</th><th scope="col" class="pr-4">Operasi / hasil</th><th scope="col">Detail</th></tr></thead><tbody>
             @forelse($logs as $log)
                 <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-4 pr-4 whitespace-nowrap">{{ $log->created_at->format('d/m/Y H:i:s') }}<br><span class="text-xs text-zinc-500">{{ $log->id }}</span></td><td class="pr-4">@include('integrations.log-summary')</td><td><a class="underline" href="{{ route('integrations.logs.show', $log) }}">Lihat log</a></td></tr>
             @empty
                 <tr><td colspan="3" class="py-6">Belum ada log sesuai filter.</td></tr>
             @endforelse
-        </tbody></table></div>
+        </tbody></table></x-dashboard-table></div>
         {{ $logs->links() }}
     </section>
 </div>

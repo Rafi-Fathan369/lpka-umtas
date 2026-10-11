@@ -1,7 +1,7 @@
 <x-layouts::app title="Jenis laporan">
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
     @include('reporting.navigation')
-    <h1 class="text-2xl font-semibold">Jenis laporan</h1>
+    <x-dashboard-heading class="text-2xl font-semibold">Jenis laporan</x-dashboard-heading>
     <p class="text-sm text-zinc-500">Nonaktifkan jenis yang tidak digunakan. Arsip yang sudah ada tetap dipertahankan.</p>
     @include('service-master.feedback')
     @foreach($types as $type)

@@ -1,6 +1,6 @@
     @if(session('setup_messages'))<ul class="list-disc space-y-2 pl-5 text-sm">@foreach(session('setup_messages') as $message)<li>{{ $message }}</li>@endforeach</ul>@endif
     <p class="text-sm">Pilih bagian dan workflow sesuai keputusan institusi untuk layanan yang belum dibuat. Konfigurasi yang sudah ada dipertahankan dan dikelola melalui Manajemen Layanan. LPJ dan persuratan menggunakan satu PDF; persyaratan SK dapat disesuaikan setelah setup.</p>
-    <form method="POST" action="{{ route('services.operational-setup.store') }}" class="space-y-6">@csrf
+    <form method="POST" action="{{ route('services.operational-setup.store') }}" class="space-y-6" data-confirm-message="Terapkan pilihan operasional layanan yang diisi sesuai keputusan institusi?" onsubmit="return confirm('Terapkan pilihan operasional layanan yang diisi sesuai keputusan institusi?')">@csrf
         @foreach(['lpj' => ['LPJ', 'LPJ / Laporan Kegiatan'], 'sk' => ['ORMAWA_SK', 'SK Kepengurusan ORMAWA'], 'correspondence' => ['CORRESPONDENCE', 'Kirim Surat']] as $key => [$profile, $label])
         <section class="space-y-4 border-t border-zinc-200 pt-5"><h2 class="text-xl font-semibold">{{ $label }}</h2>
             @php($records = $configured->filter(fn ($service) => $service->form_profile->value === $profile))

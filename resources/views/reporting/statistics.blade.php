@@ -1,7 +1,7 @@
 <x-layouts::app title="Laporan sistem">
-<div class="mx-auto max-w-6xl space-y-7">
+<div class="dashboard-page mx-auto max-w-6xl space-y-7">
     @include('reporting.navigation')
-    <h1 class="text-2xl font-semibold">Laporan sistem</h1>
+    <x-dashboard-heading class="text-2xl font-semibold">Laporan sistem</x-dashboard-heading>
     @include('service-master.feedback')
     <form method="GET" class="grid gap-4 sm:grid-cols-3">
         @foreach(['date_from' => 'Tanggal mulai', 'date_to' => 'Tanggal selesai'] as $field => $label)
@@ -27,35 +27,35 @@
     <div class="flex flex-wrap items-center justify-between gap-4 border-y border-zinc-300 py-5"><p>Total pengajuan: <strong class="text-xl">{{ $total }}</strong></p><a class="text-sm underline" href="{{ route('reports.export', $filters) }}">Ekspor CSV sesuai filter</a></div>
     <p class="text-sm leading-relaxed text-zinc-500">Pengajuan dihitung berdasarkan tanggal dikirim; draf tidak dihitung. Keputusan dihitung berdasarkan tanggal keputusan. Data rahasia hanya berkontribusi pada jumlah status, bagian, bulan, dan keputusan. Rincian layanan hanya memuat pengajuan nonrahasia.</p>
     <div class="grid gap-8 md:grid-cols-2">
-        <section><h2 class="mb-4 text-lg font-medium">Pengajuan per status</h2><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-2">Status</th><th>Jumlah</th></tr></thead><tbody>
+        <section><h2 class="mb-4 text-lg font-medium">Pengajuan per status</h2><x-dashboard-table label="Pengajuan per status"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-2">Status</th><th scope="col">Jumlah</th></tr></thead><tbody>
             @forelse($statuses as $status => $count)
                 <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-3"><x-submission-status :status="$status" /></td><td>{{ $count }}</td></tr>
             @empty
                 <tr><td colspan="2" class="py-4">Belum ada pengajuan.</td></tr>
             @endforelse
-        </tbody></table></section>
-        <section><h2 class="mb-4 text-lg font-medium">Keputusan pada periode</h2><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-2">Keputusan</th><th>Jumlah</th></tr></thead><tbody>
+        </tbody></table></x-dashboard-table></section>
+        <section><h2 class="mb-4 text-lg font-medium">Keputusan pada periode</h2><x-dashboard-table label="Keputusan dalam periode"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-2">Keputusan</th><th scope="col">Jumlah</th></tr></thead><tbody>
             @foreach(['approved' => 'Disetujui', 'revision_requested' => 'Revisi diminta', 'rejected' => 'Ditolak'] as $decision => $label)
                 <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-3">{{ $label }}</td><td>{{ $decisions[$decision] ?? 0 }}</td></tr>
             @endforeach
-        </tbody></table></section>
+        </tbody></table></x-dashboard-table></section>
         @foreach(['divisionCounts' => 'Pengajuan per bagian', 'serviceCounts' => 'Pengajuan per layanan nonrahasia'] as $key => $label)
-            <section><h2 class="mb-4 text-lg font-medium">{{ $label }}</h2><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-2">Nama</th><th>Jumlah</th></tr></thead><tbody>
+            <section><h2 class="mb-4 text-lg font-medium">{{ $label }}</h2><x-dashboard-table :label="$label"><table class="w-full text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-2">Nama</th><th scope="col">Jumlah</th></tr></thead><tbody>
                 @forelse($$key as $row)
                     <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-3">{{ $row->name }}</td><td>{{ $row->total }}</td></tr>
                 @empty
                     <tr><td colspan="2" class="py-4">Tidak ada data.</td></tr>
                 @endforelse
-            </tbody></table><div class="mt-4">{{ $$key->links() }}</div></section>
+            </tbody></table></x-dashboard-table><div class="mt-4">{{ $$key->links() }}</div></section>
         @endforeach
     </div>
-    <section class="border-t border-zinc-300 pt-6"><h2 class="mb-4 text-lg font-medium">Pengajuan per bulan</h2><table class="w-full max-w-xl text-left text-sm"><thead class="border-b border-zinc-300"><tr><th class="py-2">Bulan</th><th>Jumlah</th></tr></thead><tbody>
+    <section class="border-t border-zinc-300 pt-6"><h2 class="mb-4 text-lg font-medium">Pengajuan per bulan</h2><x-dashboard-table label="Pengajuan per bulan"><table class="w-full max-w-xl text-left text-sm"><thead class="border-b border-zinc-300"><tr><th scope="col" class="py-2">Bulan</th><th scope="col">Jumlah</th></tr></thead><tbody>
         @forelse($months as $month)
             <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-3">{{ $month->getAttribute('month') }}</td><td>{{ $month->getAttribute('total') }}</td></tr>
         @empty
             <tr><td colspan="2" class="py-4">Tidak ada data.</td></tr>
         @endforelse
-    </tbody></table></section>
+    </tbody></table></x-dashboard-table></section>
     @if($questionnaireTotals !== null)
         <section class="border-t border-zinc-300 pt-6"><h2 class="text-lg font-medium">Kuesioner</h2><p class="mt-3 text-sm">Kuesioner aktif saat ini: {{ $questionnaireTotals['active'] }} · Respons pada periode: {{ $questionnaireTotals['responses'] }}</p><p class="mt-2 text-xs text-zinc-500">Rincian hasil tersedia pada pengelolaan kuesioner sesuai izin terpisah.</p></section>
     @endif

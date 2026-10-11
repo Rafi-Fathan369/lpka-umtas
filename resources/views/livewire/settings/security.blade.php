@@ -1,4 +1,4 @@
-<section class="w-full">
+<section class="dashboard-page mx-auto max-w-6xl">
     @include('partials.settings-heading')
 
     <flux:heading level="2" class="sr-only">{{ __('Security settings') }}</flux:heading>
@@ -162,7 +162,6 @@
                                 <div x-data class="flex items-center justify-center h-full p-4">
                                     <div
                                         class="bg-white p-3 rounded"
-                                        :style="($flux.appearance === 'dark' || ($flux.appearance === 'system' && $flux.dark)) ? 'filter: invert(1) brightness(1.5)' : ''"
                                     >
                                             {!! $qrCodeSvg !!}
                                         </div>

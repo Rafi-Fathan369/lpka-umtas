@@ -1,7 +1,7 @@
 <x-layouts::app :title="$archive->exists ? 'Edit arsip laporan' : 'Unggah laporan'">
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
     @include('reporting.navigation')
-    <h1 class="text-2xl font-semibold">{{ $archive->exists ? 'Edit arsip laporan' : 'Unggah laporan' }}</h1>
+    <x-dashboard-heading class="text-2xl font-semibold">{{ $archive->exists ? 'Edit arsip laporan' : 'Unggah laporan' }}</x-dashboard-heading>
     @include('service-master.feedback')
     <form method="POST" enctype="multipart/form-data" action="{{ $archive->exists ? route('report-archives.update', $archive) : route('report-archives.store') }}" class="grid gap-5 sm:grid-cols-2">
         @csrf

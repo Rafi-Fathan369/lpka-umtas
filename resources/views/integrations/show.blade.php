@@ -1,7 +1,7 @@
 <x-layouts::app title="Log integrasi">
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
     <a href="{{ route('integrations.index') }}" class="text-sm underline">Kembali ke integrasi</a>
-    <h1 class="text-2xl font-semibold">Log integrasi #{{ $log->id }}</h1>
+    <x-dashboard-heading class="text-2xl font-semibold">Log integrasi #{{ $log->id }}</x-dashboard-heading>
     <div class="border-y border-zinc-300 py-5">@include('integrations.log-summary')</div>
     <dl class="grid gap-5 text-sm sm:grid-cols-2">
         <div><dt class="text-zinc-500">Objek</dt><dd class="mt-1">{{ in_array($log->subject_type, ['User', 'Submission'], true) ? $log->subject_type : '—' }} {{ $log->subject_id }}</dd></div>

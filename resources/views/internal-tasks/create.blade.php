@@ -1,8 +1,8 @@
 <x-layouts::app title="Buat Penugasan">
-<div class="mx-auto max-w-4xl space-y-6">
-    <a class="text-sm underline" href="{{ route('internal-tasks.index') }}">Penugasan Internal</a><h1 class="text-2xl font-semibold">Buat penugasan</h1>
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
+    <a class="text-sm underline" href="{{ route('internal-tasks.index') }}">Penugasan Internal</a><x-dashboard-heading class="text-2xl font-semibold">Buat penugasan</x-dashboard-heading>
     @include('service-master.feedback')
-    <form method="POST" enctype="multipart/form-data" action="{{ route('internal-tasks.store') }}" class="space-y-5">@csrf
+    <form method="POST" enctype="multipart/form-data" action="{{ route('internal-tasks.store') }}" class="space-y-5" data-confirm-message="Berikan penugasan ini kepada satu admin yang dipilih?" onsubmit="return confirm('Berikan penugasan ini kepada satu admin yang dipilih?')">@csrf
         <flux:input name="title" label="Judul tugas" :value="old('title')" required maxlength="255" />
         <flux:textarea name="instructions" label="Instruksi" rows="5" required maxlength="20000">{{ old('instructions') }}</flux:textarea>
         <flux:select name="assigned_to" label="Admin yang ditugaskan" required><option value="">Pilih satu admin</option>@foreach($assignees as $assignee)<option value="{{ $assignee->id }}" @selected(old('assigned_to') == $assignee->id)>{{ $assignee->name }}</option>@endforeach</flux:select>

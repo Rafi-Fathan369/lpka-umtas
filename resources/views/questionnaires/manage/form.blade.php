@@ -1,6 +1,6 @@
 <x-layouts::app :title="$questionnaire->exists ? 'Edit kuesioner' : 'Buat kuesioner'">
-<div class="mx-auto max-w-4xl space-y-8">
-    <div class="flex flex-wrap items-center justify-between gap-4"><h1 class="text-2xl font-semibold">{{ $questionnaire->exists ? 'Edit kuesioner' : 'Buat kuesioner' }}</h1><a class="text-sm underline" href="{{ route('questionnaires.index') }}">Daftar kuesioner</a></div>
+<div class="dashboard-page mx-auto max-w-4xl space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-4"><x-dashboard-heading class="text-2xl font-semibold">{{ $questionnaire->exists ? 'Edit kuesioner' : 'Buat kuesioner' }}</x-dashboard-heading><a class="text-sm underline" href="{{ route('questionnaires.index') }}">Daftar kuesioner</a></div>
     @include('service-master.feedback')
     <form method="POST" action="{{ $questionnaire->exists ? route('questionnaires.update', $questionnaire) : route('questionnaires.store') }}" class="grid gap-5 sm:grid-cols-2">
         @csrf
@@ -30,7 +30,7 @@
                             @include('questionnaires.manage.question-fields', ['prefix' => 'question-'.$question->id])
                             <div class="sm:col-span-2"><flux:button type="submit">Simpan pertanyaan</flux:button></div>
                         </form>
-                        <form method="POST" action="{{ route('questionnaires.questions.destroy', [$questionnaire, $question]) }}" class="mt-3">@csrf @method('DELETE')<button class="text-sm text-red-600 underline" type="submit">Hapus pertanyaan</button></form>
+                        <form method="POST" action="{{ route('questionnaires.questions.destroy', [$questionnaire, $question]) }}" class="mt-3" data-confirm-message="Hapus data ini? Periksa kembali sebelum melanjutkan." data-confirm-danger onsubmit="return confirm('Hapus data ini? Periksa kembali sebelum melanjutkan.')">@csrf @method('DELETE')<button class="text-sm text-red-600 underline" type="submit">Hapus pertanyaan</button></form>
                     @else
                         <p class="text-sm text-zinc-500">Tipe: {{ $question->question_type }} · {{ $question->is_required ? 'Wajib' : 'Opsional' }}@if($question->question_type === 'rating') · Rentang {{ $question->rating_min }}–{{ $question->rating_max }}@endif</p>
                     @endif
@@ -43,7 +43,7 @@
                                         <form method="POST" action="{{ route('questionnaires.options.update', [$questionnaire, $question, $option]) }}" class="flex flex-wrap gap-2">@csrf @method('PUT')<label class="sr-only" for="option-{{ $option->id }}">Pilihan {{ $loop->iteration }}</label><input id="option-{{ $option->id }}" name="option_text" value="{{ $option->option_text }}" required maxlength="255" class="min-w-0 flex-1 rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm"><button class="rounded-md border border-zinc-300 px-3 py-2 text-sm" type="submit">Simpan</button></form>
                                         <div class="mt-2 flex flex-wrap gap-4">
                                             @include('questionnaires.manage.reorder', ['ids' => $question->options->modelKeys(), 'index' => $loop->index, 'action' => route('questionnaires.options.reorder', [$questionnaire, $question]), 'label' => $option->option_text])
-                                            <form method="POST" action="{{ route('questionnaires.options.destroy', [$questionnaire, $question, $option]) }}">@csrf @method('DELETE')<button class="text-xs text-red-600 underline" type="submit">Hapus pilihan</button></form>
+                                            <form method="POST" action="{{ route('questionnaires.options.destroy', [$questionnaire, $question, $option]) }}" data-confirm-message="Hapus data ini? Periksa kembali sebelum melanjutkan." data-confirm-danger onsubmit="return confirm('Hapus data ini? Periksa kembali sebelum melanjutkan.')">@csrf @method('DELETE')<button class="text-xs text-red-600 underline" type="submit">Hapus pilihan</button></form>
                                         </div>
                                     @else
                                         <p class="text-sm">{{ $option->option_text }}</p>

@@ -1,4 +1,4 @@
-<section class="w-full">
+<section class="dashboard-page mx-auto max-w-6xl">
     @include('partials.settings-heading')
 
     <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
