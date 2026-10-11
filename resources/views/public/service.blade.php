@@ -1,10 +1,12 @@
 @extends('public.layout')
 @section('title', $service->name)
 @section('content')
-<div class="public-container py-12">
-    <p class="public-eyebrow">{{ $service->division?->name ?? 'LPKA / tingkat lembaga' }}</p>
-    <h1 class="public-page-title">{{ $service->name }}</h1>
-    @if($service->publicDescription())<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->publicDescription() }}</p>@else<p class="mt-3 text-sm text-zinc-600">Informasi layanan sedang dilengkapi oleh LPKA.</p>@endif
+<div class="public-container public-page-shell">
+    <x-public-page-heading :title="$service->name" :eyebrow="$service->division?->name ?? 'LPKA / tingkat lembaga'" :description="$service->publicDescription() ?: 'Informasi layanan sedang dilengkapi oleh LPKA.'" :back-url="route('public.services')" back-label="Layanan" />
+    <dl class="public-details">
+        <div><dt>Jalur pengajuan</dt><dd>{{ $service->submission_method->label() }}</dd></div>
+        <div><dt>Pemohon</dt><dd>@if($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)Pengiriman surat tanpa login.@elseif($service->acceptsInternalSubmissions())Akun mahasiswa.@if($service->allow_guest) Pengajuan tamu tersedia.@endif @elseMengikuti ketentuan formulir eksternal.@endif</dd></div>
+    </dl>
     <div class="mt-7 flex flex-wrap gap-3">
         @if(! app(\App\Services\PublicWebsite\ServiceIntakeAvailability::class)->ready($service))
             <p class="text-sm text-zinc-600">{{ $service->acceptsInternalSubmissions() ? 'Layanan belum siap menerima pengajuan. Hubungi pengelola layanan.' : 'Formulir eksternal belum tersedia. Hubungi pengelola layanan.' }}</p>
@@ -34,20 +36,19 @@
     @endunless
     @if($service->is_confidential)<p class="mt-5 max-w-3xl text-sm text-zinc-600">Layanan ini menerapkan pembatasan akses untuk menjaga kerahasiaan informasi pemohon.</p>@endif
     @if($service->acceptsInternalSubmissions())
-        <section class="mt-12">
-            <h2 class="text-2xl font-medium">Persyaratan dokumen</h2>
-            <div class="mt-5 overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead><tr class="border-b border-zinc-300"><th class="py-3">Dokumen</th><th class="px-4">Ketentuan</th><th class="px-4">Jenis berkas</th><th class="px-4">Batas ukuran</th></tr></thead>
-                    <tbody>
-                        @forelse($service->requirements as $requirement)
-                            <tr class="border-b border-zinc-200"><td class="py-4"><p class="font-medium">{{ $requirement->name }}</p>@if($requirement->description)<p class="mt-1 text-zinc-600">{{ $requirement->description }}</p>@endif</td><td class="px-4">{{ $requirement->is_required ? 'Wajib' : 'Opsional' }}</td><td class="px-4">{{ strtoupper(implode(', ', $requirement->allowed_extensions)) }}</td><td class="whitespace-nowrap px-4">{{ $requirement->max_size_mb }} MB</td></tr>
-                        @empty
-                            <tr><td colspan="4" class="py-5 text-zinc-600">Layanan ini tidak meminta dokumen pada formulir pengajuan.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+        <section class="public-content-section" aria-labelledby="requirements-heading">
+            <h2 id="requirements-heading">Persyaratan dokumen</h2>
+            @forelse($service->requirements as $requirement)
+                <article class="public-requirement">
+                    <h3>{{ $requirement->name }}</h3>
+                    @if($requirement->description)<p>{{ $requirement->description }}</p>@endif
+                    <dl>
+                        <div><dt>Ketentuan</dt><dd>{{ $requirement->is_required ? 'Wajib' : 'Opsional' }}</dd></div>
+                        <div><dt>Jenis berkas</dt><dd>{{ strtoupper(implode(', ', $requirement->allowed_extensions)) }}</dd></div>
+                        <div><dt>Batas ukuran</dt><dd>{{ $requirement->max_size_mb }} MB</dd></div>
+                    </dl>
+                </article>
+            @empty<x-public-empty>Layanan ini tidak meminta dokumen pada formulir pengajuan.</x-public-empty>@endforelse
             <a class="public-text-link mt-5 inline-block" href="{{ route('public.guide') }}">Baca panduan pengajuan</a>
         </section>
     @endif

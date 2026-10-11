@@ -83,6 +83,29 @@ test('Escape returns focus to the current dropdown before closing the mobile pan
     assert.equal(doc.activeElement, mobile.summary);
 });
 
+test('following a nested navigation link closes mobile and dropdown menus', () => {
+    const { doc, mobile, menus } = fixture();
+    initializePublicNavigation(doc);
+    mobile.open = menus[0].open = true;
+    const link = menus[0].children[1];
+    link.closest = selector => selector === 'a[href]' ? link : null;
+    doc.emit('click', { target: link });
+    assert.equal(mobile.open, false);
+    assert.equal(menus[0].open, false);
+});
+
+test('clicking text inside a navigation link also closes the menu', () => {
+    const { doc, mobile, menus } = fixture();
+    initializePublicNavigation(doc);
+    mobile.open = menus[0].open = true;
+    const link = menus[0].children[1];
+    const text = { closest: () => link };
+    menus[0].children.push(text);
+    doc.emit('click', { target: text });
+    assert.equal(mobile.open, false);
+    assert.equal(menus[0].open, false);
+});
+
 test('unrelated keys do not change menu state or focus', () => {
     const { doc, menus } = fixture();
     initializePublicNavigation(doc);

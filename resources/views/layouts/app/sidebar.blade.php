@@ -10,6 +10,7 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
+            <div class="px-3 pb-3"><x-website-return-link /></div>
             <flux:sidebar.nav>
                 @can('viewAny', \App\Models\LetterDetail::class)
                     <flux:sidebar.item icon="envelope" :href="route('correspondence.index')" :current="request()->routeIs('correspondence.*')" wire:navigate>Persuratan</flux:sidebar.item>
@@ -80,6 +81,7 @@
         <!-- Mobile User Menu -->
         <flux:header class="lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+            <x-website-return-link class="ms-2" />
 
             <flux:spacer />
 

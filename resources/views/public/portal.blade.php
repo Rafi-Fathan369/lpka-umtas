@@ -1,5 +1,13 @@
 @extends('public.layout')
 @section('title', 'Portal')
 @section('content')
-<div class="public-container py-12"><p class="public-eyebrow">Akses sistem universitas</p><h1 class="public-page-title">Portal UMTAS</h1><p class="mt-5 text-zinc-600">Tautan resmi ke sistem eksternal. Setiap tautan dibuka pada tab baru.</p><ul class="mt-8 max-w-4xl divide-y divide-zinc-200">@forelse($links as $link)<li class="py-5"><a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer external" class="flex items-center justify-between gap-5 text-lg font-medium"><span>{{ $link->name }}<span class="sr-only"> (buka di tab baru)</span></span><span aria-hidden="true">↗</span></a>@if($link->description)<p class="mt-2 text-sm leading-relaxed text-zinc-600">{{ $link->description }}</p>@endif</li>@empty<li class="py-5 text-zinc-600">Tautan portal resmi sedang dilengkapi.</li>@endforelse</ul><div class="mt-6">{{ $links->links() }}</div></div>
+<div class="public-container public-page-shell">
+    <x-public-page-heading title="Portal UMTAS" eyebrow="Akses sistem universitas" description="Tautan resmi ke sistem eksternal. Setiap tautan dibuka pada tab baru." />
+    <div class="public-list-grid">
+        @forelse($links as $link)
+            <x-public-list-row :href="$link->url" :title="$link->name" :description="$link->description" :meta="parse_url($link->url, PHP_URL_HOST)" external />
+        @empty<x-public-empty>Tautan portal resmi sedang dilengkapi.</x-public-empty>@endforelse
+    </div>
+    <div class="public-pagination">{{ $links->links() }}</div>
+</div>
 @endsection

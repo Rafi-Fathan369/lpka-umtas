@@ -2,16 +2,14 @@
 @section('title', $questionnaire->title)
 @section('description', \Illuminate\Support\Str::limit($questionnaire->description ?? 'Kuesioner LPKA UMTAS.', 160))
 @section('content')
-<div class="public-container py-12">
+<div class="public-container public-page-shell">
     <div class="max-w-3xl">
-        <a class="public-text-link" href="{{ route('public.questionnaires') }}">Daftar kuesioner</a>
-        <h1 class="public-page-title">{{ $questionnaire->title }}</h1>
-        @if($questionnaire->description)<p class="mt-5 whitespace-pre-line leading-relaxed text-zinc-600">{{ $questionnaire->description }}</p>@endif
+        <x-public-page-heading :title="$questionnaire->title" eyebrow="Kuesioner LPKA" :description="$questionnaire->description" :back-url="route('public.questionnaires')" back-label="Daftar kuesioner" />
         <p class="mt-5 text-sm text-zinc-600">Pertanyaan bertanda wajib harus dijawab. Jawaban hanya tersedia bagi pengelola kuesioner.</p>
         @if($errors->any())
             <div role="alert" class="mt-6 border-l-2 border-red-600 pl-4 text-sm text-red-700"><p class="font-medium">Periksa jawaban berikut.</p><ul class="mt-2 list-inside list-disc">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>
         @endif
-        <form method="POST" action="{{ route('public.questionnaire-submit', $questionnaire->slug) }}" class="mt-8 space-y-8">
+        <form method="POST" action="{{ route('public.questionnaire-submit', $questionnaire->slug) }}" class="public-form mt-8 space-y-8">
             @csrf
             @if($questionnaire->access_type === 'PUBLIC')
                 <fieldset class="grid gap-4 border-b border-zinc-200 pb-6 sm:grid-cols-2">

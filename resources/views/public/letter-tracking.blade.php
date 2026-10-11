@@ -1,10 +1,10 @@
 @extends('public.layout')
 @section('title', 'Cek Status')
 @section('content')
-<div class="public-container py-12"><h1 class="public-page-title">Cek Status</h1>
+<div class="public-container public-page-shell"><x-public-page-heading title="Cek Status" eyebrow="Persuratan" description="Masukkan nomor tracking dan kunci dari tanda terima surat Anda." />
 @include('public.tracking-navigation', ['mode' => 'letter'])
 @include('service-master.feedback')
-<form action="{{ route('public.letter-track') }}" method="POST" class="mt-8 max-w-2xl space-y-5">@csrf
+<form action="{{ route('public.letter-track') }}" method="POST" class="public-form mt-8 max-w-2xl space-y-5">@csrf
 <div><label for="track-code" class="mb-2 block text-sm">Nomor Tracking</label><input id="track-code" name="tracking_code" required maxlength="40" class="w-full rounded-md border border-zinc-300 px-3 py-2"></div>
 <div><label for="track-secret" class="mb-2 block text-sm">Kunci tanda terima</label><input id="track-secret" name="receipt_secret" type="password" autocomplete="off" required maxlength="64" class="w-full rounded-md border border-zinc-300 px-3 py-2"></div>
 <button class="public-button public-button-primary" type="submit">Periksa Status</button></form>

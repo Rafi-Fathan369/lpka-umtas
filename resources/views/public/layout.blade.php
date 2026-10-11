@@ -11,7 +11,8 @@
 <body class="public-site bg-white text-zinc-900 antialiased">
     <a href="#main-content" class="public-skip">Lewati navigasi</a>
     @include('public.header')
-    <main id="main-content" tabindex="-1">@yield('content')</main>
+    <main id="main-content" tabindex="-1"@unless(request()->routeIs('home')) class="public-secondary"@endunless>@yield('content')</main>
     @include('public.footer')
+    @stack('public-scripts')
 </body>
 </html>

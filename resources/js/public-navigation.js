@@ -21,7 +21,7 @@ export function initializePublicNavigation(doc = document) {
     }, { capture: true, signal });
 
     doc.addEventListener('click', (event) => {
-        if (header.contains(event.target)) return;
+        if (header.contains(event.target) && !event.target.closest?.('a[href]')) return;
         dropdowns.forEach((menu) => { menu.open = false; });
         if (mobile) mobile.open = false;
     }, { signal });
