@@ -1,5 +1,6 @@
-<x-layouts::auth :title="__('Two-factor authentication')">
+<x-layouts::auth title="Verifikasi dua langkah">
     <div class="flex flex-col gap-6">
+        <x-auth-header title="Verifikasi dua langkah" description="Lengkapi verifikasi untuk melanjutkan akses akun Anda." />
         <div
             class="relative w-full h-auto"
             x-cloak
@@ -30,20 +31,16 @@
             }"
         >
             <div x-show="!showRecoveryInput">
-                <x-auth-header
-                    :title="__('Authentication code')"
-                    :description="__('Enter the authentication code provided by your authenticator application.')"
-                />
+                <h2 class="auth-subtitle">Kode autentikasi</h2>
+                <p class="auth-meta">Masukkan enam digit kode dari aplikasi autentikator Anda.</p>
             </div>
 
             <div x-show="showRecoveryInput">
-                <x-auth-header
-                    :title="__('Recovery code')"
-                    :description="__('Please confirm access to your account by entering one of your emergency recovery codes.')"
-                />
+                <h2 class="auth-subtitle">Kode pemulihan</h2>
+                <p class="auth-meta">Gunakan salah satu kode pemulihan yang telah Anda simpan.</p>
             </div>
 
-            <form method="POST" action="{{ route('two-factor.login.store') }}">
+            <form method="POST" action="{{ route('two-factor.login.store') }}" class="auth-form mt-5">
                 @csrf
 
                 <div class="space-y-5 text-center">
@@ -53,16 +50,17 @@
                                 x-model="code"
                                 length="6"
                                 name="code"
-                                label="OTP Code"
-                                label:sr-only
+                                label="Kode autentikasi"
                                 class="mx-auto"
                              />
                         </div>
                     </div>
 
-                    <div x-show="showRecoveryInput">
+                    <div id="auth-recovery-input" x-show="showRecoveryInput">
                         <div class="my-5">
-                            <flux:input
+                            <x-account-input
+                                id="challenge-recovery-code"
+                                label="Kode pemulihan"
                                 type="text"
                                 name="recovery_code"
                                 x-ref="recovery_code"
@@ -72,11 +70,6 @@
                             />
                         </div>
 
-                        @error('recovery_code')
-                            <flux:text color="red">
-                                {{ $message }}
-                            </flux:text>
-                        @enderror
                     </div>
 
                     <flux:button
@@ -84,17 +77,14 @@
                         type="submit"
                         class="w-full"
                     >
-                        {{ __('Continue') }}
+                        Lanjutkan
                     </flux:button>
                 </div>
 
-                <div class="mt-5 space-x-0.5 text-sm leading-5 text-center">
-                    <span class="opacity-50">{{ __('or you can') }}</span>
-                    <div class="inline font-medium underline cursor-pointer opacity-80">
-                        <span x-show="!showRecoveryInput" @click="toggleInput()">{{ __('login using a recovery code') }}</span>
-                        <span x-show="showRecoveryInput" @click="toggleInput()">{{ __('login using an authentication code') }}</span>
-                    </div>
-                </div>
+                <button type="button" class="auth-mode-toggle" @click="toggleInput()" aria-controls="auth-recovery-input" x-bind:aria-expanded="showRecoveryInput">
+                    <span x-show="!showRecoveryInput">Gunakan kode pemulihan</span>
+                    <span x-show="showRecoveryInput">Gunakan kode autentikasi</span>
+                </button>
             </form>
         </div>
     </div>

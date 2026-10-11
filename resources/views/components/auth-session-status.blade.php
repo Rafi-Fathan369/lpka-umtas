@@ -3,7 +3,7 @@
 ])
 
 @if ($status)
-    <div {{ $attributes->merge(['class' => 'font-medium text-sm text-green-600']) }}>
+    <div role="status" aria-live="polite" {{ $attributes->merge(['class' => 'account-feedback']) }}>
         {{ $status }}
     </div>
 @endif

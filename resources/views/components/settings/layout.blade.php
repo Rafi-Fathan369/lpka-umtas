@@ -1,20 +1,16 @@
-<div class="flex min-w-0 items-start gap-6 max-md:flex-col">
-    <div class="w-full shrink-0 pb-4 md:w-[180px]">
-        <flux:navlist aria-label="{{ __('Settings') }}">
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Profile') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
+<div class="account-settings">
+    <nav class="account-settings-navigation" aria-label="Pengaturan akun">
+        <flux:navlist>
+            <flux:navlist.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" icon="user" wire:navigate>Profil</flux:navlist.item>
+            <flux:navlist.item :href="route('security.edit')" :current="request()->routeIs('security.edit')" icon="shield-check" wire:navigate>Keamanan</flux:navlist.item>
+            <flux:navlist.item :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" icon="sun" wire:navigate>Tampilan</flux:navlist.item>
         </flux:navlist>
-    </div>
-
-    <flux:separator class="md:hidden" />
-
-    <div class="min-w-0 flex-1 self-stretch max-md:pt-6">
-        <flux:heading level="2" size="lg">{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
-
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
-        </div>
+    </nav>
+    <div class="account-settings-content">
+        <header>
+            <flux:heading level="2" size="lg">{{ $heading ?? '' }}</flux:heading>
+            <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
+        </header>
+        <div class="account-settings-fields">{{ $slot }}</div>
     </div>
 </div>
