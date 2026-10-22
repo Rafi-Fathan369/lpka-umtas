@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\PublicWebsite;
 
 use App\Http\Controllers\Controller;
+use App\Models\Division;
 use App\Models\Download;
 use App\Models\OrganizationMember;
 use App\Models\Ormawa;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\PublicSiteSetting;
+use App\Models\ServiceType;
 use App\Services\PublicWebsite\PublicMedia;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -29,10 +31,14 @@ class PublicAssetController extends Controller
     public function image(string $kind, string $identifier): BinaryFileResponse
     {
         [$record, $field] = match ($kind) {
+            'profile' => [Page::published()->where('slug', 'tentang-lpka')->where('slug', $identifier)->firstOrFail(), 'banner_image'],
+            'service' => [ServiceType::publiclyAvailable()->where('slug', $identifier)->firstOrFail(), 'photo_path'],
+            'services' => [PublicSiteSetting::where('key', 'institution')->where('key', $identifier)->firstOrFail(), 'services_hero_image'],
             'hero' => [PublicSiteSetting::where('key', 'institution')->where('key', $identifier)->firstOrFail(), 'hero_image'],
             'greeting' => [PublicSiteSetting::where('key', 'institution')->where('key', $identifier)->where('greeting_is_active', true)->whereNotNull('greeting_name')->whereNotNull('greeting_position')->whereNotNull('greeting_content')->firstOrFail(), 'greeting_photo'],
             'structure' => [PublicSiteSetting::where('key', 'institution')->where('key', $identifier)->firstOrFail(), 'structure_image'],
             'ormawa' => [Ormawa::active()->where('slug', $identifier)->firstOrFail(), 'logo'],
+            'division' => [Division::active()->where('slug', $identifier)->firstOrFail(), 'hero_image'],
             'post' => [Post::published()->where('slug', $identifier)->firstOrFail(), 'thumbnail'],
             'organization' => [OrganizationMember::where('is_active', true)->whereKey($identifier)->firstOrFail(), 'photo'],
             default => abort(404),

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['parent_id', 'division_id', 'name', 'position', 'photo', 'photo_alt', 'sort_order', 'is_active'])]
+#[Fillable(['parent_id', 'division_id', 'name', 'position', 'description', 'photo', 'photo_alt', 'photo_x', 'photo_y', 'sort_order', 'is_active'])]
 class OrganizationMember extends Model
 {
     /** @return BelongsTo<OrganizationMember, $this> */
@@ -30,6 +30,6 @@ class OrganizationMember extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'sort_order' => 'integer', 'parent_id' => 'integer'];
+        return ['is_active' => 'boolean', 'sort_order' => 'integer', 'parent_id' => 'integer', 'photo_x' => 'integer', 'photo_y' => 'integer'];
     }
 }

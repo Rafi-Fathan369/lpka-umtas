@@ -3,6 +3,7 @@
 use App\Livewire\Settings\Profile;
 use App\Models\Division;
 use App\Models\User;
+use App\Services\Integrations\GoogleOAuth;
 use Illuminate\Support\HtmlString;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
@@ -45,14 +46,24 @@ test('guest account forms use official institutional chrome accessible fields an
     assertInstitutionalAccountShell($dom);
     assertAccountInput($dom, $field, $autocomplete);
     expect($dom->query('//form[@method="POST"][@action="'.route($action).'"]/input[@name="_token"]')->length)->toBe(1);
-    $response->assertSee('Lembaga Pengembangan Kemahasiswaan dan Alumni')->assertSee('Universitas Muhammadiyah Tasikmalaya')->assertDontSee('Google');
+    $response->assertSee('Lembaga Pengembangan Kemahasiswaan dan Alumni')->assertSee('Universitas Muhammadiyah Tasikmalaya');
+    if (in_array($screen, ['login', 'register'], true) && app(GoogleOAuth::class)->configured()) {
+        $response->assertSee('Masuk dengan Google')->assertSee(route('google.redirect'), false);
+    } else {
+        $response->assertDontSee('data-google-login', false);
+    }
 })->with([
     ['login', 'login.store', 'login-email', 'email'],
     ['register', 'register.store', 'register-name', 'name'],
     ['password.request', 'password.email', 'recovery-email', 'email'],
 ]);
 
-test('login retains remember recovery registration and real supported passkey controls', function () {
+test('login offers Google and password without passkey controls while retaining recovery and registration', function () {
+    config([
+        'services.google.client_id' => 'login-design-client',
+        'services.google.client_secret' => 'login-design-secret',
+        'services.google.redirect' => 'http://localhost:8000/auth/google/callback',
+    ]);
     $response = $this->get(route('login'))->assertOk()->assertSee('Masuk ke LPKA');
     $dom = accountDesignDom($response->getContent());
     assertAccountInput($dom, 'login-password', 'current-password');
@@ -60,7 +71,11 @@ test('login retains remember recovery registration and real supported passkey co
         ->and($dom->query('//a[@href="'.route('password.request').'"]')->length)->toBe(1)
         ->and($dom->query('//a[@href="'.route('register').'"]')->length)->toBe(1)
         ->and($dom->query('//button[@aria-label="Toggle password visibility"]')->length)->toBe(1);
-    $response->assertSee(route('passkey.login-options'), false)->assertSee('x-if="supported"', false)->assertSee('Masuk dengan passkey');
+    $response->assertSee(route('google.redirect'), false)
+        ->assertSee('Masuk dengan Google')
+        ->assertSee(route('login.store'), false)
+        ->assertDontSee(route('passkey.login-options'), false)
+        ->assertDontSee('Masuk dengan passkey');
 });
 
 test('public registration preserves its exact fields without a privilege selector', function () {
@@ -174,12 +189,17 @@ test('account errors retain messages and explicit field associations without ech
 test('each role account screen keeps the repaired dashboard shell and contextual settings navigation', function (string $role, string $screen) {
     $division = $role === 'kepala_bagian' ? Division::factory()->create() : null;
     $actor = User::factory()->create(['division_id' => $division?->id])->assignRole($role);
-    $response = $this->actingAs($actor)->withSession(['auth.password_confirmed_at' => time()])->get(route($screen))->assertOk();
+    $this->actingAs($actor)->withSession(['auth.password_confirmed_at' => time()]);
+    if ($screen === 'appearance.edit') {
+        $this->get(route($screen))->assertRedirect(route('profile.edit'));
+        $screen = 'profile.edit';
+    }
+    $response = $this->get(route($screen))->assertOk();
     $dom = accountDesignDom($response->getContent());
     expect($dom->query('//body[contains(@class,"dashboard-app")]/div[@class="dashboard-shell"]/div[@class="dashboard-workspace"]/main')->length)->toBe(1)
         ->and($dom->query('//*[child::*[@data-flux-main]]')->length)->toBe(0)
         ->and($dom->query('//h1')->length)->toBe(1)
-        ->and($dom->query('//a[@data-website-return][@href="'.route('home').'"]')->length)->toBe(2)
+        ->and($dom->query('//a[@data-website-return][@href="'.route('home').'"]')->length)->toBe($role === 'super_admin' ? 1 : 2)
         ->and($dom->query('//nav[@aria-label="Pengaturan akun"]//a[@href="'.route($screen).'"][@data-current]')->length)->toBe(1)
         ->and($dom->query('//form[@action="'.route('logout').'"]/input[@name="_token"]')->length)->toBe(2);
     if ($screen === 'profile.edit') {
@@ -193,9 +213,8 @@ test('each role account screen keeps the repaired dashboard shell and contextual
         assertAccountInput($dom, 'account-current-password', 'current-password');
         assertAccountInput($dom, 'account-new-password', 'new-password');
         $response->assertSee('passkey-name')->assertSee('wire:click="enable"', false);
-    } else {
-        $response->assertSee('$flux.appearance', false)->assertSee('value="light"', false)->assertSee('value="dark"', false)->assertSee('value="system"', false);
     }
+    $response->assertDontSee('$flux.appearance', false)->assertDontSee('Ikuti perangkat');
 })->with([
     ['mahasiswa', 'profile.edit'], ['mahasiswa', 'security.edit'], ['mahasiswa', 'appearance.edit'],
     ['super_admin', 'profile.edit'], ['super_admin', 'security.edit'], ['super_admin', 'appearance.edit'],

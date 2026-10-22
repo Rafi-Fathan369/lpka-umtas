@@ -14,6 +14,9 @@ class ServiceIntakeAvailability
         if (! $service->isAvailable()) {
             return false;
         }
+        if ($service->usesAchievementRegister()) {
+            return true;
+        }
         if (! $service->acceptsInternalSubmissions()) {
             return $service->externalSubmissionUrl() !== null;
         }
@@ -25,7 +28,7 @@ class ServiceIntakeAvailability
         }
         if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE) {
             return $service->allow_guest && ! $service->is_confidential && $service->workflowSteps->isEmpty()
-                && ServiceType::available()->where('form_profile', 'CORRESPONDENCE')->count() === 1;
+                && ! ServiceType::available()->where('form_profile', 'CORRESPONDENCE')->whereKeyNot($service->id)->exists();
         }
 
         if ($service->form_profile === ServiceFormProfile::ORMAWA_SK && $service->requirements->where('is_required', true)->isEmpty()) {
@@ -69,6 +72,20 @@ class ServiceIntakeAvailability
                 foreach ($messages as $message) {
                     $missing[] = $message;
                 }
+            }
+        }
+        if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE) {
+            if (! $service->allow_guest) {
+                $missing[] = 'Kirim Surat memerlukan akses tamu.';
+            }
+            if ($service->is_confidential) {
+                $missing[] = 'Kirim Surat memakai jalur persuratan nonrahasia; ubah pengaturan kerahasiaannya.';
+            }
+            if ($service->workflowSteps->isNotEmpty()) {
+                $missing[] = 'Kirim Surat memakai klasifikasi dan disposisi, tanpa tahap persetujuan layanan.';
+            }
+            if (ServiceType::available()->where('form_profile', 'CORRESPONDENCE')->whereKeyNot($service->id)->exists()) {
+                $missing[] = 'Layanan Kirim Surat lain masih tersedia. Nonaktifkan layanan tersebut sebelum aktivasi.';
             }
         }
         if ($service->form_profile !== ServiceFormProfile::CORRESPONDENCE && $service->workflowSteps->isEmpty()) {

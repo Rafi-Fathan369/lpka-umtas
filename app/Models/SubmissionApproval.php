@@ -52,7 +52,7 @@ class SubmissionApproval extends Model
     /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approver_id');
+        return $this->belongsTo(User::class, 'approver_id')->withTrashed();
     }
 
     /** @return HasMany<SubmissionRevisionRequirement, $this> */

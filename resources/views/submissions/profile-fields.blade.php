@@ -12,7 +12,7 @@
         <flux:select name="ormawa_id" :label="$profile === \App\Enums\ServiceFormProfile::LPJ ? 'ORMAWA (opsional)' : 'ORMAWA (wajib sebelum dikirim)'">
             <option value="">Pilih jika terkait ORMAWA</option>
             @foreach ($ormawas as $ormawa)
-                <option value="{{ $ormawa->id }}" @selected(old('ormawa_id', $submission->ormawa_id ?? '') == $ormawa->id)>{{ $ormawa->name }}</option>
+                <option value="{{ $ormawa->id }}" @selected(old('ormawa_id', $submission->ormawa_id ?? auth()->user()?->ormawa_id ?? '') == $ormawa->id)>{{ $ormawa->name }}</option>
             @endforeach
         </flux:select>
     </div>

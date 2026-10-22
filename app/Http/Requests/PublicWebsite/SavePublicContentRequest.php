@@ -43,7 +43,10 @@ class SavePublicContentRequest extends FormRequest
         }
         abort_unless(is_string($id), 404);
 
-        return app(PublicContentRegistry::class)->model($this->section())->newQuery()->whereKey($id)->firstOrFail();
+        $record = app(PublicContentRegistry::class)->model($this->section())->newQuery()->whereKey($id)->firstOrFail();
+        abort_if($this->section() === 'services-page' && $record->getAttribute('key') !== 'institution', 404);
+
+        return $record;
     }
 
     public function section(): string
@@ -82,21 +85,39 @@ class SavePublicContentRequest extends FormRequest
         $slug = ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique($registry->model($section)->getTable(), 'slug')->ignore($record?->getKey())];
         $rules = match ($section) {
             'pages' => ['title' => ['required', 'string', 'max:255'], 'content' => $body, 'meta_description' => ['nullable', 'string', 'max:500'], 'is_active' => $active],
-            'divisions' => ['description' => $body, 'duties' => $body],
+            'divisions' => ['description' => $body, 'duties' => $body, 'hero_image' => $image, 'hero_alt' => ['nullable', 'required_with:hero_image', 'string', 'max:255']],
             'categories' => ['name' => ['required', 'string', 'max:255'], 'slug' => $slug],
             'faqs' => ['question' => ['required', 'string', 'max:255'], 'answer' => ['required', 'string', 'max:10000'], 'sort_order' => $order, 'is_active' => $active],
-            'organization' => ['name' => $short, 'position' => ['required', 'string', 'max:255'], 'parent_id' => ['nullable', 'integer', 'exists:organization_members,id'], 'division_id' => ['nullable', 'integer', 'exists:divisions,id'], 'photo' => $image, 'photo_alt' => ['nullable', 'required_with:photo', 'string', 'max:255'], 'sort_order' => $order, 'is_active' => $active],
+            'organization' => ['name' => $short, 'position' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:2000'], 'parent_id' => ['nullable', 'integer', 'exists:organization_members,id'], 'division_id' => ['nullable', 'integer', 'exists:divisions,id'], 'photo' => $image, 'photo_alt' => ['nullable', 'required_with:photo', 'string', 'max:255'], 'photo_x' => ['sometimes', 'integer', 'between:0,100'], 'photo_y' => ['sometimes', 'integer', 'between:0,100'], 'sort_order' => $order, 'is_active' => $active],
             'ormawas' => ['name' => ['required', 'string', 'max:255'], 'abbreviation' => $short, 'slug' => $slug, 'category' => ['required', Rule::enum(OrmawaCategory::class)], 'logo' => $image, 'logo_alt' => ['nullable', 'required_with:logo', 'string', 'max:255'], 'description' => $body, 'instagram_url' => ['nullable', 'string', 'max:2048', new SafeInstagramUrl], 'sort_order' => $order, 'is_active' => $active],
             'news' => ['title' => ['required', 'string', 'max:255'], 'slug' => $slug, 'category_id' => ['required', 'integer', 'exists:post_categories,id'], 'division_id' => ['nullable', 'integer', 'exists:divisions,id'], 'excerpt' => ['nullable', 'string', 'max:1000'], 'content' => ['required', 'string', 'max:50000'], 'thumbnail' => $image, 'thumbnail_alt' => ['nullable', 'required_with:thumbnail', 'string', 'max:255'], 'status' => ['required', Rule::in(['DRAFT', 'PUBLISHED'])], 'published_at' => ['nullable', 'required_if:status,PUBLISHED', 'date']],
             'links' => ['name' => ['required', 'string', 'max:255'], 'url' => ['nullable', 'required_if:is_active,1', 'required_if:is_active,true', 'url:http,https', 'max:2048'], 'description' => $body, 'sort_order' => $order, 'is_active' => $active],
             'downloads' => ['title' => ['required', 'string', 'max:255'], 'slug' => $slug, 'description' => $body, 'category' => $short, 'file' => [$record ? 'nullable' : 'required', 'file', 'max:20480', 'extensions:pdf,docx,xlsx'], 'is_active' => $active, 'published_at' => ['nullable', 'required_if:is_active,1', 'required_if:is_active,true', 'date']],
+            'services-page' => ['services_hero_image' => $image, 'services_hero_alt' => ['nullable', 'required_with:services_hero_image', 'string', 'max:255'], 'services_hero_x' => ['required', 'integer', 'between:0,100'], 'services_hero_y' => ['required', 'integer', 'between:0,100'], 'services_hero_shade' => ['required', 'integer', 'between:0,70']],
             'settings' => ['institution_name' => ['required', 'string', 'max:255'], 'hero_title' => $short, 'short_description' => ['nullable', 'string', 'max:500'], 'hero_image' => $image, 'hero_alt' => ['nullable', 'required_with:hero_image', 'string', 'max:255'], 'greeting_name' => $short, 'greeting_position' => $short, 'greeting_content' => $body, 'greeting_photo' => $image, 'greeting_photo_alt' => ['nullable', 'required_with:greeting_photo', 'string', 'max:255'], 'greeting_is_active' => ['sometimes', 'boolean'], 'structure_image' => $image, 'structure_image_alt' => ['nullable', 'required_with:structure_image', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:50'], 'address' => $body, 'office_hours' => $short],
             default => abort(404),
         };
+        if ($section === 'pages') {
+            $profileRules = [
+                'goals' => $body, 'role_content' => $body, 'activities' => $body,
+                'functions' => $body, 'programs' => $body, 'banner_image' => $image,
+                'banner_alt' => ['nullable', 'required_with:banner_image', 'string', 'max:255'],
+                'banner_x' => ['sometimes', 'integer', 'between:0,100'],
+                'banner_y' => ['sometimes', 'integer', 'between:0,100'],
+            ];
+            $allowed = $registry->fields($section, $record);
+            foreach ($profileRules as $field => $rule) {
+                $rules[$field] = isset($allowed[$field]) ? $rule : ['prohibited'];
+            }
+            if (! isset($allowed['banner_image'])) {
+                $rules['remove_banner_image'] = ['prohibited'];
+                $rules['reuse_banner_image'] = ['prohibited'];
+            }
+        }
         foreach (['file_path', 'stored_name', 'original_name', 'mime_type', 'file_size', 'uploaded_by', 'author_id', 'key'] as $metadata) {
             $rules[$metadata] = ['prohibited'];
         }
-        foreach ($registry->uploadFields($section) as $field) {
+        foreach ($registry->uploadFields($section, $record) as $field) {
             if ($field !== 'file') {
                 $rules['remove_'.$field] = ['sometimes', 'boolean'];
                 $rules['reuse_'.$field] = ['nullable', 'string', 'regex:/^[a-f0-9]{64}$/D'];

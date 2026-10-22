@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\Division;
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 
 function r6Dump(): string
@@ -369,6 +372,55 @@ test('file audit covers current historical and unpublished references and retain
     $this->artisan('lpka:files-audit')->assertExitCode(1);
     r6DatabaseFake();
     expect(fn () => app(ManagedBackup::class)->create(true))->toThrow(BackupFailure::class, 'references are missing');
+});
+
+test('file audit retains inactive division heroes and detects missing referenced bytes', function () {
+    $division = Division::factory()->create(['is_active' => false, 'hero_image' => 'media/division.jpg']);
+    mkdir($this->r6Temporary.'/public_media/media');
+    file_put_contents($this->r6Temporary.'/public_media/media/division.jpg', 'retained division bytes');
+    $domains = app(BackupFilesystem::class)->roots();
+    $inventory = fn () => collect($domains)->mapWithKeys(fn ($settings, $domain) => [$domain => app(BackupFilesystem::class)->inventory($settings['root'])])->all();
+    $references = app(BackupFileReferences::class);
+    $report = $references->audit(DB::connection(), $domains, $inventory());
+    expect($report['public_media'])->toBe(['referenced' => 1, 'missing' => 0, 'invalid' => 0, 'size_mismatch' => 0, 'unreferenced' => 0]);
+    unlink($this->r6Temporary.'/public_media/media/division.jpg');
+    expect($references->audit(DB::connection(), $domains, $inventory())['public_media']['missing'])->toBe(1)
+        ->and($division->fresh()->hero_image)->toBe('media/division.jpg');
+});
+
+test('profile photos join authoritative backup references without adding a storage domain', function () {
+    $user = User::factory()->create();
+    $path = 'avatars/'.$user->id.'/'.str_repeat('a', 40).'.jpg';
+    $user->forceFill(['avatar_path' => $path])->save();
+    Storage::disk('public_media')->put($path, 'controlled-photo-fixture');
+    $files = app(BackupFilesystem::class);
+    $domains = $files->roots();
+    $inventories = [];
+    foreach ($domains as $domain => $settings) {
+        $inventories[$domain] = $files->inventory($settings['root']);
+    }
+    $report = app(BackupFileReferences::class)->audit(DB::connection(), $domains, $inventories);
+    expect($report['public_media']['referenced'])->toBe(1)->and($report['public_media']['missing'])->toBe(0);
+    unset($inventories['public_media'][$path]);
+    $report = app(BackupFileReferences::class)->audit(DB::connection(), $domains, $inventories);
+    expect($report['public_media']['missing'])->toBe(1);
+});
+
+test('service photos remain authoritative backup references including inactive service owners', function () {
+    $service = ServiceType::factory()->create(['is_active' => false]);
+    $path = 'media/'.str_repeat('b', 40).'.jpg';
+    $service->forceFill(['photo_path' => $path])->save();
+    Storage::disk('public_media')->put($path, 'controlled-service-photo');
+    $files = app(BackupFilesystem::class);
+    $domains = $files->roots();
+    $inventories = [];
+    foreach ($domains as $domain => $settings) {
+        $inventories[$domain] = $files->inventory($settings['root']);
+    }
+    $references = app(BackupFileReferences::class);
+    expect($references->audit(DB::connection(), $domains, $inventories)['public_media']['referenced'])->toBe(1);
+    unset($inventories['public_media'][$path]);
+    expect($references->audit(DB::connection(), $domains, $inventories)['public_media']['missing'])->toBe(1);
 });
 
 test('backup manifest console log and audit never contain credentials or private content', function () {

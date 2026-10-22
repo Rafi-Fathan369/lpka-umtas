@@ -70,6 +70,7 @@ class DashboardQuery
             'role' => $role,
             'division' => $role === 'kepala_bagian' ? $user->division : null,
             'metrics' => $metrics,
+            'adminOverview' => $role === 'super_admin' ? app(AdminOverviewQuery::class)->execute($user) : null,
             'filters' => $filters,
             'recentSubmissions' => $recent->with(['serviceType:id,name', 'division:id,name', 'currentWorkflowStep:id,name'])
                 ->latest('created_at')->orderByDesc('id')->paginate(8, ['id', 'service_type_id', 'division_id', 'current_workflow_step_id', 'tracking_code', 'title', 'status', 'submitted_at', 'created_at'], 'submissions_page')->withQueryString(),

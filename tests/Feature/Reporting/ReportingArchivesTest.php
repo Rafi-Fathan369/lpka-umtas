@@ -392,7 +392,7 @@ test('Phase 8 navigation is internal and query counts stay bounded as archives g
     $division = Division::factory()->create();
     $archive = reportArchive($division);
     $admin = reportActor();
-    $this->actingAs($admin)->get(route('report-archives.index'))->assertOk()->assertSee('Laporan & Arsip')->assertSee('Audit');
+    $this->actingAs($admin)->get(route('report-archives.index'))->assertOk()->assertSee(route('administration.index'), false)->assertSee(route('report-archives.index'), false)->assertSee('Audit');
     $this->actingAs(reportActor('kepala_bagian', $division))->get(route('report-archives.index'))->assertOk()->assertDontSee('href="'.route('audit.index').'"', false);
     $this->actingAs(reportActor('mahasiswa'))->get(route('dashboard'))->assertOk()->assertDontSee('Laporan & Arsip')->assertDontSee('href="'.route('audit.index').'"', false);
     DB::enableQueryLog();

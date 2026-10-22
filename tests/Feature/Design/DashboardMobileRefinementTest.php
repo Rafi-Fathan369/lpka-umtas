@@ -35,7 +35,8 @@ test('all four roles share labelled mobile records and preserve actual values an
     $dom = mobileRefinementDom($response->getContent());
     expect($dom->query('//meta[@name="viewport"][@content="width=device-width, initial-scale=1.0"]')->length)->toBe(1)
         ->and($dom->query('//header//*[@class="dashboard-header-identity"]')->length)->toBe(1)
-        ->and($dom->query('//header//a[@data-website-return][@href="'.route('home').'"][not(@*[name()="wire:navigate"])]')->length)->toBe(1);
+        ->and($dom->query('//header//a[@data-website-return][@href="'.route('home').'"][not(@*[name()="wire:navigate"])]')->length)->toBe($role === 'super_admin' ? 0 : 1)
+        ->and($dom->query('//*[@data-flux-sidebar]//a[@data-website-return]')->length)->toBe(1);
     $recent = $dom->query('//table[@aria-label="Pengajuan terbaru"]')->item(0);
     expect($recent)->not->toBeNull()
         ->and($dom->query('ancestor::*[contains(@class,"dashboard-table--records")]', $recent)->length)->toBe(1)
@@ -89,17 +90,16 @@ test('service mobile records retain every availability and management field', fu
     $dom = mobileRefinementDom($response->getContent());
     $row = $dom->query('//table//tbody/tr[td/a[@href="'.route('services.edit', $service).'"]]')->item(0);
     expect($row)->not->toBeNull()
-        ->and($dom->query('./td[@role="cell"]', $row)->length)->toBe(6)
-        ->and($dom->query('./td/span[@class="dashboard-record-label"]', $row)->length)->toBe(5);
+        ->and($dom->query('./td[@role="cell"]', $row)->length)->toBe(5)
+        ->and($dom->query('./td/span[@class="dashboard-record-label"]', $row)->length)->toBe(4);
     $response->assertSee('Diizinkan')->assertSee('Rahasia')->assertSee('Kelola');
 });
 
-test('appearance choice remains available while the workspace explains its fixed light presentation', function () {
+test('legacy appearance URL leads to the two-tab light account workspace', function () {
     $actor = User::factory()->create()->assignRole('mahasiswa');
-    $response = $this->actingAs($actor)->get(route('appearance.edit'))->assertOk();
-    $response->assertSee('Ruang kerja LPKA menggunakan tampilan terang pada semua ukuran layar.')
-        ->assertSee('$flux.appearance', false)->assertSee('value="light"', false)
-        ->assertSee('value="dark"', false)->assertSee('value="system"', false);
+    $this->actingAs($actor)->get(route('appearance.edit'))->assertRedirect(route('profile.edit'));
+    $response = $this->get(route('profile.edit'))->assertOk();
+    $response->assertSee('Profil saya')->assertSee('Keamanan')->assertDontSee('$flux.appearance', false)->assertDontSee('Ikuti perangkat');
 });
 
 test('two factor setup retains its real qr code without dark preference inversion on the light surface', function () {

@@ -25,7 +25,7 @@ class AdministrativeArchiveController extends Controller
 
         $filters = $request->validated();
         $data = Gate::allows('viewAny', AdministrativeDocumentEntry::class) ? $query->execute($actor, $filters)
-            : ['entries' => new LengthAwarePaginator([], 0, 20), 'ormawas' => collect(), 'filters' => $filters];
+            : ['entries' => new LengthAwarePaginator([], 0, 20), 'ormawas' => collect(), 'divisions' => collect(), 'filters' => $filters];
         $data['outgoing'] = Gate::allows('viewAny', InternalTask::class) ? app(InternalTaskQuery::class)->outgoing($actor, $filters) : null;
 
         return view('administrative-archive.index', $data);

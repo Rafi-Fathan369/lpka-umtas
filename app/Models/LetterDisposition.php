@@ -52,13 +52,13 @@ class LetterDisposition extends Model
     /** @return BelongsTo<User, $this> */
     public function recipient(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'recipient_id');
+        return $this->belongsTo(User::class, 'recipient_id')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */
     public function issuer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'issued_by');
+        return $this->belongsTo(User::class, 'issued_by')->withTrashed();
     }
 
     /** @return BelongsTo<Division, $this> */

@@ -18,7 +18,7 @@ class SaveDraftSubmissionMetadataAction
             $submission = Submission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('update', $submission);
             $core = Validator::make($data, ['title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:10000']])->validate();
-            $metadata = app(SubmissionProfileRules::class)->metadata($submission->form_profile, $data, $actor, false);
+            $metadata = app(SubmissionProfileRules::class)->metadata($submission->form_profile, $data, $actor, false, (bool) $submission->getAttribute('proposal_v5'));
             $submission->update($core + $metadata);
             $submission->histories()->create(['user_id' => $actor->id, 'action' => 'DRAFT_METADATA_UPDATED', 'from_status' => 'DRAFT', 'to_status' => 'DRAFT']);
         });

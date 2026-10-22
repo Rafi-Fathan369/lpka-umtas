@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if(! request()->routeIs('profile.edit', 'security.edit')) class="dark" @endif>
     <head>@include('partials.head')</head>
-    <body class="dashboard-app min-h-screen">
+    <body class="dashboard-app min-h-screen {{ auth()->user()->hasRole('super_admin') && !auth()->user()->hasAnyRole(['mahasiswa', 'kepala_bagian']) ? 'premium-admin-app' : '' }}">
         <a class="dashboard-skip-link" href="#dashboard-content">Lewati ke konten</a>
         <div class="dashboard-shell">
             <flux:sidebar id="dashboard-sidebar" collapsible="mobile" role="complementary" aria-label="Navigasi dashboard">
@@ -18,9 +18,12 @@
                     <strong>{{ $navigationRoleLabel }}</strong>
                     @if($navigationRole === 'kepala_bagian')<p>{{ auth()->user()->division?->name }}</p>@else<p>Ruang kerja LPKA UMTAS</p>@endif
                 </div>
-                <div class="px-3"><x-website-return-link /></div>
+                @if($navigationRole !== 'super_admin')<div class="px-3"><x-website-return-link /></div>@endif
                 @include('layouts.app.navigation')
                 <flux:spacer />
+                @if($navigationRole === 'super_admin')
+                    <div class="admin-sidebar-footer"><button type="button" class="premium-sidebar-toggle hidden lg:flex" data-premium-collapse aria-expanded="true" aria-label="Ciutkan sidebar"><x-sidebar-icon name="chevron"/><span>Ciutkan sidebar</span></button><a href="{{ route('home') }}" class="admin-nav-link" data-website-return><x-sidebar-icon name="external"/><span>Kembali ke Website</span></a></div>
+                @endif
                 <div class="hidden lg:block"><x-desktop-user-menu :name="auth()->user()->name" /></div>
             </flux:sidebar>
             <div class="dashboard-workspace">
@@ -28,7 +31,7 @@
                     <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Buka navigasi dashboard" aria-controls="dashboard-sidebar" aria-expanded="false" />
                     <div class="dashboard-header-title"><a class="dashboard-header-identity" href="{{ route('dashboard') }}" wire:navigate>LPKA UMTAS</a><strong>{{ $title ?? 'Dashboard' }}</strong><span>LPKA UMTAS · {{ $navigationRoleLabel }}</span></div>
                     <flux:spacer />
-                    <div class="hidden lg:block"><a href="{{ route('notifications.index') }}" class="flex min-h-11 items-center gap-2 text-sm" wire:navigate><flux:icon.bell class="size-4" /><span>Notifikasi @if($unreadCount)<span aria-label="{{ $unreadCount }} belum dibaca">({{ $unreadCount }})</span>@endif</span></a></div>
+                    <a href="{{ route('notifications.index') }}" class="dashboard-notification-bell" aria-label="Notifikasi{{ $unreadCount ? ', '.$unreadCount.' belum dibaca' : '' }}" wire:navigate><x-sidebar-icon name="bell"/>@if($unreadCount)<span class="dashboard-notification-count" aria-hidden="true">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>@endif</a>
                     <div class="dashboard-mobile-account lg:hidden">
                         <flux:dropdown position="bottom" align="end">
                             <flux:profile :initials="auth()->user()->initials()" :chevron="false" aria-label="Menu akun" />
@@ -40,7 +43,8 @@
                             </flux:menu>
                         </flux:dropdown>
                     </div>
-                    <div class="dashboard-mobile-return lg:hidden"><x-website-return-link /></div>
+                    @if($navigationRole !== 'super_admin')<div class="dashboard-mobile-return lg:hidden"><x-website-return-link /></div>@endif
+                    <x-management-loading />
                 </flux:header>
                 {{ $slot }}
             </div>

@@ -551,7 +551,7 @@ test('private original PDF is absent from public downloads assets and storage UR
 
 test('public service directs every account to single correspondence form and AI catalog uses only master facts', function () {
     $this->get(route('public.service', $this->service->slug))->assertOk()->assertSee(route('public.letter-create'))->assertDontSee('Ajukan sebagai tamu');
-    $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $this->service->slug))->assertOk()->assertSee('Kirim Surat')->assertDontSee('Ajukan sebagai mahasiswa');
+    $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $this->service->slug))->assertOk()->assertSee('Kirim Surat')->assertDontSee('Ajukan Sekarang');
     [$letter] = r5Letter();
     $document = app(KnowledgeCatalog::class)->resolve('service', $this->service->id);
     expect($document->content)->toContain('Kirim Surat')->not->toContain('Perihal privat');

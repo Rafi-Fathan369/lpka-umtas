@@ -189,6 +189,19 @@ test('Escape cancels dialog and a later submit asks again', () => {
     f.submit(); assert.equal(f.dialog.open, true);
 });
 
+test('distinct workflow decision buttons show the selected action and retain exact posted intent', () => {
+    const f = fixture();
+    f.submitter.name = 'decision';
+    f.submitter.value = 'rejected';
+    f.submitter.textContent = 'Tolak pengajuan';
+    initializeDashboard(f.doc); f.submit();
+    assert.equal(f.description.textContent, 'Periksa tindakan ini? Keputusan: Tolak pengajuan.');
+    assert.equal(f.proceed.hasAttribute('data-danger'), true);
+    f.proceed.emit('click');
+    assert.equal(f.submissions.length, 1);
+    assert.equal(f.submissions[0].submitter.value, 'rejected');
+});
+
 test('unsupported dialog uses native confirmation and preserves rejection or original submitter', () => {
     for (const confirmed of [false, true]) {
         const f = fixture(); f.dialog.showModal = undefined;

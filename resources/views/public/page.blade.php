@@ -15,6 +15,11 @@
                 </a>
                 <figcaption>{{ $site->structure_image_alt }} <span>Buka gambar untuk melihat ukuran penuh.</span></figcaption>
             @else
+                @if(isset($members) && $members->isNotEmpty())
+                    <section aria-label="Bagan internal LPKA">
+                        @include('public.organization-tree', ['parentId' => null, 'visited' => []])
+                    </section>
+                @endif
                 <x-public-empty>Gambar struktur organisasi resmi belum tersedia.</x-public-empty>
             @endif
         </figure>

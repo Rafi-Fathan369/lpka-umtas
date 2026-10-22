@@ -45,7 +45,7 @@ test('secondary public routes share semantic headings breadcrumbs and the offici
         ->and($dom->query('//footer//img[contains(@class,"public-brand-logo")]')->length)->toBe(1)
         ->and($dom->query('//nav[@aria-label="Navigasi publik mobile"]//a[@href="'.route('login').'"]')->length)->toBe(1);
 })->with([
-    ['public.profile', ['tentang-lpka']], ['public.profile', ['visi-misi']],
+    ['public.profile', ['tentang-lpka']],
     ['public.profile', ['struktur-organisasi']], ['public.profile', ['tugas-fungsi']],
     ['public.division', ['penalaran-minat-dan-bakat']],
     ['public.division', ['kewirausahaan-dan-inkubator-bisnis']],
@@ -57,13 +57,14 @@ test('secondary public routes share semantic headings breadcrumbs and the offici
     ['public.letter-create', []], ['public.letter-tracking', []], ['guest-submissions.create', []],
 ]);
 
-test('every dashboard role has a direct website return in sidebar and mobile header and can return to dashboard', function (string $role) {
+test('every role can return to the website with the admin return kept in the sidebar footer', function (string $role) {
     $actor = User::factory()->create(['division_id' => $role === 'kepala_bagian' ? Division::active()->firstOrFail()->id : null])->assignRole($role);
     $response = $this->actingAs($actor)->get(route('dashboard'))->assertOk();
     $dom = publicPagesDocument($response->getContent());
     $links = $dom->query('//a[@data-website-return]');
-    expect($links->length)->toBe(2)
-        ->and($dom->query('//header//a[@data-website-return]')->length)->toBe(1);
+    expect($links->length)->toBe($role === 'super_admin' ? 1 : 2)
+        ->and($dom->query('//header//a[@data-website-return]')->length)->toBe($role === 'super_admin' ? 0 : 1)
+        ->and($dom->query('//*[@data-flux-sidebar]//a[@data-website-return]')->length)->toBe(1);
     foreach ($links as $link) {
         expect(trim($link->textContent))->toBe('Kembali ke Website')
             ->and($link->getAttribute('href'))->toBe(route('home'))
@@ -75,7 +76,7 @@ test('every dashboard role has a direct website return in sidebar and mobile hea
     $this->get(route('dashboard'))->assertOk();
 })->with(['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka']);
 
-test('structure displays only the valid configured image at its original ratio with full size access', function () {
+test('structure supplements the interactive diagram with a valid image at its original ratio and full size access', function () {
     $path = Storage::disk('public_media')->putFileAs('media', UploadedFile::fake()->image('structure.png', 900, 1400), 'structure.png');
     $setting = PublicSiteSetting::where('key', 'institution')->firstOrFail();
     $setting->update(['structure_image' => $path, 'structure_image_alt' => 'Struktur resmi dari CMS']);
@@ -89,7 +90,7 @@ test('structure displays only the valid configured image at its original ratio w
         ->and($link->getAttribute('rel'))->toBe('noopener noreferrer');
     $this->get($link->getAttribute('href'))->assertOk();
     $setting->update(['structure_image' => 'media/missing.png']);
-    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Gambar struktur organisasi resmi belum tersedia.');
+    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Bagan internal LPKA')->assertDontSee('public-structure-image');
     $this->get(route('public.image', ['structure', 'institution']))->assertNotFound();
 });
 
@@ -104,7 +105,7 @@ test('division rows retain actual descriptions destinations and escaped CMS text
         ->assertSee('&lt;script&gt;', false)->assertDontSee('<script>privateText()', false);
     expect($division->fresh()->getAttributes())->toEqual($before);
     $this->get(route('public.profile', $page->slug))->assertOk()->assertSee($page->content);
-    expect(publicPagesDocument($response->getContent())->query('//section[@aria-labelledby="division-services"]//a//h3')->length)->toBe(1);
+    expect(publicPagesDocument($response->getContent())->query('//section[@id="division-services"]//a//h3')->length)->toBe(1);
 });
 
 test('service detail exposes responsive requirement metadata while guest intake retains all payload fields', function () {

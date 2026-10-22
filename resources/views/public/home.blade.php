@@ -1,17 +1,16 @@
 @extends('public.layout')
 @section('title', 'Beranda')
 @section('content')
-<div class="public-home">
+<div class="public-home home-focused">
     @include('public.home.hero')
-    <div class="public-container home-editorial-band">
+    <div class="public-container home-welcome-band">
         @include('public.home.greeting')
-        @include('public.home.agenda')
     </div>
-    <div class="home-highlights-band">
-        <div class="public-container home-highlights-grid">
-            @include('public.home.news')
-            @include('public.home.organizations')
-        </div>
+    <div class="public-container home-news-band">
+        @include('public.home.news')
+    </div>
+    <div class="home-calendar-band">
+        <div class="public-container">@include('public.home.agenda')</div>
     </div>
 </div>
 @endsection

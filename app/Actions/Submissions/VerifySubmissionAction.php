@@ -9,8 +9,8 @@ class VerifySubmissionAction
 {
     public function __construct(private AdvanceSubmissionWorkflowAction $advance) {}
 
-    public function execute(Submission $submission, User $actor, ?string $notes = null): Submission
+    public function execute(Submission $submission, User $actor, ?string $notes = null, ?string $route = null): Submission
     {
-        return $this->advance->execute($submission, $actor, 'approved', $notes, verification: true);
+        return $this->advance->execute($submission, $actor, 'approved', $notes, verification: true, route: $route);
     }
 }

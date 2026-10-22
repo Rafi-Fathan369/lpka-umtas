@@ -1,0 +1,20 @@
+@php
+    $labels = ['approved' => 'Proposal disetujui', 'confirmation' => 'Konfirmasi kegiatan', 'verification' => 'Verifikasi tanggal', 'upload' => 'Menunggu LPJ', 'due_soon' => 'Mendekati tenggat', 'late' => 'Terlambat', 'review' => 'LPJ diperiksa', 'complete' => 'LPJ selesai'];
+    $icons = ['approved' => 'check-badge', 'confirmation' => 'calendar-days', 'verification' => 'clipboard-document-check', 'upload' => 'arrow-up-tray', 'due_soon' => 'clock', 'late' => 'exclamation-triangle', 'review' => 'document-magnifying-glass', 'complete' => 'archive-box'];
+@endphp
+<x-layouts::app :title="auth()->user()->hasRole('super_admin') ? 'Pengajuan & LPJ' : 'Proposal & LPJ'">
+    <div class="dashboard-page av3-page plj-monitor mx-auto max-w-7xl space-y-6">
+        <header class="plj-monitor-heading"><div><p class="plj-eyebrow">KEGIATAN & PERTANGGUNGJAWABAN</p><x-dashboard-heading>Proposal & LPJ</x-dashboard-heading><p class="av3-muted mt-2">{{ auth()->user()->hasRole('mahasiswa') ? 'Pantau kegiatan dan laporan milik Anda.' : 'Monitor proposal, konfirmasi kegiatan, dan LPJ dalam satu tampilan.' }}</p></div><a href="{{ route('dashboard') }}" class="av3-button av3-button-soft">Dashboard</a></header>
+        @include('submissions.navigation')
+        <nav class="plj-metrics" aria-label="Filter tahapan Proposal dan LPJ">@foreach($labels as $key => $label)<a class="plj-metric {{ in_array($key, ['late']) ? 'plj-danger' : ($key === 'due_soon' ? 'plj-warning' : '') }}" href="{{ route('submissions.proposals', ['stage' => $key]) }}" @if(($filters['stage'] ?? '') === $key) aria-current="page" @endif><flux:icon :name="$icons[$key]" class="size-5"/><strong>{{ number_format($counts[$key]) }}</strong><span>{{ $label }}</span></a>@endforeach</nav>
+        <p class="plj-help">Kategori dapat bertumpang tindih. Mendekati tenggat: sisa ≤48 jam. Terlambat mencakup LPJ belum dikirim atau pengiriman pertama melewati tenggat; revisi tidak mengubah waktu kirim pertama.</p>
+        <form method="GET" class="plj-filters"><flux:input name="q" label="Judul atau kode proposal" :value="$filters['q'] ?? ''" maxlength="100"/><flux:select name="stage" label="Tahap"><option value="">Semua tahapan</option>@foreach($labels as $key => $label)<option value="{{ $key }}" @selected(($filters['stage'] ?? '') === $key)>{{ $label }}</option>@endforeach</flux:select><button class="plj-button" type="submit">Terapkan filter</button><a class="av3-link" href="{{ route('submissions.proposals') }}">Reset</a></form>
+        <div class="plj-records">@forelse($rows as $row) @php
+            $stage = $row->stage();
+            $rowTone = $row->isLate() || in_array($stage, ['rejected', 'proposal_rejected']) ? 'danger' : (in_array($stage, ['due_soon', 'revision', 'proposal_revision']) ? 'warning' : ($stage === 'complete' ? 'success' : 'info'));
+        @endphp
+            <article class="plj-record plj-{{ $rowTone }}"><span class="plj-record-icon"><flux:icon.document-text class="size-6"/></span><div><p class="plj-eyebrow">{{ $row->proposal->tracking_code }}</p><h2><a href="{{ route('submissions.show', $row->proposal) }}">{{ $row->proposal->title }}</a></h2><p class="plj-help">{{ $row->proposal->user?->name }} · {{ $row->proposal->serviceType->name }}</p><span class="plj-badge">{{ \App\Models\ProposalFollowUp::labels()[$stage] }}</span>@if($row->lpj && $row->isLate()) <span class="plj-badge plj-danger">Dikirim terlambat</span>@endif</div><div class="plj-record-date">@if($row->due_at)<span>Batas LPJ</span><strong>{{ $row->due_at->setTimezone('Asia/Jakarta')->format('d M Y') }}</strong><small>23.59 WIB</small>@else<span>Tanggal belum diverifikasi</span>@endif</div><a class="plj-button plj-button-soft" href="{{ route('submissions.show', $row->proposal) }}">Buka<flux:icon.arrow-right class="size-4"/></a></article>
+        @empty<x-management-empty title="Belum ada proposal yang sesuai" description="Alur LPJ berlaku untuk proposal baru setelah kebijakan layanan diaktifkan. Proposal historis tetap tersedia di pengajuan sebelumnya."/>@endforelse</div>
+        {{ $rows->links() }}
+    </div>
+</x-layouts::app>

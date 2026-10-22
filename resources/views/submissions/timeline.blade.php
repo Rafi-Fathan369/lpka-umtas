@@ -1,5 +1,13 @@
 @php
     $historyLabels = [
+        'PROPOSAL_ROUTED' => 'Jalur penerusan Proposal ditetapkan',
+        'PDF_REVIEW_SUBMITTED' => 'Review dokumen dan tindakan pemeriksa tersimpan',
+        'ADMIN_FOLLOW_UP_UPDATED' => 'Tindak lanjut administrasi diperbarui',
+        'ACTIVITY_COMPLETION_CONFIRMED' => 'Tanggal selesai kegiatan dikonfirmasi',
+        'ACTIVITY_DATE_CORRECTION_REQUESTED' => 'Perbaikan tanggal kegiatan diminta',
+        'ACTIVITY_COMPLETION_VERIFIED' => 'Tanggal kegiatan dan tenggat LPJ diverifikasi',
+        'PROPOSAL_LPJ_LINKED' => 'LPJ dikirim dan dihubungkan ke proposal',
+        'LINKED_LPJ_ACCEPTED' => 'LPJ diterima dan arsip terhubung',
         'CREATED' => 'Pengajuan dibuat', 'FILE_UPLOADED' => 'Versi dokumen diunggah',
         'SUBMITTED' => 'Pengajuan dikirim', 'ADMIN_VERIFIED' => 'Verifikasi administrasi selesai',
         'REVISION_REQUESTED' => 'Pemohon diminta melakukan revisi', 'REVISION_UPLOADED' => 'Dokumen revisi diunggah',

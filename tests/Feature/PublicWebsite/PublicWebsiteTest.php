@@ -45,7 +45,7 @@ beforeEach(function () {
 
 test('homepage has the complete accessible institutional navigation and no internal archive link', function () {
     $response = $this->get(route('home'))->assertOk();
-    foreach (['Beranda', 'Profil', 'Tentang LPKA', 'Visi &amp; Misi', 'Struktur Organisasi', 'Tugas &amp; Fungsi', 'Bagian', 'Layanan', 'Ajukan Layanan', 'Cek Status', 'Panduan', 'FAQ', 'Berita', 'Kuesioner', 'Portal', 'Unduhan', 'Kontak', 'Login'] as $label) {
+    foreach (['Beranda', 'Profil', 'Tentang LPKA', 'Struktur Organisasi', 'Tugas &amp; Fungsi', 'Bagian', 'Layanan', 'Ajukan Layanan', 'Cek Status', 'Panduan', 'FAQ', 'Berita', 'Kuesioner', 'Portal', 'Unduhan', 'Kontak', 'Login'] as $label) {
         $response->assertSee($label, false);
     }
     $response->assertSee('lang="id"', false)->assertSee('Lewati navigasi')->assertSee('aria-label="Navigasi utama"', false)
@@ -58,7 +58,7 @@ test('homepage has the complete accessible institutional navigation and no inter
 
 test('every phase six public page works without authentication', function (string $url) {
     $this->get($url)->assertOk();
-})->with(['/', '/profil/tentang-lpka', '/profil/visi-misi', '/profil/struktur-organisasi', '/profil/tugas-fungsi', '/layanan', '/layanan/panduan', '/layanan/faq', '/berita', '/portal', '/unduhan', '/kontak', '/kuesioner', '/pengajuan/cek-status']);
+})->with(['/', '/profil/tentang-lpka', '/profil/struktur-organisasi', '/profil/tugas-fungsi', '/layanan', '/layanan/panduan', '/layanan/faq', '/berita', '/portal', '/unduhan', '/kontak', '/kuesioner', '/pengajuan/cek-status']);
 
 test('active services and their ordered requirements appear without inactive service leakage', function () {
     $active = ServiceType::factory()->create(['name' => 'Layanan aktif publik', 'allow_guest' => true]);
@@ -81,7 +81,7 @@ test('authenticated mahasiswa service calls to action reuse the existing submiss
     $service = ServiceType::factory()->create(['allow_guest' => true]);
     $service->workflowSteps()->create(['step_order' => 1, 'role_key' => 'super_admin', 'name' => 'Verifikasi', 'is_required' => true]);
     $student = User::factory()->create()->assignRole('mahasiswa');
-    $this->actingAs($student)->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan sebagai mahasiswa')
+    $this->actingAs($student)->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan Sekarang')
         ->assertSee(route('submissions.create', ['service_type_id' => $service->id]), false)->assertDontSee('Ajukan sebagai tamu');
 });
 
@@ -186,8 +186,8 @@ test('profile faq organization and contact content are maintainable escaped and 
     $this->get(route('public.faq'))->assertDontSee('Pertanyaan nonaktif');
     OrganizationMember::create(['position' => 'Jabatan nonaktif', 'name' => 'Nama nonaktif', 'is_active' => false]);
     $before = OrganizationMember::orderBy('id')->get()->toArray();
-    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Gambar struktur organisasi resmi belum tersedia.')
-        ->assertDontSee('Wakil Rektor III')->assertDontSee('Kepala Bagian PMB')->assertDontSee('Nama nonaktif');
+    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Bagan internal LPKA')
+        ->assertDontSee('Wakil Rektor III')->assertSee('Kepala Bagian PMB')->assertDontSee('Nama nonaktif');
     expect(OrganizationMember::orderBy('id')->get()->toArray())->toBe($before);
     PublicSiteSetting::where('key', 'institution')->firstOrFail()->update(['email' => 'kontak@example.test', 'address' => 'Alamat resmi konfigurasi']);
     $this->get(route('public.contact'))->assertOk()->assertSee('kontak@example.test')->assertSee('Alamat resmi konfigurasi')->assertDontSee('<form', false);
@@ -271,8 +271,8 @@ test('draft images are private and published images support alt text without svg
 
 test('organization editing prevents cycles and fixed institutional content cannot be created arbitrarily', function () {
     $this->actingAs(publicAdmin());
-    $root = OrganizationMember::where('position', 'Wakil Rektor III')->firstOrFail();
-    $child = OrganizationMember::where('position', 'Kepala LPKA')->firstOrFail();
+    $root = OrganizationMember::where('position', 'Kepala LPKA')->firstOrFail();
+    $child = OrganizationMember::where('position', 'Kepala Bagian PMB')->firstOrFail();
     $this->put(route('public-content.update', ['organization', $root->getKey()]), ['position' => 'Wakil Rektor III', 'parent_id' => $child->getKey(), 'sort_order' => 1, 'is_active' => 1])->assertSessionHasErrors('parent_id');
     $this->post(route('public-content.store', 'pages'), ['title' => 'General CMS'])->assertForbidden();
     $page = Page::firstOrFail();
@@ -286,5 +286,5 @@ test('public seeders are repeatable preserve edits and do not invent personnel o
     $this->seed(PublicWebsiteSeeder::class);
     expect($page->fresh()->getAttribute('content'))->toBe('Visi resmi hasil edit')->and($page->fresh()->getAttribute('is_active'))->toBeFalse()
         ->and(OrganizationMember::whereNotNull('name')->count())->toBe(0)->and(QuickLink::published()->count())->toBe(0)
-        ->and(Page::count())->toBe(5)->and(OrganizationMember::count())->toBe(5);
+        ->and(Page::count())->toBe(5)->and(OrganizationMember::count())->toBe(4);
 });

@@ -452,8 +452,8 @@ test('homepage includes only bounded chronological upcoming or ongoing public ag
     r4Agenda(extra: ['title' => 'Nonaktif beranda', 'is_active' => false]);
     $category = PostCategory::create(['name' => 'Berita resmi', 'slug' => 'berita-resmi']);
     $news = Post::create(['category_id' => $category->id, 'title' => 'Berita tetap tampil', 'slug' => 'berita-tetap', 'content' => 'Isi berita', 'status' => 'PUBLISHED', 'published_at' => now()->subHour()]);
-    $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="agenda-heading"', 'Sedang berlangsung', 'Agenda urut 0', 'Agenda urut 2', 'Berita terbaru', 'Berita tetap tampil', 'id="ormawa-heading"', 'Portal UMTAS'], false)
-        ->assertDontSee('Agenda urut 3')->assertDontSee('Sudah lewat')->assertDontSee('Rahasia beranda')->assertDontSee('Nonaktif beranda')->assertSee('Lihat Semua<span class="sr-only"> Agenda</span>', false);
+    $this->get(route('home'))->assertOk()->assertSeeInOrder(['Berita terbaru', 'Berita tetap tampil', 'id="agenda-heading"', 'Sedang berlangsung', 'Agenda urut 0', 'Agenda urut 2', 'Portal UMTAS'], false)
+        ->assertDontSee('id="ormawa-heading"', false)->assertDontSee('Agenda urut 3')->assertDontSee('Sudah lewat')->assertDontSee('Rahasia beranda')->assertDontSee('Nonaktif beranda')->assertSee('href="'.route('public.agendas').'" class="home-more-link">Lihat semua agenda', false);
     $this->get(route('public.news'))->assertOk()->assertSee($news->title);
     $this->get(route('public.article', $news->slug))->assertOk()->assertSee('Isi berita');
 });
@@ -464,7 +464,8 @@ test('public desktop mobile navigation and empty states work while internal menu
     $student = User::factory()->create()->assignRole('mahasiswa');
     $this->actingAs($student)->get(route('dashboard'))->assertOk()->assertDontSee('Agenda &amp; Kalender', false)->assertDontSee(route('agendas.index'), false);
     $admin = User::factory()->create()->assignRole('super_admin');
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee(route('agendas.index'), false);
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee(route('administration.index'), false);
+    $this->get(route('administration.index'))->assertOk()->assertSee(route('agendas.index'), false);
 });
 
 test('additive agenda migrations can run twice on a populated separate SQLite schema', function () {
@@ -569,7 +570,7 @@ test('database foreign keys retain linked agendas and files while deleted actors
     $file = $agenda->currentFile;
     expect(fn () => DB::transaction(fn () => DB::table('divisions')->where('id', $division->id)->delete()))->toThrow(QueryException::class);
     expect(fn () => DB::transaction(fn () => DB::table('agendas')->where('id', $agenda->id)->delete()))->toThrow(QueryException::class);
-    $admin->delete();
+    $admin->forceDelete();
     expect($agenda->fresh()->getAttribute('created_by'))->toBeNull()->and($agenda->fresh()->getAttribute('updated_by'))->toBeNull()->and($file->fresh()->getAttribute('uploaded_by'))->toBeNull()->and(AuditLog::where('event', 'AGENDA_CREATED')->exists())->toBeTrue();
     Storage::disk('agenda_attachments')->assertExists($file->file_path);
 });

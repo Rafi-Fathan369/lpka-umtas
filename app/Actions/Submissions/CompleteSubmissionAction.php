@@ -39,6 +39,12 @@ class CompleteSubmissionAction
                 throw new AuthorizationException;
             }
         }
+        if ($submission->proposalFollowUp()->exists() || $submission->getAttribute('proposal_v5')) {
+            app(SyncAdministrativeDocumentsAction::class)->execute($submission, $actor);
+            $this->notifier->applicant($submission, 'proposal_approved', 'APPROVED', 'Proposal disetujui. Setelah kegiatan berlangsung, konfirmasikan tanggal selesai aktual melalui halaman proposal.');
+
+            return $submission;
+        }
         $submission->update(['status' => 'COMPLETED', 'current_workflow_step_id' => null, 'completed_at' => now()]);
         $submission->histories()->create([
             'user_id' => $actor->id, 'action' => 'COMPLETED', 'from_status' => $fromStatus, 'to_status' => 'COMPLETED',
@@ -47,6 +53,10 @@ class CompleteSubmissionAction
             app(SyncAdministrativeDocumentsAction::class)->execute($submission, $actor);
         }
         $this->notifier->applicant($submission, 'completed', 'COMPLETED', 'Pengajuan Anda telah selesai.');
+        $link = $submission->parentProposalLink;
+        if ($link) {
+            $link->proposal->histories()->create(['user_id' => $actor->id, 'action' => 'LINKED_LPJ_ACCEPTED', 'from_status' => 'APPROVED', 'to_status' => 'APPROVED', 'notes' => 'LPJ '.$submission->tracking_code.' diterima melalui persetujuan akhir workflow LPJ. Arsip terhubung dengan proposal ini.']);
+        }
 
         return $submission;
     }

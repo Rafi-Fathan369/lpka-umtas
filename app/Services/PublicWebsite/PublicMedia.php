@@ -54,6 +54,13 @@ class PublicMedia
     public function recoverable(): array
     {
         $references = [];
+        if (DB::getSchemaBuilder()->hasColumn('service_types', 'photo_path')) {
+            foreach (DB::table('service_types')->whereNotNull('photo_path')->pluck('photo_path') as $reference) {
+                if (is_string($reference)) {
+                    $references[$reference] = true;
+                }
+            }
+        }
         $registry = app(PublicContentRegistry::class);
         foreach (PublicContentRegistry::SECTIONS as $section) {
             foreach ($registry->fields($section) as $field => $definition) {

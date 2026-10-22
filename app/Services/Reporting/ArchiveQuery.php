@@ -40,7 +40,7 @@ class ArchiveQuery
             $query->where(fn (Builder $q) => $q->where('title', 'like', '%'.$filters['q'].'%')->orWhere('document_number', 'like', '%'.$filters['q'].'%'));
         }
 
-        return ['archives' => $query->with(['division:id,name', 'reportType:id,name'])->latest('created_at')->latest('id')->paginate(20)->withQueryString(),
+        return ['archives' => $query->with(['division:id,name', 'reportType:id,name', 'uploader:id,name'])->withMax('files', 'version')->latest('created_at')->latest('id')->paginate(20)->withQueryString(),
             'types' => ReportType::orderBy('name')->get(['id', 'name', 'is_active']), 'filters' => $filters,
             'divisions' => Division::query()->when($this->access->divisionScoped($user), fn (Builder $q) => $q->whereKey($user->division_id))->orderBy('name')->get(['id', 'name'])];
     }

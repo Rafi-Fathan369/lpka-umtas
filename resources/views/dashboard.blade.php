@@ -9,7 +9,10 @@
     $statusLabels = ['DRAFT' => 'Draf', 'SUBMITTED' => 'Menunggu pemeriksaan', 'IN_REVIEW' => 'Dalam peninjauan', 'REVISION_REQUIRED' => 'Perlu revisi', 'REVISED' => 'Revisi dikirim', 'APPROVED' => 'Disetujui', 'REJECTED' => 'Ditolak', 'COMPLETED' => 'Selesai'];
 @endphp
 <x-layouts::app :title="$titles[$role]">
-    <div class="dashboard-page mx-auto max-w-7xl space-y-8" data-dashboard-role="{{ $role }}">
+    <div class="dashboard-page {{ $role === 'super_admin' ? 'v4-overview' : '' }} mx-auto max-w-7xl space-y-8" data-dashboard-role="{{ $role }}">
+        @if($role === 'super_admin')
+            @include('dashboards.premium')
+        @else
         <header class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <x-dashboard-heading class="text-2xl font-semibold tracking-tight">{{ $titles[$role] }}</x-dashboard-heading>
@@ -22,6 +25,7 @@
                 <p class="dashboard-context-label">{{ $role === 'kepala_bagian' ? $division?->name : ($role === 'mahasiswa' ? 'Pengajuan dan dokumen milik Anda' : ($role === 'kepala_lpka' ? 'Keputusan sesuai alur layanan yang dikonfigurasi' : 'Verifikasi dan administrasi layanan')) }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
+                @can('viewAny', \App\Models\Achievement::class)<flux:button :href="route('achievements.index', $role === 'kepala_lpka' ? ['tab' => 'analytics'] : [])" size="sm" wire:navigate>{{ $role === 'mahasiswa' ? 'Prestasi Saya' : 'Prestasi Mahasiswa' }}</flux:button>@endcan
                 @if ($role === 'mahasiswa')
                     @can('create', \App\Models\Submission::class)<flux:button :href="route('submissions.create')" variant="primary" size="sm" wire:navigate>Buat Pengajuan</flux:button>@endcan
                     @can('viewAny', \App\Models\Submission::class)<flux:button :href="route('submissions.index')" size="sm" wire:navigate>Pengajuan Saya</flux:button>@endcan
@@ -30,12 +34,23 @@
                 @endif
             </div>
         </header>
+        @if($proposalSummary !== null)<a class="plj-dashboard-link" href="{{ route('submissions.proposals') }}"><span><strong>Proposal & LPJ kegiatan</strong><p>{{ $proposalSummary['total'] }} proposal terhubung · {{ $proposalSummary['pending'] }} tanggal menunggu verifikasi · {{ $proposalSummary['late'] }} terlambat.</p></span><span class="plj-button plj-button-soft">Buka monitoring<flux:icon.arrow-right class="size-4"/></span></a>@endif
 
-        <dl class="dashboard-metrics" aria-label="Ringkasan pengajuan">
+        <dl class="{{ $role === 'super_admin' ? 'av3-metrics' : 'dashboard-metrics' }}" aria-label="Ringkasan pengajuan">
             @foreach ($metricLabels as $key => $label)
+                @if($role === 'super_admin')
+                    <x-admin-metric :label="$key === 'queue' ? 'Menunggu pemeriksaan Anda' : $label" :value="$metrics[$key]" :tone="match($key) { 'queue', 'submitted' => 'amber', 'revision_required' => 'violet', 'completed' => 'teal', 'rejected' => 'red', default => 'blue' }" :icon="match($key) { 'completed' => 'check-circle', 'queue' => 'inbox-stack', 'revision_required' => 'pencil-square', default => 'document-text' }" />
+                @else
                 <div><dt class="text-sm text-zinc-600 dark:text-zinc-300">{{ $label }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums">{{ number_format($metrics[$key], 0, ',', '.') }}</dd></div>
+                @endif
             @endforeach
+            @if($role === 'super_admin')
+                @if($adminOverview['total_services'] !== null)<x-admin-metric label="Total layanan" :value="$adminOverview['total_services']" icon="squares-2x2" />@endif
+                @if($adminOverview['active_services'] !== null)<x-admin-metric label="Layanan aktif" :value="$adminOverview['active_services']" icon="squares-2x2" tone="teal" />@endif
+                @if($adminOverview['users'] !== null)<x-admin-metric label="Pengguna terdaftar" :value="$adminOverview['users']" icon="users" tone="violet" />@endif
+            @endif
         </dl>
+        @if($role === 'super_admin')@include('dashboards.admin-priorities')@include('dashboards.status-visual')@endif
 
         @if ($queue !== null)
             <section class="space-y-3" aria-labelledby="queue-heading">
@@ -78,6 +93,7 @@
 
         @if ($notifications !== null)
             <section class="space-y-3" aria-labelledby="notifications-heading"><div class="flex items-center justify-between gap-3"><h2 id="notifications-heading" class="text-lg font-semibold">Notifikasi terbaru</h2><a href="{{ route('notifications.index') }}" class="text-sm underline underline-offset-4">Semua notifikasi</a></div><ol class="divide-y divide-zinc-200 dark:divide-zinc-700">@forelse ($notifications as $notification)<li class="flex flex-wrap items-start justify-between gap-3 py-3"><div><p class="text-sm font-medium">{{ $notification->data['message'] ?? 'Pembaruan pengajuan.' }}</p><p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $notification->created_at->format('d/m/Y H:i') }} · {{ $notification->read_at ? 'Sudah dibaca' : 'Belum dibaca' }}</p></div><form method="POST" action="{{ route('notifications.open', $notification->id) }}">@csrf<flux:button type="submit" size="sm">Buka pengajuan</flux:button></form></li>@empty<li class="py-5 text-sm text-zinc-600 dark:text-zinc-300">Belum ada notifikasi.</li>@endforelse</ol>{{ $notifications->links() }}</section>
+        @endif
         @endif
     </div>
 </x-layouts::app>

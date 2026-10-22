@@ -36,13 +36,13 @@ class InternalTask extends Model
     /** @return BelongsTo<User, $this> */
     public function issuer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'issued_by');
+        return $this->belongsTo(User::class, 'issued_by')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */
     public function assignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assigned_to');
+        return $this->belongsTo(User::class, 'assigned_to')->withTrashed();
     }
 
     /** @return HasMany<InternalTaskFileVersion, $this> */

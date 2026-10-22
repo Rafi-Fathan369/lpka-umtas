@@ -1,0 +1,17 @@
+.wa-settings .v5-heading p { max-width:40rem; font-size:.875rem; line-height:1.7; color:#60758b; margin-top:.75rem; }
+.wa-settings-card { padding:1.5rem; border:1px solid #d9e3ed; border-radius:10px; background:#fff; }
+.wa-settings-card .v5-form { margin:0; max-width:none; }
+.wa-settings-notice { padding:.8rem 1rem; margin-bottom:1.25rem; border-left:3px solid #ac7c31; background:#fcf7ed; font-size:.8125rem; line-height:1.7; }
+.wa-settings-feedback { font-size:.8rem; line-height:1.7; color:#52677f; }
+.wa-test-icon { width:18px; height:18px; flex:none; }
+.public-whatsapp { position:fixed; right:max(20px,env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:25; display:inline-flex; align-items:center; gap:.6rem; min-height:46px; padding:.7rem 1rem; border:1px solid #146444; border-radius:10px; background:#146444; color:#fff; font-size:.8125rem; font-weight:600; line-height:1.2; text-decoration:none; box-shadow:0 2px 6px #123d3026; transition:background 180ms,transform 180ms; }
+.public-whatsapp svg { width:22px; height:22px; flex:none; }
+.public-whatsapp:hover { color:#fff; background:#0c5136; transform:translateY(-2px); }
+.public-whatsapp:focus-visible { outline:3px solid #b28b39; outline-offset:4px; }
+.has-public-whatsapp { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+.public-site:has(.public-mobile-nav[open]) .public-whatsapp,.public-site:has(dialog[open]) .public-whatsapp { visibility:hidden; pointer-events:none; }
+@media(max-width:640px) { .public-whatsapp { right:max(12px,env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom)); min-height:44px; padding:.65rem .85rem; } .wa-settings-card { padding:1rem; } .wa-settings .av3-actions { flex-wrap:wrap; } }
+@media(prefers-reduced-motion:reduce) { .public-whatsapp { transition:none; } .public-whatsapp:hover { transform:none; } }
+@media print { .public-whatsapp { display:none; } .has-public-whatsapp { padding-bottom:0; } }
+
+.public-site .public-whatsapp:hover { text-decoration:none; }

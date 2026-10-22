@@ -36,6 +36,26 @@ class BackupFileReferences
             $report[$domain] = ['referenced' => 0, 'missing' => 0, 'invalid' => 0, 'size_mismatch' => 0, 'unreferenced' => 0];
         }
         $sources = self::SOURCES;
+        if ($connection->getSchemaBuilder()->hasTable('achievements') || $connection->getSchemaBuilder()->hasTable('achievement_files')) {
+            $sources['achievement_files'] = ['submissions', ['file_path'], 'file_size'];
+        }
+        // Profile banners are optional for compatibility with older backup generations.
+        if ($connection->getSchemaBuilder()->hasColumn('pages', 'banner_image')) {
+            $sources['pages'] = ['public_media', ['banner_image'], null];
+        }
+        if ($connection->getSchemaBuilder()->hasColumn('service_types', 'photo_path')) {
+            $sources['service_types'] = ['public_media', ['photo_path'], null];
+        }
+        if ($connection->getSchemaBuilder()->hasColumn('users', 'avatar_path')) {
+            $sources['users'] = ['public_media', ['avatar_path'], null];
+        }
+        if ($connection->getSchemaBuilder()->hasColumn('public_site_settings', 'services_hero_image')) {
+            $sources['public_site_settings'][1][] = 'services_hero_image';
+        }
+        // Older backup generations predate the optional public division hero.
+        if ($connection->getSchemaBuilder()->hasColumn('divisions', 'hero_image')) {
+            $sources['divisions'] = ['public_media', ['hero_image'], null];
+        }
         // Pre-V2 backups remain recoverable. When the task domain exists, its retained
         // files become authoritative; an absent version table fails the check below.
         if ($connection->getSchemaBuilder()->hasTable('internal_tasks') || $connection->getSchemaBuilder()->hasTable('internal_task_file_versions')) {

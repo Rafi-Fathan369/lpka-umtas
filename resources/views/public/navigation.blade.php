@@ -1,17 +1,17 @@
 <ul class="public-nav-list {{ $mobile ? 'public-nav-list-mobile' : 'public-nav-list-desktop' }}">
     <li><a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Beranda</a></li>
     <li>
-        <details class="public-dropdown" @if(request()->routeIs('public.profile')) data-active @endif>
+        <details class="public-dropdown" @if(request()->routeIs('public.profile', 'public.greeting')) data-active @endif>
             <summary>Profil</summary>
             <ul class="public-dropdown-list">
-                @foreach(['tentang-lpka' => 'Tentang LPKA', 'visi-misi' => 'Visi & Misi', 'struktur-organisasi' => 'Struktur Organisasi', 'tugas-fungsi' => 'Tugas & Fungsi'] as $slug => $label)
+                @foreach(['tentang-lpka' => 'Tentang LPKA', 'struktur-organisasi' => 'Struktur Organisasi', 'tugas-fungsi' => 'Tugas & Fungsi'] as $slug => $label)
                     <li><a href="{{ route('public.profile', $slug) }}" @if(request()->routeIs('public.profile') && request()->route('slug') === $slug) aria-current="page" @endif>{{ $label }}</a></li>
                 @endforeach
             </ul>
         </details>
     </li>
     <li>
-        <details class="public-dropdown" @if(request()->routeIs('public.division')) data-active @endif>
+        <details class="public-dropdown" @if(request()->routeIs('public.division', 'public.ormawas', 'public.ormawa')) data-active @endif>
             <summary>Bagian</summary>
             <ul class="public-dropdown-list">
                 @forelse($publicDivisions as $division)
@@ -28,17 +28,6 @@
             <ul class="public-dropdown-list">
                 @foreach(['public.services' => 'Ajukan Layanan', 'guest-submissions.tracking' => 'Cek Status', 'public.guide' => 'Panduan', 'public.faq' => 'FAQ'] as $destination => $label)
                     <li><a href="{{ route($destination) }}" @if(request()->routeIs($destination)) aria-current="page" @endif>{{ $label }}</a></li>
-                @endforeach
-            </ul>
-        </details>
-    </li>
-    <li>
-        <details class="public-dropdown" @if(request()->routeIs('public.ormawas', 'public.ormawa')) data-active @endif>
-            <summary>ORMAWA</summary>
-            <ul class="public-dropdown-list">
-                <li><a href="{{ route('public.ormawas') }}">Semua ORMAWA</a></li>
-                @foreach(\App\Enums\OrmawaCategory::cases() as $category)
-                    <li><a href="{{ route('public.ormawas', ['kategori' => $category->value]) }}">{{ $category->label() }}</a></li>
                 @endforeach
             </ul>
         </details>

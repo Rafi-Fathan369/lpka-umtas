@@ -84,13 +84,13 @@ class Agenda extends Model
         });
     }
 
-    /** @return Attribute<never, DateTimeInterface|string|null> */
+    /** @return Attribute<CarbonImmutable, DateTimeInterface|string|null> */
     protected function startAt(): Attribute
     {
         return Attribute::make(set: fn (DateTimeInterface|string|null $value) => $this->utcValue($value));
     }
 
-    /** @return Attribute<never, DateTimeInterface|string|null> */
+    /** @return Attribute<CarbonImmutable|null, DateTimeInterface|string|null> */
     protected function endAt(): Attribute
     {
         return Attribute::make(set: fn (DateTimeInterface|string|null $value) => $this->utcValue($value));
@@ -127,13 +127,13 @@ class Agenda extends Model
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        return $this->belongsTo(User::class, 'updated_by')->withTrashed();
     }
 
     /** @return HasMany<AgendaFileVersion, $this> */

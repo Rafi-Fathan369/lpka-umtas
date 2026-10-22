@@ -43,8 +43,8 @@ test('dashboard chrome provides official branding semantic content and authorize
         ->and($dom->query('//h1')->length)->toBe(1)
         ->and($dom->query('//*[@data-dashboard-role="'.$role.'"]')->length)->toBe(1)
         ->and($dom->query('//*[@data-flux-sidebar]//img[@src="'.asset('images/branding/lpka-logo.png').'"][@width="1881"][@height="1881"]')->length)->toBe(1)
-        ->and($dom->query('//*[@data-flux-sidebar]//a[@href="'.route('dashboard').'"][@data-current]')->length)->toBe(1)
-        ->and($dom->query('//a[@data-website-return][@href="'.route('home').'"]')->length)->toBe(2)
+        ->and($dom->query('//*[@data-flux-sidebar]//a[@href="'.route('dashboard').'"][@aria-current="page"]')->length)->toBe(1)
+        ->and($dom->query('//a[@data-website-return][@href="'.route('home').'"]')->length)->toBe($role === 'super_admin' ? 1 : 2)
         ->and($dom->query('//dialog[@aria-labelledby="dashboard-confirm-title"][@aria-describedby="dashboard-confirm-description"]')->length)->toBe(1)
         ->and($dom->query('//*[@data-flux-sidebar-toggle][@aria-label]')->length)->toBe(1)
         ->and($dom->query('//form[@action="'.route('logout').'"]/input[@name="_token"]')->length)->toBe(2);
@@ -56,7 +56,7 @@ test('dashboard chrome provides official branding semantic content and authorize
             ->and($dom->query($menus.'[@href="'.route('workflow.queue').'"]')->length)->toBe(0);
         $response->assertSee('Layanan dan tindak lanjut')->assertSee('Riwayat pengajuan');
     } else {
-        $response->assertSee('Ruang kerja operasional');
+        $response->assertSee($role === 'super_admin' ? 'Fokus pada langkah berikutnya.' : 'Ruang kerja operasional');
         if ($role !== 'super_admin') {
             expect($dom->query($menus.'[@href="'.route('services.index').'"]')->length)->toBe(0)
                 ->and($dom->query($menus.'[@href="'.route('public-content.index', 'news').'"]')->length)->toBe(0);
@@ -93,7 +93,12 @@ test('existing management screens expose one page heading breadcrumbs and access
     $this->seed(PublicWebsiteSeeder::class);
     $actor = User::factory()->create()->assignRole('super_admin');
     $this->withSession(['auth.password_confirmed_at' => time()]);
-    $response = $this->actingAs($actor)->get(route($routeName, $parameters))->assertOk();
+    $this->actingAs($actor);
+    if ($routeName === 'appearance.edit') {
+        $this->get(route($routeName))->assertRedirect(route('profile.edit'));
+        $routeName = 'profile.edit';
+    }
+    $response = $this->get(route($routeName, $parameters))->assertOk();
     $dom = dashboardDesignDom($response->getContent());
     assertDashboardOwnedShell($dom);
     expect($dom->query('//h1')->length)->toBe(1)

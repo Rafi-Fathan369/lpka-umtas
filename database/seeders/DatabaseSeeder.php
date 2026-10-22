@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             ServiceMasterSeeder::class,
             PublicWebsiteSeeder::class,
             ReportTypeSeeder::class,
+            AchievementOptionSeeder::class,
         ]);
     }
 }

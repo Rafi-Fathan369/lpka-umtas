@@ -12,11 +12,12 @@
 
     <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
         <form method="POST" wire:submit="deleteUser" class="space-y-6">
+            @error('account')<p role="alert" class="text-sm text-red-700">{{ $message }}</p>@enderror
             <div>
                 <flux:heading level="2" size="lg">Konfirmasi penghapusan akun</flux:heading>
 
                 <flux:subheading>
-                    {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                    Penghapusan permanen hanya tersedia untuk akun tanpa relasi historis. Jika memiliki pengajuan, unggahan, keputusan atau audit aktivitas, hubungi Super Admin untuk penonaktifan; dokumen dan riwayat tetap dipertahankan. Masukkan kata sandi untuk mengonfirmasi.
                 </flux:subheading>
             </div>
 

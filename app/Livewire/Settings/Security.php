@@ -3,9 +3,12 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
+use App\Models\AuditLog;
 use Exception;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -74,7 +77,8 @@ class Security extends Component
      */
     public function mount(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
-        $this->canManageTwoFactor = Features::canManageTwoFactorAuthentication();
+        $confirmed = Auth::user()->has_local_password && time() - (int) session('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800);
+        $this->canManageTwoFactor = Features::canManageTwoFactorAuthentication() && $confirmed;
 
         if ($this->canManageTwoFactor) {
             if (Fortify::confirmsTwoFactorAuthentication() && is_null(auth()->user()->two_factor_confirmed_at)) {
@@ -85,7 +89,7 @@ class Security extends Component
             $this->requiresConfirmation = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
-        $this->canManagePasskeys = Features::canManagePasskeys();
+        $this->canManagePasskeys = Features::canManagePasskeys() && $confirmed;
 
         if ($this->canManagePasskeys) {
             $this->loadPasskeys();
@@ -97,6 +101,7 @@ class Security extends Component
      */
     public function updatePassword(): void
     {
+        abort_unless(Auth::user()->canAccessApplication() && Auth::user()->has_local_password, 403);
         try {
             $validated = $this->validate([
                 'current_password' => $this->currentPasswordRules(),
@@ -122,6 +127,7 @@ class Security extends Component
      */
     public function loadPasskeys(): void
     {
+        $this->requireConfirmation();
         $this->passkeys = Auth::user()->passkeys()
             ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
             ->latest()
@@ -141,6 +147,7 @@ class Security extends Component
      */
     public function confirmDelete(int $passkeyId): void
     {
+        $this->requireConfirmation();
         $passkey = Auth::user()->passkeys()->findOrFail($passkeyId);
 
         $this->deletingPasskeyId = $passkey->id;
@@ -153,6 +160,7 @@ class Security extends Component
      */
     public function deletePasskey(DeletePasskey $deletePasskey): void
     {
+        $this->requireConfirmation();
         if (! $this->deletingPasskeyId) {
             return;
         }
@@ -181,6 +189,7 @@ class Security extends Component
      */
     public function enable(EnableTwoFactorAuthentication $enableTwoFactorAuthentication): void
     {
+        $this->requireConfirmation();
         $enableTwoFactorAuthentication(auth()->user());
 
         if (! $this->requiresConfirmation) {
@@ -230,6 +239,7 @@ class Security extends Component
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
     {
+        $this->requireConfirmation();
         $this->validate();
 
         $confirmTwoFactorAuthentication(auth()->user(), $this->code);
@@ -254,6 +264,7 @@ class Security extends Component
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        $this->requireConfirmation();
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->twoFactorEnabled = false;
@@ -308,5 +319,45 @@ class Security extends Component
             'description' => __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.'),
             'buttonText' => __('Continue'),
         ];
+    }
+
+    private function requireConfirmation(): void
+    {
+        abort_unless(Auth::user()->canAccessApplication() && Auth::user()->has_local_password
+            && time() - (int) session('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800), 423);
+    }
+
+    #[Computed]
+    public function googleConnected(): bool
+    {
+        return Auth::user()->externalIdentities()->where('provider', 'google')->exists();
+    }
+
+    #[Computed]
+    public function lastLogin(): ?string
+    {
+        $date = AuditLog::where('actor_user_id', Auth::id())->where('event', 'LOGIN')->latest('created_at')->first()?->getAttribute('created_at');
+
+        return $date ? $date->setTimezone('Asia/Jakarta')->format('d M Y, H:i').' WIB' : null;
+    }
+
+    public function sendPasswordSetup(): void
+    {
+        abort_unless(Auth::user()->canAccessApplication() && Auth::user()->hasVerifiedEmail() && $this->googleConnected(), 403);
+        $key = 'account-password-setup:'.Auth::id();
+        abort_if(RateLimiter::tooManyAttempts($key, 3), 429);
+        RateLimiter::hit($key, 300);
+        $status = Password::sendResetLink(['email' => Auth::user()->email]);
+        if ($status === Password::ResetThrottled) {
+            $this->addError('passwordSetup', 'Tautan baru saja dikirim. Tunggu sebentar sebelum mencoba lagi.');
+
+            return;
+        }
+        if ($status !== Password::ResetLinkSent) {
+            $this->addError('passwordSetup', 'Tautan belum dapat dikirim. Coba lagi atau hubungi pengelola.');
+
+            return;
+        }
+        Flux::toast(variant: 'success', text: 'Tautan pengaturan kata sandi dikirim ke email akun Anda.');
     }
 }

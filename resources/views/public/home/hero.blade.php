@@ -7,7 +7,7 @@
         <div class="home-hero-copy">
             <p class="home-eyebrow">Selamat Datang di LPKA UMTAS</p>
             <h1 id="hero-heading">{{ filled($site?->hero_title) ? $site->hero_title : 'Bersama Mengembangkan Potensi Mahasiswa' }}</h1>
-            <p class="home-hero-description">{{ filled($site?->short_description) ? $site->short_description : 'Layanan pengajuan, pembinaan kemahasiswaan, kewirausahaan, konseling, dan alumni UMTAS.' }}</p>
+            <p class="home-hero-description">{{ \Illuminate\Support\Str::limit(filled($site?->short_description) ? $site->short_description : 'Layanan pengajuan, pembinaan kemahasiswaan, kewirausahaan, konseling, dan alumni UMTAS.', 180) }}</p>
             <div class="home-hero-actions">
                 <a href="{{ route('public.services') }}" class="home-cta home-cta-primary">Ajukan Layanan <span aria-hidden="true">→</span></a>
                 <a href="{{ route('public.profile', 'tentang-lpka') }}" class="home-cta home-cta-secondary">Tentang LPKA</a>

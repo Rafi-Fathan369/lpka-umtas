@@ -6,6 +6,8 @@ use App\Enums\ServiceFormProfile;
 use App\Enums\ServiceSubmissionMethod;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
 use App\Rules\SafeExternalServiceUrl;
+use App\Services\Submissions\ProposalLpjConfiguration;
+use App\Services\Submissions\ProposalV5;
 use App\Services\Submissions\SubmissionProfileRules;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceTypeFactory;
@@ -30,6 +32,12 @@ use LogicException;
  * @property bool $allow_guest
  * @property bool $is_confidential
  * @property bool $is_active
+ * @property bool $requires_complete_profile
+ * @property string|null $photo_path
+ * @property string|null $photo_alt
+ * @property int $photo_x
+ * @property int $photo_y
+ * @property int $photo_shade
  * @property ServiceSubmissionMethod $submission_method
  * @property string|null $external_url
  * @property string|null $external_cta_label
@@ -37,8 +45,11 @@ use LogicException;
  * @property bool $is_public
  * @property CarbonImmutable|null $archived_at
  * @property-read Division|null $division
+ * @property bool $proposal_lpj_enabled
+ * @property int|null $lpj_service_type_id
+ * @property int $lpj_deadline_days
  */
-#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'is_public', 'archived_at', 'submission_method', 'external_url', 'external_cta_label', 'form_profile'])]
+#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'is_public', 'archived_at', 'submission_method', 'external_url', 'external_cta_label', 'form_profile', 'proposal_lpj_enabled', 'lpj_service_type_id', 'lpj_deadline_days', 'requires_complete_profile'])]
 class ServiceType extends Model
 {
     /** @use HasFactory<ServiceTypeFactory> */
@@ -49,6 +60,16 @@ class ServiceType extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceType $service): void {
+            if ($service->getAttribute('proposal_v5_enabled')) {
+                app(ProposalV5::class)->assertConfiguration($service);
+            }
+            if ($service->proposal_lpj_enabled) {
+                app(ProposalLpjConfiguration::class)->assertValid($service);
+            }
+            if ($service->exists && $service->isDirty(['form_profile', 'division_id', 'is_confidential', 'allow_guest', 'submission_method'])
+                && ProposalFollowUp::where('lpj_service_type_id', $service->id)->exists()) {
+                throw ValidationException::withMessages(['form_profile' => 'Layanan LPJ terhubung harus mempertahankan profil dan lingkup historis.']);
+            }
             if ($service->archived_at !== null && $service->is_active) {
                 throw ValidationException::withMessages(['is_active' => 'Pulihkan arsip melalui tindakan reaktivasi setelah konfigurasi valid.']);
             }
@@ -79,7 +100,7 @@ class ServiceType extends Model
         });
 
         static::deleting(function (ServiceType $service): void {
-            if (! $service->canSafelyDelete()) {
+            if (! $service->canSafelyDelete() || $service->requirements()->exists() || $service->workflowSteps()->exists()) {
                 throw new LogicException('Layanan memiliki dependensi. Nonaktifkan atau arsipkan untuk mempertahankan riwayat.');
             }
         });
@@ -87,7 +108,7 @@ class ServiceType extends Model
 
     protected function casts(): array
     {
-        return ['division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'immutable_datetime', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
+        return ['requires_complete_profile' => 'boolean', 'proposal_lpj_enabled' => 'boolean', 'lpj_service_type_id' => 'integer', 'lpj_deadline_days' => 'integer', 'division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'immutable_datetime', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
     }
 
     /** @return BelongsTo<Division, $this> */
@@ -157,8 +178,28 @@ class ServiceType extends Model
 
     public function canSafelyDelete(): bool
     {
-        return $this->exists && ! $this->submissions()->exists() && ! $this->requirements()->exists() && ! $this->workflowSteps()->exists()
-            && ! KnowledgeSource::where('source_type', 'service')->where('source_id', $this->id)->exists();
+        return $this->exists && $this->deletionBlockReason() === null;
+    }
+
+    public function deletionBlockReason(): ?string
+    {
+        if ($this->submissions()->exists()) {
+            return 'Layanan mempunyai pengajuan historis. Gunakan Nonaktifkan atau Arsipkan; riwayat tidak boleh dihapus.';
+        }
+        if (ServiceType::where('lpj_service_type_id', $this->id)->exists() || ProposalFollowUp::where('lpj_service_type_id', $this->id)->exists()) {
+            return 'Layanan masih menjadi tujuan LPJ proposal. Pertahankan konfigurasi hubungan tersebut.';
+        }
+        if (KnowledgeSource::where('source_type', 'service')->where('source_id', $this->id)->exists()) {
+            return 'Layanan masih direferensikan sumber pengetahuan. Nonaktifkan atau arsipkan layanan.';
+        }
+        if (SubmissionFile::whereIn('service_requirement_id', $this->requirements()->select('id'))->exists()
+            || SubmissionRevisionRequirement::whereIn('service_requirement_id', $this->requirements()->select('id'))->exists()
+            || SubmissionApproval::whereIn('workflow_step_id', $this->workflowSteps()->select('id'))->exists()
+            || Submission::whereIn('current_workflow_step_id', $this->workflowSteps()->select('id'))->exists()) {
+            return 'Persyaratan atau tahap layanan masih direferensikan riwayat pengajuan.';
+        }
+
+        return null;
     }
 
     public function publicDescription(): ?string
@@ -169,6 +210,12 @@ class ServiceType extends Model
     public function acceptsInternalSubmissions(): bool
     {
         return $this->submission_method === ServiceSubmissionMethod::INTERNAL;
+    }
+
+    public function usesAchievementRegister(): bool
+    {
+        return (bool) $this->getAttribute('achievement_register_enabled') && ! $this->is_confidential
+            && $this->division?->code === 'PMB';
     }
 
     public function externalSubmissionUrl(): ?string

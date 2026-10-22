@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Submissions\RequirementUploadValidator;
 use App\Services\Submissions\SubmissionProfileRules;
 use App\Services\Submissions\SubmissionWorkflowNotifier;
+use App\Services\Users\AccountProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,9 @@ class SubmitSubmissionAction
                 throw ValidationException::withMessages(['service_type_id' => 'Layanan tidak tersedia.']);
             }
             app(SubmissionProfileRules::class)->validateSending($submission);
+            if ($actor) {
+                app(AccountProfile::class)->assertReady($actor->fresh(), $submission->serviceType);
+            }
             $firstStep = $submission->serviceType->workflowSteps()->orderBy('step_order')->lockForUpdate()->first();
             if (! $firstStep) {
                 throw ValidationException::withMessages(['service_type_id' => 'Layanan belum memiliki alur pemeriksaan. Hubungi pengelola layanan.']);

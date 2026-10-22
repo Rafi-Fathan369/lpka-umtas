@@ -20,8 +20,11 @@ class SetupRevisionV2ServicesAction
     /** @param array<string, mixed> $configuration
      * @return list<string>
      */
-    public function execute(User $actor, array $configuration): array
+    public function execute(User $actor, array $configuration, ?string $only = null): array
     {
+        abort_unless($only === null || in_array($only, ['lpj', 'sk', 'correspondence'], true), 404);
+        $actor = $actor->fresh();
+        abort_unless($actor instanceof User && $actor->hasVerifiedEmail(), 403);
         Gate::forUser($actor)->authorize('create', ServiceType::class);
         abort_if($actor->hasAnyRole(['mahasiswa', 'kepala_bagian']), 403);
         $rules = [];
@@ -33,31 +36,47 @@ class SetupRevisionV2ServicesAction
         }
         $rules['sk_requirement'] = ['nullable', 'required_with:sk_division', 'string', 'max:255'];
         $rules['correspondence_institution'] = ['sometimes', 'boolean'];
+        if ($only !== null) {
+            $rules[$only.'_division'][] = Rule::requiredIf($only !== 'correspondence' || ! ($configuration['correspondence_institution'] ?? false));
+            if ($only !== 'correspondence') {
+                $rules[$only.'_workflow'][] = 'required';
+            } else {
+                $rules['correspondence_division'][] = Rule::prohibitedIf((bool) ($configuration['correspondence_institution'] ?? false));
+            }
+            if ($only === 'sk') {
+                $rules['sk_requirement'][] = 'required';
+            }
+        }
         Validator::make($configuration, $rules)->validate();
 
-        return DB::transaction(function () use ($configuration): array {
+        return DB::transaction(function () use ($configuration, $only): array {
             $messages = [];
-            $legacy = ServiceType::where('code', 'PINJAM')->lockForUpdate()->first();
-            if ($legacy) {
-                if ($legacy->form_profile !== ServiceFormProfile::STANDARD || ServiceType::where('name', $legacy->name)->whereKeyNot($legacy->id)->exists()) {
-                    throw ValidationException::withMessages(['service' => 'Layanan peminjaman ambigu; periksa record sebelum menonaktifkan.']);
+            if ($only === null) {
+                $legacy = ServiceType::where('code', 'PINJAM')->lockForUpdate()->first();
+                if ($legacy) {
+                    if ($legacy->form_profile !== ServiceFormProfile::STANDARD || ServiceType::where('name', $legacy->name)->whereKeyNot($legacy->id)->exists()) {
+                        throw ValidationException::withMessages(['service' => 'Layanan peminjaman ambigu; periksa record sebelum menonaktifkan.']);
+                    }
+                    if ($legacy->is_active) {
+                        $legacy->update(['is_active' => false]);
+                    }
+                    $messages[] = 'PINJAM dinonaktifkan; seluruh riwayat dipertahankan.';
                 }
-                if ($legacy->is_active) {
-                    $legacy->update(['is_active' => false]);
+                $prestasi = ServiceType::where('code', 'PREST')->lockForUpdate()->first();
+                if ($prestasi) {
+                    if ($prestasi->form_profile !== ServiceFormProfile::STANDARD || ServiceType::where('name', $prestasi->name)->whereKeyNot($prestasi->id)->exists()) {
+                        throw ValidationException::withMessages(['service' => 'Layanan prestasi ambigu; periksa record sebelum mengubah jalur.']);
+                    }
+                    if ($prestasi->acceptsInternalSubmissions() && $prestasi->external_url === null) {
+                        $prestasi->update(['submission_method' => ServiceSubmissionMethod::EXTERNAL_LINK, 'external_url' => self::PRESTASI_URL, 'external_cta_label' => 'Isi Formulir Prestasi']);
+                    }
+                    $messages[] = 'PREST memakai konfigurasi eksternal; konfigurasi eksternal yang sudah ada dipertahankan.';
                 }
-                $messages[] = 'PINJAM dinonaktifkan; seluruh riwayat dipertahankan.';
-            }
-            $prestasi = ServiceType::where('code', 'PREST')->lockForUpdate()->first();
-            if ($prestasi) {
-                if ($prestasi->form_profile !== ServiceFormProfile::STANDARD || ServiceType::where('name', $prestasi->name)->whereKeyNot($prestasi->id)->exists()) {
-                    throw ValidationException::withMessages(['service' => 'Layanan prestasi ambigu; periksa record sebelum mengubah jalur.']);
-                }
-                if ($prestasi->acceptsInternalSubmissions() && $prestasi->external_url === null) {
-                    $prestasi->update(['submission_method' => ServiceSubmissionMethod::EXTERNAL_LINK, 'external_url' => self::PRESTASI_URL, 'external_cta_label' => 'Isi Formulir Prestasi']);
-                }
-                $messages[] = 'PREST memakai konfigurasi eksternal; konfigurasi eksternal yang sudah ada dipertahankan.';
             }
             foreach (['lpj' => [ServiceFormProfile::LPJ, 'LPJ', 'LPJ / Laporan Kegiatan', 'lpj-laporan-kegiatan'], 'sk' => [ServiceFormProfile::ORMAWA_SK, 'SK_ORMAWA', 'SK Kepengurusan ORMAWA', 'sk-kepengurusan-ormawa'], 'correspondence' => [ServiceFormProfile::CORRESPONDENCE, 'SURAT', 'Kirim Surat', 'kirim-surat']] as $key => [$profile, $code, $name, $slug]) {
+                if ($only !== null && $only !== $key) {
+                    continue;
+                }
                 if (ServiceType::where('form_profile', $profile->value)->exists()) {
                     $messages[] = $code.': record yang ada dipertahankan; kelola melalui Manajemen Layanan.';
 

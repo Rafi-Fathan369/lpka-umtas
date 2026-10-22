@@ -6,6 +6,7 @@ use App\Models\Submission;
 use App\Models\SubmissionFile;
 use App\Models\User;
 use App\Services\Submissions\RequirementUploadValidator;
+use App\Services\Submissions\SubmissionCoordination;
 use App\Services\Submissions\SubmissionWorkflowNotifier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,9 @@ class UploadSubmissionFileAction
                         $step = $submission->currentWorkflowStep;
                         if ($step) {
                             $this->notifier->reviewers($submission, $step);
+                        }
+                        if ($submission->getAttribute('proposal_v5') && $step?->role_key !== 'super_admin') {
+                            app(SubmissionCoordination::class)->administrators($submission, 'proposal_revised');
                         }
                     }
                 }

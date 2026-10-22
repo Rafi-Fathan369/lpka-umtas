@@ -27,14 +27,17 @@ class SavePublicContentAction
         Gate::forUser($actor)->authorize('managePublicContent', [User::class, $section]);
         $registry = app(PublicContentRegistry::class);
         abort_unless($record::class === $registry->model($section)::class, 404);
+        if ($section === 'services-page') {
+            abort_unless($record->exists && $record->getAttribute('key') === 'institution', 404);
+        }
         $paths = [];
         try {
             return DB::transaction(function () use ($section, $record, $actor, $data, $registry, &$paths): Model {
                 if ($record->exists) {
                     $record = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
                 }
-                $attributes = array_intersect_key($data, $registry->fields($section));
-                foreach ($registry->uploadFields($section) as $field) {
+                $attributes = array_intersect_key($data, $registry->fields($section, $record));
+                foreach ($registry->uploadFields($section, $record) as $field) {
                     $upload = $attributes[$field] ?? null;
                     unset($attributes[$field]);
                     $remove = $data['remove_'.$field] ?? false;

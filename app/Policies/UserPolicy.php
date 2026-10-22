@@ -42,6 +42,6 @@ class UserPolicy
 
     public function delete(User $user, User $subject): bool
     {
-        return false;
+        return $this->viewAny($user);
     }
 }

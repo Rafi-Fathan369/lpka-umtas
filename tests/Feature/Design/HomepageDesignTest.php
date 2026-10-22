@@ -37,10 +37,10 @@ function designPhoto(string $name): string
 
 test('Design V1 renders the approved semantic order and truthful empty states without service shortcuts', function () {
     $response = $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['public-utility', 'public-header', 'id="hero-heading"', 'id="greeting-empty-heading"', 'id="agenda-heading"', 'id="news-heading"', 'id="ormawa-heading"', 'public-footer'], false)
+        ->assertSeeInOrder(['public-utility', 'public-header', 'id="hero-heading"', 'id="greeting-empty-heading"', 'id="news-heading"', 'id="agenda-heading"', 'public-footer'], false)
         ->assertSee('Belum ada agenda publik yang akan datang.')
         ->assertSee('Belum ada berita yang dipublikasikan.')
-        ->assertSee('Informasi ORMAWA sedang dilengkapi')
+        ->assertDontSee('id="ormawa-heading"', false)
         ->assertSee(route('public.services'), false)
         ->assertSee(route('public.profile', 'tentang-lpka'), false)
         ->assertDontSee('Pengajuan Proposal')->assertDontSee('LPJ Kegiatan')
@@ -51,8 +51,8 @@ test('Design V1 renders the approved semantic order and truthful empty states wi
     expect($dom->query('//h1')->length)->toBe(1)
         ->and($dom->query('//main[@id="main-content"][@tabindex="-1"]')->length)->toBe(1)
         ->and($dom->query('//a[@href="#main-content"]')->length)->toBe(1)
-        ->and($dom->query('//nav[@aria-label="Navigasi utama"]//details/summary')->length)->toBe(5)
-        ->and($dom->query('//nav[@aria-label="Navigasi publik mobile"]//details/summary')->length)->toBe(5);
+        ->and($dom->query('//nav[@aria-label="Navigasi utama"]//details/summary')->length)->toBe(4)
+        ->and($dom->query('//nav[@aria-label="Navigasi publik mobile"]//details/summary')->length)->toBe(4);
 });
 
 test('Design V1 uses the original official logo in header and footer without duplicate text branding', function () {
@@ -92,7 +92,7 @@ test('Design V1 keeps desktop and mobile public destinations and active service 
     foreach (['Navigasi utama', 'Navigasi publik mobile'] as $label) {
         $prefix = '//nav[@aria-label="'.$label.'"]';
         expect($dom->query($prefix.'//details[@data-active]/summary')->item(0)->textContent)->toBe('Layanan');
-        foreach (['public.services', 'guest-submissions.tracking', 'public.guide', 'public.faq', 'public.agendas', 'public.news', 'public.ormawas', 'public.questionnaires', 'public.portal', 'public.downloads', 'public.contact', 'login'] as $destination) {
+        foreach (['public.services', 'guest-submissions.tracking', 'public.guide', 'public.faq', 'public.agendas', 'public.news', 'public.questionnaires', 'public.portal', 'public.downloads', 'public.contact', 'login'] as $destination) {
             expect($dom->query($prefix.'//a[@href="'.route($destination).'"]')->length)->toBeGreaterThan(0);
         }
     }
@@ -125,7 +125,8 @@ test('Design V1 hero and greeting retain existing CMS editing and authorized med
     $dom = designDocument($response->getContent());
     $hero = $dom->query('//img[contains(@class,"home-hero-photo")]')->item(0);
     expect($hero->getAttribute('fetchpriority'))->toBe('high')->and($hero->hasAttribute('loading'))->toBeFalse();
-    expect($dom->query('//details[contains(@class,"home-greeting-full")]/div')->item(0)->textContent)->toContain('Sambutan resmi dari CMS.');
+    expect($dom->query('//a[contains(@class,"home-greeting-readmore")]')->item(0)->getAttribute('href'))->toBe(route('public.greeting'));
+    $this->get(route('public.greeting'))->assertOk()->assertSee('Sambutan resmi dari CMS.')->assertDontSee('<script>privateScript()', false);
     $this->get(route('public.image', ['hero', 'institution']))->assertOk();
     $this->get(route('public.image', ['greeting', 'institution']))->assertOk();
     $response->assertDontSee($setting->fresh()->hero_image)->assertDontSee($setting->fresh()->greeting_photo);
@@ -190,12 +191,11 @@ test('Design V1 news and organization previews use real eligible images and reta
         'instagram_url' => 'https://www.instagram.com/organisasi_resmi/']);
     Ormawa::factory()->create(['name' => 'HIDDEN-ORMAWA']);
 
-    $response = $this->get(route('home'))->assertOk()->assertDontSee('HIDDEN-')->assertSee('Foto berita 1')
-        ->assertSee('Organisasi resmi')->assertSee(route('public.ormawa', $ormawa->slug), false);
+    $response = $this->get(route('home'))->assertOk()->assertDontSee('HIDDEN-')->assertSee('Foto berita 1')->assertDontSee('Organisasi resmi');
     $dom = designDocument($response->getContent());
     expect($dom->query('//article[contains(@class,"home-news-item")]')->length)->toBe(min($count, 3))
         ->and($dom->query('//img[contains(@class,"home-news-photo")][@loading="lazy"]')->length)->toBe(min($count, 3))
-        ->and($dom->query('//img[contains(@class,"home-organization-logo")][@loading="lazy"]')->length)->toBe(1);
+        ->and($dom->query('//img[contains(@class,"home-organization-logo")][@loading="lazy"]')->length)->toBe(0);
     $this->get(route('public.image', ['post', 'berita-resmi-1']))->assertOk();
     $this->get(route('public.image', ['ormawa', $ormawa->slug]))->assertOk();
     $this->get(route('public.ormawa', $ormawa->slug))->assertOk()->assertSee($ormawa->instagram_url);

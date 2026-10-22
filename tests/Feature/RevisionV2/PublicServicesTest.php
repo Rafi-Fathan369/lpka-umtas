@@ -16,10 +16,11 @@ beforeEach(function () {
 
 test('administrator operational setup screen applies explicit choices through the existing master domain', function () {
     $this->actingAs($this->admin)->get(route('services.operational-setup'))->assertRedirect(route('services.index'));
-    $this->get(route('services.index'))->assertOk()->assertSee('Belum ditentukan')->assertSee('Workflow yang disetujui institusi');
+    $this->get(route('services.index'))->assertOk()->assertSee('Konfigurasi profil khusus')->assertSee(route('services.profiles.create', 'lpj'), false);
+    $this->get(route('services.profiles.create', 'lpj'))->assertOk()->assertSee('Bagian penanggung jawab')->assertSee('Pilih alur resmi');
     $this->post(route('services.operational-setup.store'), ['lpj_division' => 'PMB', 'lpj_workflow' => 'division', 'sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan pengesahan', 'correspondence_division' => 'PMB'])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
     expect(ServiceType::where('form_profile', 'CORRESPONDENCE')->sole()->requirements()->count())->toBe(1);
-    $this->get(route('services.index'))->assertOk()->assertSee('Siap menerima pengajuan');
+    $this->get(route('services.index'))->assertOk()->assertSee('Siap menerima pengajuan')->assertSee('PINJAM dinonaktifkan; seluruh riwayat dipertahankan.');
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->post(route('services.operational-setup.store'), [])->assertForbidden();
 });
 
@@ -52,7 +53,7 @@ test('prestasi exact editable external cta and retired service preserve historic
     app(SetupRevisionV2ServicesAction::class)->execute($this->admin, []);
     expect($historical->fresh())->not->toBeNull()->and($prestasi->fresh()->external_url)->toBe(SetupRevisionV2ServicesAction::PRESTASI_URL);
     $this->get(route('public.services'))->assertOk()->assertDontSee($legacy->name);
-    $this->get(route('public.service', $prestasi->slug))->assertOk()->assertSee('Isi Formulir Prestasi')->assertSee(e(SetupRevisionV2ServicesAction::PRESTASI_URL), false)->assertSee('rel="noopener noreferrer"', false)->assertDontSee('Ajukan sebagai mahasiswa');
+    $this->get(route('public.service', $prestasi->slug))->assertOk()->assertSee('Isi Formulir Prestasi')->assertSee(e(SetupRevisionV2ServicesAction::PRESTASI_URL), false)->assertSee('rel="noopener noreferrer"', false)->assertDontSee('Ajukan Sekarang');
     $prestasi->refresh()->update(['external_url' => 'https://forms.example.org/new', 'external_cta_label' => 'Pilihan admin']);
     app(SetupRevisionV2ServicesAction::class)->execute($this->admin, []);
     expect($prestasi->fresh()->external_url)->toBe('https://forms.example.org/new');
@@ -69,7 +70,7 @@ test('correspondence is offered through the existing public service route while 
     app(SetupRevisionV2ServicesAction::class)->execute($this->admin, ['correspondence_division' => 'PMB']);
     $letter = ServiceType::where('code', 'SURAT')->sole();
     $this->get(route('public.services'))->assertOk()->assertSee($letter->name);
-    $this->get(route('public.service', $letter->slug))->assertOk()->assertSee(route('public.letter-create'), false)->assertDontSee('Ajukan sebagai mahasiswa');
+    $this->get(route('public.service', $letter->slug))->assertOk()->assertSee(route('public.letter-create'), false)->assertDontSee('Ajukan Sekarang');
     $incomplete = ServiceType::factory()->create(['division_id' => Division::where('code', 'PMB')->sole()->id, 'form_profile' => 'LPJ']);
-    $this->get(route('public.service', $incomplete->slug))->assertOk()->assertSee('Layanan belum siap')->assertDontSee('Login untuk mengajukan');
+    $this->get(route('public.service', $incomplete->slug))->assertOk()->assertSee('Layanan belum siap')->assertDontSee('Masuk untuk Mengajukan');
 });

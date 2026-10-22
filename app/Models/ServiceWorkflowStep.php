@@ -28,11 +28,19 @@ class ServiceWorkflowStep extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceWorkflowStep $step): void {
+            if ($step->serviceType->submissions()->where('proposal_v5', true)->exists() && (! $step->exists || $step->isDirty(['role_key', 'step_order', 'is_required']))) {
+                throw ValidationException::withMessages(['workflow' => 'Workflow sudah direferensikan Proposal V5. Pertahankan tahap, urutan dan kewenangan historis.']);
+            }
             if ($step->role_key === 'kepala_bagian' && $step->serviceType->division_id === null) {
                 throw ValidationException::withMessages(['role_key' => 'Tetapkan bagian layanan sebelum menambahkan tahap Kepala Bagian.']);
             }
             if ($step->serviceType->form_profile === ServiceFormProfile::CORRESPONDENCE) {
                 throw ValidationException::withMessages(['role_key' => 'Persuratan memakai verifikasi dan disposisi, bukan tahap persetujuan layanan.']);
+            }
+        });
+        static::deleting(function (ServiceWorkflowStep $step): void {
+            if ($step->serviceType->submissions()->where('proposal_v5', true)->exists()) {
+                throw ValidationException::withMessages(['workflow' => 'Tahap Proposal V5 harus dipertahankan.']);
             }
         });
     }

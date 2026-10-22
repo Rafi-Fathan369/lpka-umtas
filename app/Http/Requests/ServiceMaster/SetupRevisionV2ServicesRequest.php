@@ -25,6 +25,20 @@ class SetupRevisionV2ServicesRequest extends FormRequest
             $rules[$key.'_workflow'] = ['nullable', 'required_with:'.$key.'_division', Rule::in(['division', 'head'])];
         }
 
+        $profile = $this->route('profile');
+        if (is_string($profile)) {
+            $rules = array_filter($rules, fn ($key) => str_starts_with($key, $profile.'_'), ARRAY_FILTER_USE_KEY);
+            $rules[$profile.'_division'][] = Rule::requiredIf($profile !== 'correspondence' || ! $this->boolean('correspondence_institution'));
+            if ($profile !== 'correspondence') {
+                $rules[$profile.'_workflow'][] = 'required';
+            } else {
+                $rules['correspondence_division'][] = Rule::prohibitedIf($this->boolean('correspondence_institution'));
+            }
+            if ($profile === 'sk') {
+                $rules['sk_requirement'][] = 'required';
+            }
+        }
+
         return $rules;
     }
 

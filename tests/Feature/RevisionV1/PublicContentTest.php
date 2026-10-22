@@ -239,7 +239,7 @@ test('existing settings manage hero greeting and structure while retaining all o
     $payload = r2SettingsPayload(['hero_title' => 'Judul beranda resmi', 'short_description' => 'Pengantar resmi', 'hero_image' => UploadedFile::fake()->image('hero.jpg'), 'hero_alt' => 'Kegiatan kampus', 'greeting_name' => 'Nama resmi uji', 'greeting_position' => 'Kepala LPKA UMTAS', 'greeting_content' => "Assalamu’alaikum\nSambutan resmi <script>bad()</script>", 'greeting_photo' => UploadedFile::fake()->image('head.png'), 'greeting_photo_alt' => 'Foto pimpinan', 'greeting_is_active' => true, 'structure_image' => UploadedFile::fake()->image('structure.png'), 'structure_image_alt' => 'Struktur resmi UMTAS']);
     $this->actingAs($admin)->put(route('public-content.update', ['settings', $setting->getKey()]), $payload)->assertRedirect();
     expect($setting->fresh()->only(array_keys($legacy)))->toBe($legacy)->and(OrganizationMember::orderBy('id')->get()->map->getAttributes()->all())->toBe($members);
-    $this->get(route('home'))->assertOk()->assertSeeInOrder(['Judul beranda resmi', 'id="greeting-heading"', 'Nama resmi uji', 'id="agenda-heading"', 'Berita terbaru', 'id="ormawa-heading"', 'Portal UMTAS'], false)
+    $this->get(route('home'))->assertOk()->assertSeeInOrder(['Judul beranda resmi', 'id="greeting-heading"', 'Nama resmi uji', 'Berita terbaru', 'id="agenda-heading"', 'Portal UMTAS'], false)
         ->assertSee('Pengantar resmi')->assertSee('alt="Foto pimpinan"', false)->assertDontSee('<script>bad()</script>', false)->assertSee(route('public.services'), false)->assertSee(route('guest-submissions.tracking'), false);
     $this->get(route('public.image', ['greeting', 'institution']))->assertOk();
     $this->get(route('public.image', ['hero', 'institution']))->assertOk();
@@ -248,7 +248,7 @@ test('existing settings manage hero greeting and structure while retaining all o
     $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('alt="Struktur resmi UMTAS"', false)->assertSee(route('public.image', ['structure', 'institution']), false)->assertDontSee('Wakil Rektor III');
     $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
     DB::disableQueryLog();
-    expect($queries)->not->toContain('organization_members');
+    expect(substr_count($queries, 'from "organization_members"') + substr_count($queries, 'from `organization_members`'))->toBe(1);
     $this->get(route('public.image', ['structure', 'institution']))->assertOk();
     Page::where('slug', 'struktur-organisasi')->firstOrFail()->update(['is_active' => false]);
     $this->get(route('public.image', ['structure', 'institution']))->assertNotFound();
@@ -257,8 +257,8 @@ test('existing settings manage hero greeting and structure while retaining all o
 test('greeting visibility and optional photo are empty-safe and incomplete publication is rejected', function () {
     $admin = User::factory()->create()->assignRole('super_admin');
     $setting = r2Setting();
-    $this->get(route('home'))->assertOk()->assertDontSee('id="greeting-heading"', false)->assertSee('Informasi ORMAWA sedang dilengkapi');
-    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Gambar struktur organisasi resmi belum tersedia.');
+    $this->get(route('home'))->assertOk()->assertDontSee('id="greeting-heading"', false)->assertDontSee('id="ormawa-heading"', false);
+    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Bagan internal LPKA')->assertDontSee('public-structure-image');
     $this->actingAs($admin)->put(route('public-content.update', ['settings', $setting->getKey()]), r2SettingsPayload(['greeting_is_active' => true]))->assertSessionHasErrors(['greeting_name', 'greeting_position', 'greeting_content']);
     $setting->update(['greeting_name' => 'Nama tanpa foto', 'greeting_position' => 'Kepala LPKA', 'greeting_content' => 'Sambutan tanpa foto', 'greeting_is_active' => true]);
     $this->get(route('home'))->assertOk()->assertSee('Sambutan tanpa foto')->assertDontSee(route('public.image', ['greeting', 'institution']), false);
@@ -284,14 +284,14 @@ test('structure image replacement and removal preserve hierarchy rows and previo
     expect($newPath)->not->toBe($oldPath);
     $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('alt="Struktur baru"', false)->assertDontSee('Wakil Rektor III');
     $this->put(route('public-content.update', ['settings', $setting->getKey()]), r2SettingsPayload(['remove_structure_image' => true]))->assertRedirect();
-    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Gambar struktur organisasi resmi belum tersedia.');
+    $this->get(route('public.profile', 'struktur-organisasi'))->assertOk()->assertSee('Bagan internal LPKA')->assertDontSee('public-structure-image');
     $this->get(route('public.image', ['structure', 'institution']))->assertNotFound();
     Storage::disk('public_media')->assertExists($oldPath);
     Storage::disk('public_media')->assertExists($newPath);
     expect(OrganizationMember::orderBy('id')->get()->map->getAttributes()->all())->toBe($members);
 });
 
-test('homepage has bounded deterministic highlights news portals and working service CTAs without catalogues', function () {
+test('homepage has bounded deterministic highlights news portals service previews and working catalogue CTAs', function () {
     $category = PostCategory::create(['name' => 'Uji', 'slug' => 'uji']);
     for ($index = 1; $index <= 8; $index++) {
         Ormawa::factory()->create(['name' => 'Organisasi aktif '.$index, 'is_active' => true, 'sort_order' => $index]);
@@ -299,19 +299,21 @@ test('homepage has bounded deterministic highlights news portals and working ser
         QuickLink::create(['name' => 'Portal uji '.$index, 'url' => 'https://example.test/'.$index, 'is_active' => true, 'sort_order' => $index]);
     }
     Ormawa::factory()->create(['name' => 'Organisasi belum aktif']);
-    ServiceType::factory()->create(['name' => 'Katalog besar tidak ditampilkan']);
+    foreach (['A Layanan ringkas', 'B Layanan ringkas', 'C Layanan ringkas', 'Z Katalog lengkap'] as $name) {
+        ServiceType::factory()->create(['name' => $name, 'division_id' => Division::where('code', 'PMB')->value('id')]);
+    }
     DB::flushQueryLog();
     DB::enableQueryLog();
-    $response = $this->get(route('home'))->assertOk()->assertSee('Organisasi aktif 1')->assertSee('Organisasi aktif 6')->assertDontSee('Organisasi aktif 7')->assertDontSee('Organisasi belum aktif')
-        ->assertSee('Berita uji 1')->assertSee('Berita uji 3')->assertDontSee('Berita uji 4')->assertSee('Portal uji 6')->assertDontSee('Portal uji 7')->assertDontSee('Katalog besar tidak ditampilkan')
+    $response = $this->get(route('home'))->assertOk()->assertDontSee('Organisasi aktif 1')->assertDontSee('Organisasi aktif 6')->assertDontSee('Organisasi aktif 7')->assertDontSee('Organisasi belum aktif')
+        ->assertSee('Berita uji 1')->assertSee('Berita uji 3')->assertDontSee('Berita uji 4')->assertSee('Portal uji 6')->assertDontSee('Portal uji 7')
+        ->assertDontSee('A Layanan ringkas')->assertDontSee('C Layanan ringkas')->assertDontSee('Z Katalog lengkap')
         ->assertSee(route('public.services'), false)->assertSee(route('guest-submissions.tracking'), false)->assertSee('rel="noopener noreferrer external"', false);
     $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
     DB::disableQueryLog();
-    expect($queries)->not->toContain('service_types', 'downloads', 'organization_members');
+    expect($queries)->not->toContain('service_types', 'downloads', 'organization_members', 'submissions', 'ormawas');
     $main = Str::between($response->getContent(), '<main id="main-content" tabindex="-1">', '</main>');
-    expect(strpos($main, 'Agenda Terdekat'))->toBeLessThan(strpos($main, 'Berita terbaru'))
-        ->and(strpos($main, 'Berita terbaru'))->toBeLessThan(strpos($main, 'ORMAWA UMTAS'));
-    $this->get(route('public.services'))->assertOk()->assertSee('Katalog besar tidak ditampilkan');
+    expect(strpos($main, 'Berita terbaru'))->toBeLessThan(strpos($main, 'Agenda Terdekat'));
+    $this->get(route('public.services'))->assertOk()->assertSee('Z Katalog lengkap');
     $this->get(route('guest-submissions.tracking'))->assertOk();
     $this->get(route('public.ormawas'))->assertOk()->assertSee('Organisasi aktif 8');
     expect(Schema::hasTable('agendas'))->toBeTrue();

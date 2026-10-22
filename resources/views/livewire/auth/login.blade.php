@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-6">
         <x-auth-header title="Masuk ke LPKA" description="Masukkan email dan kata sandi untuk mengakses akun Anda." />
         <x-auth-session-status :status="session('status')" />
-        <x-passkey-verify label="Masuk dengan passkey" loading-label="Memverifikasi..." separator="Atau gunakan email dan kata sandi" />
+        <x-google-sign-in />
         <form method="POST" action="{{ route('login.store') }}" class="auth-form">
             @csrf
             <x-account-input id="login-email" name="email" label="Email" :value="old('email')" type="email" required label:badge="Wajib" autofocus autocomplete="email" placeholder="nama@contoh.ac.id" />

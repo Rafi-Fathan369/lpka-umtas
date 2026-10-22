@@ -1,0 +1,1 @@
+<a class="public-whatsapp" data-public-whatsapp href="{{ $publicWhatsApp }}" target="_blank" rel="noopener noreferrer" aria-label="Chat Admin melalui WhatsApp (tab baru)"><x-whatsapp-icon/><span>Chat Admin</span></a>

@@ -15,13 +15,22 @@ class ChangeServiceLifecycleAction
     {
         abort_unless(in_array($operation, ['deactivate', 'archive', 'reactivate', 'delete'], true), 404);
         DB::transaction(function () use ($actor, $service, $operation): void {
+            $actor = $actor->fresh();
+            abort_unless($actor instanceof User && $actor->hasVerifiedEmail(), 403);
             $locked = ServiceType::whereKey($service->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('update', $locked);
             if ($operation === 'delete') {
-                if (! $locked->canSafelyDelete()) {
-                    throw ValidationException::withMessages(['service' => 'Layanan memiliki pengajuan atau konfigurasi terkait. Gunakan nonaktif/arsip; hapus konfigurasi hanya jika aman.']);
+                if ($reason = $locked->deletionBlockReason()) {
+                    throw ValidationException::withMessages(['service' => $reason]);
                 }
                 Gate::forUser($actor)->authorize('delete', $locked);
+                // Configuration belongs exclusively to this unused service; model hooks/audits remain active.
+                foreach ($locked->requirements()->lockForUpdate()->get() as $requirement) {
+                    $requirement->delete();
+                }
+                foreach ($locked->workflowSteps()->lockForUpdate()->get() as $step) {
+                    $step->delete();
+                }
                 $locked->delete();
 
                 return;

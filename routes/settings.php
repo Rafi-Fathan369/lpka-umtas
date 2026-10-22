@@ -1,6 +1,7 @@
 <?php
 
-use App\Livewire\Settings\Appearance;
+use App\Http\Controllers\Auth\ProfilePhotoController;
+use App\Http\Middleware\ConfirmSettingsPassword;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Security;
 use Illuminate\Support\Facades\Route;
@@ -9,14 +10,15 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
     Route::livewire('settings/profile', Profile::class)->name('profile.edit');
+    Route::get('settings/photo', ProfilePhotoController::class)->name('profile.photo');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::livewire('settings/appearance', Appearance::class)->name('appearance.edit');
+    Route::redirect('settings/appearance', '/settings/profile')->name('appearance.edit');
 
     Route::livewire('settings/security', Security::class)
         ->middleware([
-            'password.confirm',
+            ConfirmSettingsPassword::class,
         ])
         ->name('security.edit');
 });

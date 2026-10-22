@@ -42,7 +42,9 @@ class AdministrativeDocumentEntry extends Model
             $source = $entry->submission_file_id ? SubmissionFile::find($entry->submission_file_id) : SubmissionOutputFile::find($entry->submission_output_file_id);
             $root = Submission::find($entry->submission_id);
             $kind = $entry->getAttribute('kind');
-            if (($entry->submission_file_id === null) === ($entry->submission_output_file_id === null) || ! $source || ! $root || $source->submission_id !== $root->id || $root->status !== 'COMPLETED'
+            $approvedProposal = $root && $kind === AdministrativeDocumentKind::PROPOSAL && $root->status === 'APPROVED' && $root->proposalFollowUp()->exists() && $entry->submission_file_id !== null;
+            if (($entry->submission_file_id === null) === ($entry->submission_output_file_id === null) || ! $source || ! $root || $source->submission_id !== $root->id || (! $approvedProposal && $root->status !== 'COMPLETED')
+                || ($kind === AdministrativeDocumentKind::PROPOSAL && ! $approvedProposal)
                 || ($kind === AdministrativeDocumentKind::LPJ && ($root->form_profile !== ServiceFormProfile::LPJ || ! $entry->submission_file_id))
                 || ($kind === AdministrativeDocumentKind::SK_KEPENGURUSAN && ($root->form_profile !== ServiceFormProfile::ORMAWA_SK || ! $entry->submission_output_file_id))
                 || ($kind === AdministrativeDocumentKind::SURAT_MASUK && (! $root->isLetter() || ! $entry->submission_file_id || ! $root->letterDetail))

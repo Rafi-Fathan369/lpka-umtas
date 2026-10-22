@@ -14,7 +14,7 @@ class ReviewSubmissionRequest extends FormRequest
     {
         $submission = $this->route('submission');
 
-        return $submission instanceof Submission && Gate::allows('actOnCurrentStep', $submission);
+        return $submission instanceof Submission && ! ($submission->getAttribute('proposal_v5') && $submission->currentWorkflowStep?->role_key === 'kepala_lpka') && Gate::allows('actOnCurrentStep', $submission);
     }
 
     /** @return array<string, mixed> */

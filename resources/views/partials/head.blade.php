@@ -21,4 +21,8 @@
 @fonts
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@fluxAppearance
+@if(request()->routeIs('profile.edit', 'security.edit'))
+    <script>document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light';</script>
+@else
+    @fluxAppearance
+@endif

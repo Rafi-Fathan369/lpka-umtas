@@ -2,13 +2,16 @@
 
 namespace App\Actions\Users;
 
+use App\Models\Division;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
+use App\Services\Users\AdminAccountGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\PermissionRegistrar;
 
 class AssignUserRoleAction
 {
@@ -29,7 +32,14 @@ class AssignUserRoleAction
         ])->validate();
 
         return DB::transaction(function () use ($actor, $user, $role, $divisionId) {
-            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $guard = app(AdminAccountGuard::class);
+            $user = $guard->lockSubject($actor, $user->id);
+            $guard->protectLastAdministrator($user, $user->is_active, $user->hasVerifiedEmail(), $role === 'super_admin');
+            if ($role === 'kepala_bagian') {
+                abort_unless(Division::active()->whereKey($divisionId)->lockForUpdate()->exists(), 422);
+            } else {
+                $divisionId = null;
+            }
             $previousRoles = $user->getRoleNames()->all();
             $previousDivision = $user->division_id;
             // Remove the division-bound role before clearing its division.
@@ -40,6 +50,7 @@ class AssignUserRoleAction
             $user->division_id = $divisionId;
             $user->save();
             $user->syncRoles($role);
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
 
             app(AuditRecorder::class)->record('USER_ROLE_CHANGED', $actor, $user, $divisionId, ['from_division_id' => $previousDivision, 'to_division_id' => $divisionId, 'to_role' => $role]);
             DB::afterCommit(fn () => Log::notice('USER_ROLE_CHANGED', [

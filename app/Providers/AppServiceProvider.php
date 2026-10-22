@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
+use App\Http\Middleware\ConfirmSettingsPassword;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicSiteQuery;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,10 +42,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Livewire::addPersistentMiddleware([ConfirmSettingsPassword::class]);
         $this->configureDefaults();
         Gate::define('viewSystemReports', fn (User $user): bool => app(ReportAccess::class)->reporting($user));
         RateLimiter::for('report-export', fn (Request $request) => Limit::perMinute(10)->by('reports:'.$request->user()?->id));
-        View::composer(['submissions.guest-create', 'submissions.guest-receipt', 'submissions.guest-tracking', 'public.letter-form', 'public.letter-receipt', 'public.letter-tracking', 'public.agendas', 'public.agenda', 'public.home', 'public.page', 'public.ormawas', 'public.ormawa', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
+        View::composer(['submissions.guest-create', 'submissions.guest-receipt', 'submissions.guest-tracking', 'public.letter-form', 'public.letter-receipt', 'public.letter-tracking', 'public.agendas', 'public.agenda', 'public.home', 'public.greeting', 'public.page', 'public.profile', 'public.ormawas', 'public.ormawa', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
 
         RateLimiter::for('questionnaire-response', function (Request $request): array {
             $actor = $request->user();

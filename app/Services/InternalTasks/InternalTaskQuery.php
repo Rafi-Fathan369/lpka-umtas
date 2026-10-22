@@ -51,7 +51,7 @@ class InternalTaskQuery
     {
         $roots = $this->visibleTo($actor)->where('status', 'COMPLETED')->select('internal_tasks.id');
         $query = OutgoingDocumentEntry::whereIn('internal_task_id', $roots);
-        if ((! empty($filters['kind']) && $filters['kind'] !== 'SURAT_KELUAR') || ! empty($filters['ormawa_id']) || ! empty($filters['submitter']) || (isset($filters['is_active']) && ! $filters['is_active'])) {
+        if ((! empty($filters['kind']) && $filters['kind'] !== 'SURAT_KELUAR') || ! empty($filters['ormawa_id']) || ! empty($filters['submitter']) || ! empty($filters['division_id']) || (isset($filters['is_active']) && ! $filters['is_active'])) {
             $query->whereRaw('1=0');
         }
         if (! empty($filters['year'])) {

@@ -1,0 +1,7 @@
+@php
+    $lifecycleOperation = $service->is_active && !$service->archived_at ? 'deactivate' : 'reactivate';
+@endphp
+<div class="v4-lifecycle">
+    <form method="POST" action="{{ route('services.lifecycle', [$service, $lifecycleOperation]) }}" data-confirm-message="{{ $lifecycleOperation === 'deactivate' ? 'Nonaktifkan '.$service->name.'? Riwayat dan dokumen tetap dipertahankan.' : 'Aktifkan '.$service->name.'? Sistem akan memeriksa kesiapan konfigurasi.' }}">@csrf<button class="av3-button av3-button-soft" type="submit">{{ $lifecycleOperation === 'deactivate' ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
+    <details class="v4-danger-disclosure"><summary>Hapus layanan<span class="sr-only"> {{ $service->name }}</span></summary><div>@if($service->deletionBlockReason())<p class="av3-notice">{{ $service->deletionBlockReason() }}</p>@endif<p>Hapus permanen hanya untuk layanan tanpa pengajuan, persyaratan, workflow atau referensi pengetahuan. Jika masih terkait, nonaktifkan atau arsipkan. Dokumen dan riwayat tidak ikut dihapus.</p><form method="POST" action="{{ route('services.lifecycle', [$service, 'delete']) }}" data-confirm-message="Hapus permanen layanan {{ $service->name }} dan konfigurasi miliknya? Sistem menolak jika memiliki riwayat." data-confirm-danger>@csrf<label class="av3-confirm"><input type="checkbox" name="confirm_change" value="1" required>Saya telah memeriksa dampak penghapusan.</label><button class="av3-button v4-button-danger" type="submit">Hapus layanan</button></form></div></details>
+</div>

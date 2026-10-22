@@ -1,7 +1,20 @@
-<section class="dashboard-page mx-auto max-w-6xl">
+<section class="dashboard-page account-workspace mx-auto max-w-6xl" data-account-settings>
     @include('partials.settings-heading')
 
-    <x-settings.layout heading="Keamanan akun" subheading="Kelola kata sandi, verifikasi dua langkah, dan passkey yang tersedia pada akun Anda.">
+    <x-settings.layout heading="Keamanan akun" subheading="Kelola cara masuk dan perlindungan akun Anda.">
+        <div class="account-security-summary"><span class="account-section-icon"><flux:icon.shield-check variant="outline" /></span><div><strong>Akses pribadi Anda</strong><p>Login terakhir tercatat: {{ $this->lastLogin ?? 'Belum tersedia' }}</p></div></div>
+        <section class="account-google-connection" aria-labelledby="google-connection-title">
+            <div class="account-section-heading"><span class="account-section-icon"><flux:icon.link variant="outline" /></span><div><h3 id="google-connection-title">Akun Google</h3><p>{{ $this->googleConnected ? 'Terhubung' : 'Belum terhubung' }}</p></div></div>
+            @if($this->googleConnected)
+                <p>Identitas Google terhubung dengan akun ini. Jika belum pernah membuat kata sandi, buat melalui tautan verifikasi email.</p>
+                <flux:button type="button" wire:click="sendPasswordSetup" wire:loading.attr="disabled" wire:target="sendPasswordSetup">Kirim tautan pengaturan kata sandi</flux:button>
+                <flux:error name="passwordSetup" />
+                @if(auth()->user()->has_local_password && !$canManageTwoFactor)<p><a href="{{ route('password.confirm') }}" class="account-security-link">Konfirmasi kata sandi untuk mengelola perlindungan tambahan</a></p>@endif
+            @elseif(app(\App\Services\Integrations\GoogleOAuth::class)->configured())
+                <p>Hubungkan Google dengan email yang sama melalui OAuth, konfirmasi kata sandi, dan persetujuan Anda.</p><a href="{{ route('google.connect') }}" class="account-google-button">Hubungkan akun Google</a>
+            @else<p>Login Google belum dikonfigurasi oleh pengelola.</p>@endif
+        </section>
+        @if(auth()->user()->has_local_password)
         <section aria-labelledby="account-password-heading">
             <flux:heading level="3" id="account-password-heading">{{ __('Update password') }}</flux:heading>
             <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
@@ -40,6 +53,9 @@
                 </div>
             </form>
         </section>
+        @else
+            <section class="account-password-setup"><flux:heading level="3">Buat kata sandi</flux:heading><p>Akun ini dibuat melalui Google. Kata sandi lama tidak diperlukan. Gunakan tautan email di atas untuk mengisi kata sandi baru dan konfirmasinya secara aman.</p></section>
+        @endif
 
         @if ($canManageTwoFactor)
             <section class="account-security-section">

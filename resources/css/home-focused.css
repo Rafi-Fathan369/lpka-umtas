@@ -1,0 +1,113 @@
+/* Four editorial homepage sections; no service/division/organization catalogue. */
+.public-site .home-focused { background: #fff; }
+.public-site .home-focused .home-hero-inner { min-height: 420px; padding-block: 60px; }
+.public-site .home-focused .home-hero-copy { width: 62%; max-width: 680px; }
+.public-site .home-focused .home-hero h1 { font-size: clamp(36px, 4.2vw, 57px); line-height: 1.13; }
+.public-site .home-focused .home-hero-description { max-width: 530px; font-size: 15px; line-height: 1.85; }
+.public-site .home-focused .home-hero-tagline { display: none; }
+.public-site .home-welcome-band { padding-block: 64px 36px; }
+.public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: 'portrait intro' 'portrait quote'; gap: 0 48px; padding: 36px; background: #faf8f3; border: 1px solid #e7e1d5; border-radius: 12px; }
+.public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'quote'; }
+.public-site .home-focused .home-greeting-intro { grid-area: intro; align-self: end; }
+.public-site .home-focused .home-greeting h2 { font-size: clamp(27px, 3vw, 37px); font-weight: 500; margin-block: 4px 16px; }
+.public-site .home-focused .home-greeting-name { font-size: 16px; margin-bottom: 6px; }
+.public-site .home-focused .home-greeting-intro .home-muted { font-size: 12px; }
+.public-site .home-focused .home-greeting-portrait { grid-area: portrait; margin: 0; align-self: start; max-width: none; border: 1px solid #e0dbd0; border-radius: 8px; }
+.public-site .home-focused .home-greeting-photo { width: 100%; aspect-ratio: 4/5; object-fit: cover; }
+.public-site .home-focused .home-greeting-statement { grid-area: quote; align-self: start; padding: 14px 0 0; border: 0; background: transparent; }
+.public-site .home-focused .home-quote-mark { font-size: 36px; height: 26px; }
+.public-site .home-focused .home-greeting-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 720px; font: 400 19px/1.7 Georgia, serif; white-space: normal; }
+.public-site .home-greeting-readmore { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 16px; font-size: 13px; font-weight: 600; color: #0b2d59; }
+.public-site .home-greeting-readmore svg { width: 17px; }
+.public-site .home-news-band { padding-block: 32px 68px; }
+.public-site .home-focused .home-section-heading { align-items: end; gap: 16px; margin-bottom: 28px; }
+.public-site .home-focused .home-section-heading h2 { font-size: clamp(28px, 3vw, 38px); font-weight: 500; }
+.public-site .home-focused .home-more-link { margin: 0; font-size: 13px; }
+.public-site .home-focused .home-news { padding: 0; border: 0; border-radius: 0; background: #fff; }
+.public-site .home-focused .home-news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+.public-site .home-focused .home-news-item { display: flex; flex-direction: column; border: 1px solid #e1e6ed; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color 180ms; }
+.public-site .home-focused .home-news-item:hover { border-color: #a7b8cb; }
+.public-site .home-focused .home-news-item > a { display: block; overflow: hidden; }
+.public-site .home-focused .home-news-photo { aspect-ratio: 16/10; width: 100%; height: auto; min-height: 0; object-fit: cover; }
+.public-site .home-focused .home-news-copy { padding: 22px; }
+.public-site .home-focused .home-news-copy h3 { font-size: 22px; font-weight: 500; line-height: 1.4; margin-top: 10px; }
+.public-site .home-news-excerpt { font-size: 13px; line-height: 1.85; color: #647184; margin-top: 12px; }
+.public-site .home-focused .home-news-category { margin-top: 16px; color: #896b26; font-size: 11px; }
+.public-site .home-calendar-band { background: #f3f6fa; border-top: 1px solid #e1e7ef; padding-block: 56px 64px; }
+.public-site .home-focused .home-agenda { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.public-site .home-agenda-layout { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.5fr); gap: 32px; align-items: start; }
+.public-site .home-mini-calendar { min-width: 0; background: #0b2d59; color: #fff; border: 1px solid #0b2d59; border-radius: 12px; padding: 26px; }
+.public-site .home-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.public-site .home-calendar-heading > p { font: 500 25px/1.3 Georgia, serif; }
+.public-site .home-calendar-heading > span { font-size: 10px; letter-spacing: .08em; color: #d1dceb; }
+.public-site .home-calendar-weekdays, .public-site .home-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; list-style: none; padding: 0; }
+.public-site .home-calendar-weekdays { color: #c0cddd; font-size: 10px; margin-bottom: 12px; }
+.public-site .home-calendar-days li { min-width: 0; }
+.public-site .home-calendar-days a { min-height: 42px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; border: 1px solid transparent; border-radius: 6px; font-size: 12px; color: #eaf0f8; text-decoration: none; }
+.public-site .home-calendar-days a:hover { background: #21446e; }
+.public-site .home-calendar-days a.has-event { background: #e9c66d; color: #09294f; font-weight: 700; }
+.public-site .home-calendar-days a[aria-current] { border-color: #e9c66d; }
+.public-site .home-calendar-dot { width: 3px; height: 3px; background: currentColor; border-radius: 50%; }
+.public-site .home-calendar-legend { display: flex; gap: 9px; align-items: start; color: #c6d3e3; font-size: 10px; line-height: 1.8; margin-top: 20px; }
+.public-site .home-calendar-legend > span { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #e9c66d; margin-top: 6px; }
+.public-site .home-calendar-open { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-size: 12px; color: #e9c66d; margin-top: 10px; }
+.public-site .home-calendar-open svg { width: 16px; }
+.public-site .home-mini-calendar a:focus-visible { outline-color: #e9c66d; }
+.public-site .home-focused .home-agenda-list { display: grid; gap: 12px; }
+.public-site .home-focused .home-agenda-list > li:not(.home-empty) { padding: 22px; border: 1px solid #dce4ef; border-radius: 10px; background: #fff; gap: 18px; }
+.public-site .home-focused .home-agenda-date { background: #f2f5f9; border: 1px solid #e2e8f0; min-height: 74px; width: 68px; }
+.public-site .home-focused .home-agenda-info h3 { font: 500 20px/1.45 Georgia, serif; }
+.public-site .home-agenda-badge { display: inline-flex; margin-bottom: 8px; padding: 4px 7px; border-radius: 4px; background: #faf4e5; color: #785b18; font-size: 10px; font-weight: 600; }
+.public-site .home-focused .home-agenda-time, .public-site .home-focused .home-agenda-location { font-size: 12px; line-height: 1.7; margin-top: 6px; }
+.public-site .greeting-detail-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px; margin-bottom: 32px; }
+.public-site .greeting-detail-photo { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 8px; margin-bottom: 20px; }
+.public-site .greeting-detail-layout aside h2 { font-size: 23px; line-height: 1.5; }
+.public-site .greeting-detail-layout aside > p { color: #647184; font-size: 13px; line-height: 1.7; margin-top: 8px; }
+@media (max-width: 1000px) {
+    .public-site .home-focused .home-hero-copy { width: 80%; }
+    .public-site .home-agenda-layout { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.3fr); gap: 24px; }
+    .public-site .home-mini-calendar { padding: 20px; }
+    .public-site .home-focused .home-news-grid { gap: 18px; }
+    .public-site .home-focused .home-news-copy { padding: 18px; }
+    .public-site .home-focused .home-news-copy h3 { font-size: 20px; }
+    .public-site .home-focused .home-agenda-list > li:not(.home-empty) { padding: 18px; gap: 14px; }
+    .public-site .home-focused .home-agenda-arrow { width: 28px; }
+}
+@media (max-width: 760px) {
+    .public-site .home-focused .home-hero-copy { width: 100%; }
+    .public-site .home-focused .home-hero-inner { min-height: 0; padding-block: 44px; }
+    .public-site .home-welcome-band { padding-block: 36px 24px; }
+    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: 130px minmax(0, 1fr); grid-template-areas: 'portrait intro' 'quote quote'; padding: 24px; gap: 22px; }
+    .public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'quote'; }
+    .public-site .home-focused .home-greeting-intro { align-self: center; }
+    .public-site .home-focused .home-greeting h2 { font-size: 25px; margin-bottom: 12px; }
+    .public-site .home-focused .home-greeting-name { font-size: 14px; }
+    .public-site .home-focused .home-greeting-statement { padding: 0; }
+    .public-site .home-focused .home-greeting-excerpt { font-size: 18px; }
+    .public-site .home-news-band { padding-block: 24px 40px; }
+    .public-site .home-focused .home-news-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .public-site .home-focused .home-news-item { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+    .public-site .home-focused .home-news-photo { height: 100%; aspect-ratio: auto; }
+    .public-site .home-calendar-band { padding-block: 36px 40px; }
+    .public-site .home-agenda-layout { grid-template-columns: minmax(0, 1fr); }
+    .public-site .home-mini-calendar { padding: 24px; }
+    .public-site .home-calendar-days a { min-height: 44px; }
+    .public-site .greeting-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .public-site .greeting-detail-layout aside { max-width: 250px; }
+}
+@media (max-width: 420px) {
+    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: 94px minmax(0, 1fr); padding: 20px; gap: 20px 16px; }
+    .public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); }
+    .public-site .home-focused .home-greeting h2 { font-size: 23px; }
+    .public-site .home-focused .home-news-item { display: flex; }
+    .public-site .home-focused .home-news-photo { height: auto; aspect-ratio: 16/10; }
+    .public-site .home-mini-calendar { padding: 18px; }
+    .public-site .home-calendar-days { gap: 3px; }
+    .public-site .home-focused .home-agenda-list > li:not(.home-empty) { flex-wrap: wrap; }
+    .public-site .home-focused .home-agenda-date { width: 56px; min-height: 64px; }
+    .public-site .home-focused .home-agenda-info { flex-basis: calc(100% - 74px); }
+    .public-site .home-focused .home-agenda-arrow { margin-left: auto; min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .public-site .home-focused * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

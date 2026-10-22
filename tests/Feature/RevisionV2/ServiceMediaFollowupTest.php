@@ -59,10 +59,12 @@ function followupMediaData(string $section, array $extra = []): array
 
 test('unified management edits public institution ownership url cta and saved descriptions', function () {
     $this->actingAs($this->admin)->get(route('services.operational-setup'))->assertRedirect(route('services.index'));
-    $this->get(route('services.index'))->assertOk()->assertSee('Manajemen Layanan')->assertSee('Konfigurasi awal LPJ, SK dan Kirim Surat');
+    $this->get(route('services.index'))->assertOk()->assertSee('Manajemen Layanan')->assertSee('Konfigurasi profil khusus')->assertDontSee('Konfigurasi awal LPJ, SK dan Kirim Surat');
     $this->post(route('services.store'), followupServiceData())->assertSessionHasNoErrors();
     $service = ServiceType::where('code', 'INSTITUSI')->sole();
     expect($service->division_id)->toBeNull();
+    expect($service->is_active)->toBeFalse();
+    $this->post(route('services.lifecycle', [$service, 'reactivate']))->assertSessionHasNoErrors();
     $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Informasi resmi')->assertSee('Isi permohonan')->assertSee('LPKA / tingkat lembaga');
     $this->put(route('services.update', $service), followupServiceData(['description' => 'Deskripsi baru dari administrator', 'external_cta_label' => 'Daftar sekarang', 'is_public' => false]))->assertSessionHasNoErrors();
     $this->get(route('public.service', $service->slug))->assertNotFound();
@@ -81,7 +83,7 @@ test('service archive deactivate restore and dependency free deletion retain aud
     $this->post(route('services.lifecycle', [$service, 'reactivate']))->assertSessionHasNoErrors();
     expect($service->fresh()->archived_at)->toBeNull()->and($service->fresh()->is_active)->toBeTrue();
     $auditIds = AuditLog::pluck('id')->all();
-    $this->post(route('services.lifecycle', [$service, 'delete']))->assertSessionHasNoErrors();
+    $this->post(route('services.lifecycle', [$service, 'delete']), ['confirm_change' => 1])->assertSessionHasNoErrors();
     expect(ServiceType::find($service->id))->toBeNull()->and(AuditLog::whereIn('id', $auditIds)->count())->toBe(count($auditIds));
     expect(AuditLog::where('event', 'SERVICE_CONFIGURATION_DELETED')->exists())->toBeTrue();
 });
@@ -90,7 +92,7 @@ test('historical services cannot be deleted and ownership edits preserve snapsho
     $service = ServiceType::factory()->create();
     $submission = Submission::factory()->create(['service_type_id' => $service->id, 'division_id' => $service->division_id]);
     $snapshot = $submission->division_id;
-    $this->actingAs($this->admin)->post(route('services.lifecycle', [$service, 'delete']))->assertSessionHasErrors('service');
+    $this->actingAs($this->admin)->post(route('services.lifecycle', [$service, 'delete']), ['confirm_change' => 1])->assertSessionHasErrors('service');
     $service->update(['division_id' => null]);
     $this->post(route('services.lifecycle', [$service, 'archive']))->assertSessionHasNoErrors();
     expect($submission->fresh()->division_id)->toBe($snapshot)->and($submission->fresh()->serviceType->id)->toBe($service->id);
@@ -115,7 +117,7 @@ test('unified setup creates lpj sk and institution correspondence without duplic
     expect(ServiceType::count())->toBe(3);
     foreach (['LPJ', 'ORMAWA_SK'] as $profile) {
         $service = ServiceType::where('form_profile', $profile)->sole();
-        $this->get(route('services.edit', $service))->assertOk()->assertSee('Persyaratan dokumen')->assertSee('Tahap workflow');
+        $this->get(route('services.edit', $service))->assertOk()->assertSee('Persyaratan dokumen')->assertSee('Alur Persetujuan');
     }
 });
 

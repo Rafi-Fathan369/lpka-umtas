@@ -1,3 +1,7 @@
+@php
+    $publicWhatsApp = app(\App\Services\Submissions\SubmissionWhatsApp::class)->forPublic(auth()->user(), request()->routeIs('public.service') && ($service ?? null) instanceof \App\Models\ServiceType ? $service : null);
+    if($publicWhatsApp) request()->attributes->set('public_whatsapp_rendered', true);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,11 +12,12 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="public-site bg-white text-zinc-900 antialiased">
+<body class="public-site bg-white text-zinc-900 antialiased{{ $publicWhatsApp ? ' has-public-whatsapp' : '' }}">
     <a href="#main-content" class="public-skip">Lewati navigasi</a>
     @include('public.header')
     <main id="main-content" tabindex="-1"@unless(request()->routeIs('home')) class="public-secondary"@endunless>@yield('content')</main>
     @include('public.footer')
+    @if($publicWhatsApp) @include('public.whatsapp') @endif
     @stack('public-scripts')
 </body>
 </html>

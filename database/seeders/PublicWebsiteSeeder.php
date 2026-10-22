@@ -30,10 +30,9 @@ class PublicWebsiteSeeder extends Seeder
         foreach ($pages as $slug => [$title, $content]) {
             Page::firstOrCreate(['slug' => $slug], ['title' => $title, 'content' => $content, 'is_active' => true]);
         }
-        $root = OrganizationMember::firstOrCreate(['position' => 'Wakil Rektor III'], ['sort_order' => 1, 'is_active' => true]);
-        $head = OrganizationMember::firstOrCreate(['position' => 'Kepala LPKA'], ['parent_id' => $root->getKey(), 'sort_order' => 2, 'is_active' => true]);
+        $head = OrganizationMember::firstOrCreate(['position' => 'Kepala LPKA'], ['parent_id' => null, 'sort_order' => 1, 'is_active' => true]);
         foreach (Division::orderBy('id')->get() as $index => $division) {
-            OrganizationMember::firstOrCreate(['position' => 'Kepala Bagian '.$division->code], ['parent_id' => $head->getKey(), 'division_id' => $division->id, 'sort_order' => $index + 3, 'is_active' => true]);
+            OrganizationMember::firstOrCreate(['division_id' => $division->id, 'parent_id' => $head->getKey()], ['position' => 'Kepala Bagian '.$division->code, 'sort_order' => $index + 2, 'is_active' => true]);
         }
         foreach (['Kemahasiswaan', 'Prestasi', 'PKM', 'P2MW', 'Kewirausahaan', 'Alumni', 'Ormawa'] as $name) {
             PostCategory::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);

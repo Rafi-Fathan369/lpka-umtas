@@ -20,6 +20,13 @@ class SyncAdministrativeDocumentsAction
             $submission = Submission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('view', $submission);
             abort_unless(! $actor->hasRole('mahasiswa') && $actor->hasAnyRole(['super_admin', 'kepala_bagian', 'kepala_lpka']), 403);
+            if ($submission->status === 'APPROVED' && $submission->proposalFollowUp()->exists()) {
+                foreach ($submission->files()->where('is_current', true)->get() as $file) {
+                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::PROPOSAL, now('Asia/Jakarta')->format('Y-m-d'));
+                }
+
+                return;
+            }
             if ($submission->status !== 'COMPLETED') {
                 return;
             }

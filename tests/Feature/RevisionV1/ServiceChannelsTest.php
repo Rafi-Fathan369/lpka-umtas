@@ -164,9 +164,9 @@ test('public external CTA uses only the escaped persisted destination for guests
     }
     $this->get(route('public.service', $service->slug).'?external_url=https://evil.example.test')
         ->assertOk()->assertSee('href="'.e($service->external_url).'" target="_blank" rel="noopener noreferrer"', false)
-        ->assertSee('Isi formulir')->assertSee('tidak memperoleh kode pelacakan')
-        ->assertDontSee('https://evil.example.test')->assertDontSee('Ajukan sebagai mahasiswa')->assertDontSee('Ajukan sebagai tamu')->assertDontSee('Login untuk mengajukan');
-    $this->get(route('public.services'))->assertOk()->assertSee('Formulir eksternal')->assertSee(route('public.service', $service->slug), false);
+        ->assertSee('Buka Formulir')->assertSee('tidak memperoleh kode pelacakan')
+        ->assertDontSee('https://evil.example.test')->assertDontSee('Ajukan Sekarang')->assertDontSee('Ajukan sebagai tamu')->assertDontSee('Masuk untuk Mengajukan');
+    $this->get(route('public.services'))->assertOk()->assertSee('Menggunakan Formulir Eksternal')->assertSee(route('public.service', $service->slug), false);
     $service->update(['is_active' => false]);
     $this->get(route('public.service', $service->slug))->assertNotFound();
     Http::assertNothingSent();
@@ -175,15 +175,15 @@ test('public external CTA uses only the escaped persisted destination for guests
 test('an invalid destination introduced outside application validation fails closed in public views', function () {
     $service = ServiceType::factory()->create();
     DB::table('service_types')->where('id', $service->id)->update(['submission_method' => ServiceSubmissionMethod::EXTERNAL_LINK->value, 'external_url' => 'javascript:alert(1)']);
-    $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Formulir eksternal belum tersedia')->assertDontSee('javascript:')->assertDontSee('Login untuk mengajukan');
+    $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Formulir eksternal belum tersedia')->assertDontSee('javascript:')->assertDontSee('Masuk untuk Mengajukan');
 });
 
 test('public internal CTAs and intake remain available for internal services', function () {
     $service = ServiceType::factory()->create(['allow_guest' => true]);
     $service->workflowSteps()->create(['step_order' => 1, 'role_key' => 'super_admin', 'name' => 'Pemeriksaan administrasi', 'is_required' => true]);
-    $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Login untuk mengajukan')->assertSee('Ajukan sebagai tamu');
+    $this->get(route('public.service', $service->slug))->assertOk()->assertSee('Masuk untuk Mengajukan')->assertSee('Ajukan sebagai tamu');
     $this->get(route('guest-submissions.create', ['service_type_id' => $service->id]))->assertOk()->assertSee($service->name);
-    $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan sebagai mahasiswa');
+    $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $service->slug))->assertOk()->assertSee('Ajukan Sekarang');
 });
 
 test('external services are absent from internal selectors and forged create requests cannot write files or history', function (bool $guest) {
