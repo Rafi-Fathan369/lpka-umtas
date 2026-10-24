@@ -29,7 +29,7 @@ class SubmissionProfileRules
     /** @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public function metadata(ServiceFormProfile $profile, array $data, ?User $actor, bool $complete, bool $proposalV5 = false): array
+    public function metadata(ServiceFormProfile $profile, array $data, ?User $actor, bool $complete): array
     {
         if ($profile === ServiceFormProfile::CORRESPONDENCE) {
             throw ValidationException::withMessages(['service_type_id' => 'Gunakan formulir Kirim Surat untuk layanan persuratan.']);
@@ -39,11 +39,6 @@ class SubmissionProfileRules
             throw ValidationException::withMessages(['service_type_id' => 'Layanan ini memerlukan akun mahasiswa.']);
         }
         $input = array_intersect_key($data, array_flip(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']));
-        if ($proposalV5 && $profile === ServiceFormProfile::STANDARD) {
-            abort_unless($actor instanceof User, 403);
-
-            return app(ProposalApplicant::class)->metadata($actor, $data, $complete);
-        }
         if (! $special) {
             Validator::make($input, array_fill_keys(array_keys($input), ['prohibited']))->validate();
 
@@ -74,13 +69,10 @@ class SubmissionProfileRules
     {
         $data = $submission->only(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']);
         $data['activity_date'] = $submission->activity_date?->format('Y-m-d');
-        if ($submission->getAttribute('proposal_v5')) {
-            $data += $submission->only(['planned_end_date', 'activity_location', 'proposer_category', 'proposer_name']);
-        }
         if ($submission->form_profile === ServiceFormProfile::ORMAWA_SK) {
             unset($data['activity_date'], $data['submitter_type'], $data['submitter_label']);
         }
-        $this->metadata($submission->form_profile, $data, $submission->user, true, (bool) $submission->getAttribute('proposal_v5'));
+        $this->metadata($submission->form_profile, $data, $submission->user, true);
         if ($submission->form_profile !== ServiceFormProfile::STANDARD && ! filled($submission->title)) {
             throw ValidationException::withMessages(['title' => 'Nama kegiatan atau judul pengajuan wajib diisi.']);
         }

@@ -48,7 +48,7 @@ class SubmissionWorkflowController extends Controller
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
-        $action->execute($submission, $actor, $request->validated('notes'), $request->validated('proposal_route'));
+        $action->execute($submission, $actor, $request->validated('notes'));
 
         return to_route('workflow.queue')->with('status', 'Verifikasi administrasi berhasil dicatat.');
     }

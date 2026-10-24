@@ -43,7 +43,6 @@ class OperationalServiceSetupController extends Controller
     private function definition(string $profile): array
     {
         return match ($profile) {
-            'lpj' => [ServiceFormProfile::LPJ, 'LPJ / Laporan Kegiatan'],
             'sk' => [ServiceFormProfile::ORMAWA_SK, 'SK Kepengurusan ORMAWA'],
             'correspondence' => [ServiceFormProfile::CORRESPONDENCE, 'Kirim Surat'],
             default => abort(404),

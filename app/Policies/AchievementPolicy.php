@@ -19,7 +19,11 @@ class AchievementPolicy
     {
         $role = $this->access->role($user);
 
-        return $role !== null && ($role !== 'student' || $achievement->owner_id === $user->id);
+        if ($achievement->trashed()) {
+            return $this->viewDeleted($user);
+        }
+
+        return $role !== null && ($role !== 'student' || $achievement->owner_id === $user->id || $achievement->participants()->where('user_id', $user->id)->exists());
     }
 
     public function create(User $user): bool
@@ -29,22 +33,43 @@ class AchievementPolicy
 
     public function update(User $user, Achievement $achievement): bool
     {
-        return $achievement->status === 'PENDING' && $achievement->archived_at === null && $this->create($user) && $this->view($user, $achievement);
+        return ! $achievement->trashed() && $achievement->status === 'PENDING' && $achievement->archived_at === null && $this->create($user)
+            && ($this->access->role($user) === 'admin' || $achievement->owner_id === $user->id);
     }
 
     public function verify(User $user, Achievement $achievement): bool
     {
-        return $this->access->role($user) === 'pmb' && $achievement->archived_at === null && $achievement->status === 'PENDING';
+        return ! $achievement->trashed() && in_array($this->access->role($user), ['admin', 'pmb'], true) && $achievement->archived_at === null && $achievement->status === 'PENDING';
     }
 
     public function manage(User $user, Achievement $achievement): bool
     {
-        return $this->access->role($user) === 'admin';
+        return ! $achievement->trashed() && $this->access->role($user) === 'admin';
+    }
+
+    public function viewDeleted(User $user): bool
+    {
+        return in_array($this->access->role($user), ['admin', 'pmb'], true);
+    }
+
+    public function delete(User $user, Achievement $achievement): bool
+    {
+        return ! $achievement->trashed() && $this->viewDeleted($user);
+    }
+
+    public function recover(User $user, Achievement $achievement): bool
+    {
+        return $achievement->trashed() && $this->viewDeleted($user);
     }
 
     public function report(User $user): bool
     {
         return in_array($this->access->role($user), ['admin', 'pmb'], true);
+    }
+
+    public function recap(User $user): bool
+    {
+        return in_array($this->access->role($user), ['admin', 'pmb', 'head'], true);
     }
 
     public function masters(User $user): bool

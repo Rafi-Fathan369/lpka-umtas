@@ -2,7 +2,7 @@
 @section('title', $service->name)
 @section('content')
 @php
-    $presentation = app(\App\Services\PublicWebsite\PublicServicePresentation::class)->describe($service, $linkedLpjIds);
+    $presentation = app(\App\Services\PublicWebsite\PublicServicePresentation::class)->describe($service);
     $description = $service->publicDescription() ?: 'Informasi layanan sedang dilengkapi oleh LPKA.';
 @endphp
 <div class="service-detail" data-service-detail>
@@ -16,7 +16,6 @@
                     <p class="service-detail-intro">{{ \Illuminate\Support\Str::limit($description, 180) }}</p>
                     <span class="service-audience"><x-sidebar-icon name="users"/>{{ $presentation['audience'] }}</span>
                     <x-public-service-actions :service="$service" :presentation="$presentation" />
-                    @if($presentation['linked_lpj'])<p class="service-detail-notice">LPJ diajukan melalui proposal asal setelah kegiatan selesai dan tanggalnya diverifikasi Admin.</p>@endif
                 </div>
                 <div data-service-reveal><x-service-media :service="$service" :hero="true" /></div>
             </div>
@@ -29,7 +28,6 @@
             <div>
                 @if(\Illuminate\Support\Str::length($description) > 180)<p class="service-detail-description">{{ $description }}</p>@endif
                 <h3>Siapa yang boleh mengajukan?</h3><p>{{ $presentation['audience'] }}.</p>
-                @if($presentation['linked_lpj'])<p>Gunakan proposal yang sudah disetujui. Pengajuan LPJ dilakukan dari halaman proposal setelah tanggal selesai kegiatan diverifikasi, dengan tenggat mengikuti kebijakan proposal. Unggahan terlambat tetap diterima dan ditandai.</p>@endif
                 @if($service->is_confidential)<p class="service-privacy-note"><x-sidebar-icon name="files"/>Informasi pemohon dan dokumen hanya dapat dibaca oleh pihak yang berwenang.</p>@endif
                 @if($presentation['external'])<p>Pengajuan menggunakan formulir eksternal. Respons formulir tersebut tidak memperoleh kode pelacakan atau persetujuan melalui sistem LPKA.</p>@endif
             </div>
@@ -55,8 +53,6 @@
             <ol>
                 @if($service->usesAchievementRegister())
                     <li><strong>Masuk dengan akun mahasiswa</strong><p>Pilih Catat Prestasi dan lengkapi empat tahap pengisian.</p></li><li><strong>Tambahkan sertifikat dan peserta</strong><p>Sertifikat dapat berupa file atau tautan. Data langsung tercatat sebagai Belum Diverifikasi.</p></li><li><strong>Pantau verifikasi PMB</strong><p>Lengkapi catatan perbaikan. Data terkunci setelah diverifikasi.</p></li>
-                @elseif($presentation['linked_lpj'])
-                    <li><strong>Buka proposal asal</strong><p>Pilih proposal yang telah memperoleh persetujuan akhir.</p></li><li><strong>Konfirmasi kegiatan selesai</strong><p>Isi tanggal selesai aktual dan tunggu verifikasi Admin.</p></li><li><strong>Unggah LPJ dari proposal</strong><p>Ikuti tenggat yang ditampilkan pada proposal, hingga pukul 23.59 WIB pada hari terakhir.</p></li>
                 @elseif($presentation['external'])
                     <li><strong>Buka formulir resmi</strong><p>Gunakan tombol di halaman ini.</p></li><li><strong>Lengkapi informasi</strong><p>Ikuti pertanyaan dan persyaratan pada formulir tujuan.</p></li><li><strong>Ikuti petunjuk penyelenggara</strong><p>Informasi tindak lanjut mengikuti ketentuan formulir tersebut.</p></li>
                 @elseif($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)
@@ -66,7 +62,7 @@
                 @endif
             </ol>
         </section>
-        <section class="service-detail-bottom" data-service-reveal><div><h2>{{ $presentation['linked_lpj'] ? 'Lanjutkan dari proposal Anda.' : 'Sudah siap mengajukan?' }}</h2><p>Periksa kembali informasi dan dokumen sebelum melanjutkan.</p></div><x-public-service-actions :service="$service" :presentation="$presentation" /></section>
+        <section class="service-detail-bottom" data-service-reveal><div><h2>Sudah siap mengajukan?</h2><p>Periksa kembali informasi dan dokumen sebelum melanjutkan.</p></div><x-public-service-actions :service="$service" :presentation="$presentation" /></section>
     </div>
 </div>
 @endsection

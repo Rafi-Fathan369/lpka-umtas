@@ -1,0 +1,169 @@
+/* Scoped to the student overview; other roles retain their operational layout. */
+.student-achievements { --student-navy: #122e53; --student-gold: #e9bc55; color: #1c304b; display: grid; gap: 24px; min-width: 0; }
+.student-achievements h1, .student-achievements h2, .student-achievements h3, .student-achievements p { margin: 0; }
+.student-achievements a { text-underline-offset: 4px; }
+.student-achievements a:focus-visible { outline: 3px solid #b98724; outline-offset: 4px; }
+.student-achievements .sidebar-icon { width: 20px; height: 20px; flex: 0 0 auto; }
+.student-ach-hero { position: relative; isolation: isolate; overflow: hidden; padding: 28px 32px; background: var(--student-navy); color: white; border-radius: 12px; border-top: 3px solid var(--student-gold); }
+.student-ach-hero > div { position: relative; z-index: 1; }
+.student-achievements .student-ach-kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #64748b; }
+.student-ach-hero .student-ach-kicker { color: #f0c969; }
+.student-ach-hero .student-ach-greeting { color: #d4dfed; margin-top: 16px; font-size: 13px; overflow-wrap: anywhere; }
+.student-ach-hero h1 { font-family: inherit; font-size: clamp(25px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: -.025em; margin: 5px 0 10px; color: white; }
+.student-ach-hero > div > p:last-child { max-width: 510px; color: #e0e8f3; font-size: 14px; line-height: 1.6; }
+.student-ach-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.student-ach-button { min-height: 40px; padding: 9px 15px; border: 1px solid #cbd5e1; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 650; background: white; color: var(--student-navy); text-decoration: none; transition: background-color 180ms ease, border-color 180ms ease; }
+.student-ach-button:hover { background: #f1f5f9; border-color: #8ca0ba; }
+.student-ach-button.is-primary { color: #172c48; background: #efc76a; border-color: #efc76a; }
+.student-ach-button.is-primary:hover { background: #f7d88f; border-color: #f7d88f; }
+.student-ach-hero .student-ach-button:not(.is-primary) { background: transparent; color: white; border-color: #7186a0; }
+.student-ach-hero .student-ach-button:not(.is-primary):hover { background: #254367; }
+.student-ach-hero .student-ach-hero-icon { position: absolute; width: 126px; height: 126px; right: 38px; top: 50%; transform: translateY(-50%); opacity: .09; z-index: 0; }
+.student-ach-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.student-ach-metrics > div { padding: 18px; border: 1px solid #dce3ec; border-radius: 9px; background: #fff; min-width: 0; }
+.student-ach-metrics dt { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
+.student-ach-metrics dt .sidebar-icon { width: 17px; height: 17px; color: #687d98; }
+.student-ach-metrics dd { margin: 12px 0 6px; font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.student-ach-metrics dd span { font-size: 14px; font-weight: 500; }
+.student-ach-metrics p, .student-ach-metrics a { font-size: 11px; line-height: 1.5; color: #64748b; }
+.student-ach-metrics a { display: inline-block; margin-top: 6px; color: #8a4d0d; text-decoration: underline; }
+.student-ach-metrics .student-ach-points { border-color: #d5bb80; background: #fffcf5; }
+.student-ach-rank { display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); gap: 14px 24px; align-items: center; padding: 24px; border: 1px solid #d6dfeb; border-left: 3px solid #c49a48; border-radius: 10px; background: #f6f8fc; }
+.student-ach-rank-intro { display: flex; min-width: 0; align-items: center; gap: 13px; }
+.student-ach-emblem { padding: 13px; border: 1px solid #e2d0a5; background: #fffaf0; border-radius: 50%; color: #8a661c; }
+.student-ach-rank h2, .student-ach-section-heading h2 { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.student-ach-rank-intro h2 { margin: 4px 0; }
+.student-ach-rank-intro p:last-child, .student-ach-rank-summary span, .student-ach-rank-note { font-size: 12px; color: #52647c; line-height: 1.6; }
+.student-ach-rank-value strong { font-size: 44px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.student-ach-rank-value .is-unavailable { font-size: 16px; font-weight: 600; }
+.student-ach-rank-summary { display: grid; gap: 4px; }
+.student-ach-rank-summary strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.student-ach-rank-note { grid-column: 1 / -1; }
+.student-ach-text-link, .student-ach-footer a { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #254b7b; }
+.student-ach-rank > .student-ach-text-link { grid-column: 1 / -1; justify-self: start; }
+.student-ach-text-link .sidebar-icon, .student-ach-footer .sidebar-icon { width: 15px; height: 15px; }
+.student-ach-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.student-ach-section-heading h2 { display: flex; align-items: center; gap: 8px; }
+.student-ach-records { border-top: 1px solid #dce3ec; }
+.student-ach-records > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 20px 0; border-bottom: 1px solid #e1e7ef; }
+.student-ach-record-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #e3e8ef; border-radius: 8px; color: #71819a; background: #f8fafc; }
+.student-ach-record-body { min-width: 0; overflow-wrap: anywhere; }
+.student-ach-record-body h3 { font-size: 14px; font-weight: 650; }
+.student-ach-record-body p, .student-ach-record-body time { font-size: 12px; color: #60718a; line-height: 1.6; }
+.student-ach-record-body p { margin-top: 4px; }
+.student-ach-record-body time { font-size: 11px; }
+.student-ach-record-status, .student-ach-record-links { display: grid; justify-items: start; gap: 7px; }
+.student-ach-status { background: #f1f5fa; border: 1px solid #d8e1ef; color: #465b78; border-radius: 5px; padding: 4px 7px; font-size: 10px; font-weight: 650; }
+.student-ach-status.is-verified { color: #176044; border-color: #bbd9ce; background: #eef8f2; }
+.student-ach-status.is-correction { color: #85500e; border-color: #e6d1a5; background: #fff8eb; }
+.student-ach-record-points { font-size: 12px; font-weight: 600; }
+.student-ach-record-links a, .student-ach-corrections a { font-size: 12px; color: #254b7b; font-weight: 600; }
+.student-ach-record-links a:hover, .student-ach-text-link:hover, .student-ach-corrections a:hover { text-decoration: underline; }
+.student-ach-records > .student-ach-empty, .student-ach-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 34px 18px; font-size: 14px; color: #52647c; }
+.student-ach-corrections { scroll-margin-top: 90px; background: #fffcf6; border: 1px solid #e8d7b4; border-radius: 9px; padding: 20px; }
+.student-ach-corrections li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid #e8dfcf; }
+.student-ach-corrections li > div { min-width: 0; overflow-wrap: anywhere; }
+.student-ach-corrections li p { font-size: 13px; line-height: 1.6; color: #6f6149; margin-top: 5px; }
+.student-ach-corrections li > a { flex-shrink: 0; }
+.student-ach-footer { padding-top: 2px; }
+.student-services .student-ach-section-heading { align-items: start; }
+.student-services .student-ach-section-heading p { margin-top: 6px; font-size: 13px; line-height: 1.6; color: #60718a; }
+.student-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.student-service-card { min-width: 0; overflow: hidden; border: 1px solid #dce3ec; border-radius: 12px; background: white; transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.student-service-card:hover { border-color: #ba9b59; transform: translateY(-2px); box-shadow: 0 4px 12px #122e530b; }
+.student-service-card:focus-within { outline: 3px solid #b98724; outline-offset: 3px; }
+.student-service-card-link { display: flex; flex-direction: column; height: 100%; min-width: 0; color: inherit; text-decoration: none; }
+.student-achievements .student-service-card-link:focus-visible { outline: none; }
+.student-service-card .service-record-media { width: 100%; flex-shrink: 0; aspect-ratio: 16 / 9; }
+.student-service-card:hover .service-record-media > img { transform: scale(1.025); }
+.student-service-card-body { padding: 19px; display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.student-service-detail-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 13px; border-top: 1px solid #e7ecf2; color: #254b7b; font-size: 12px; font-weight: 650; min-height: 44px; }
+.student-service-detail-link .sidebar-icon { width: 16px; height: 16px; }
+.student-service-icon { display: grid; place-items: center; width: 36px; height: 36px; color: #82601e; background: #fcf8ed; border: 1px solid #eadbb9; border-radius: 7px; margin-bottom: 13px; }
+.student-service-card .student-service-division { color: #60718a; font-size: 11px; line-height: 1.5; }
+.student-service-card h3 { margin: 6px 0 8px; font-size: 15px; line-height: 1.45; font-weight: 650; overflow-wrap: anywhere; }
+.student-service-card h3 a:hover { text-decoration: underline; }
+.student-service-card .student-service-description { font-size: 12px; line-height: 1.65; color: #60718a; margin-bottom: 17px; }
+.student-service-links { width: 100%; margin-top: auto; padding-top: 12px; border-top: 1px solid #e7ecf2; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.student-service-info { font-size: 11px; color: #64748b; }
+.student-service-action { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; color: #254b7b; min-height: 36px; }
+.student-service-action:hover { text-decoration: underline; }
+.student-service-action .sidebar-icon { width: 15px; height: 15px; }
+.student-services-empty { padding: 20px; grid-column: 1 / -1; border: 1px solid #dce3ec; border-radius: 8px; color: #60718a; font-size: 13px; line-height: 1.6; }
+.student-service-card[id] { scroll-margin-top: 100px; }
+.student-service-catalogue > .student-catalogue-heading { margin-bottom: 0; }
+.student-catalogue-heading .dashboard-heading { margin: 6px 0; }
+.student-catalogue-search { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.student-catalogue-search > div { flex: 1 1 220px; max-width: 480px; }
+.student-catalogue-search label { display: block; font-size: 12px; margin-bottom: 5px; }
+.student-catalogue-search input { width: 100%; }
+.student-catalogue-count { color: #60718a; font-size: 12px; }
+.student-catalogue-errors { color: #a32c30; font-size: 13px; }
+.student-service-requirements { width: 100%; padding-bottom: 14px; }
+.student-service-requirements h4 { font-size: 12px; font-weight: 650; margin-bottom: 6px; }
+.student-service-requirements li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid #edf0f5; font-size: 12px; line-height: 1.5; }
+.student-service-requirements li > span { min-width: 0; overflow-wrap: anywhere; }
+.student-service-requirements small { flex-shrink: 0; color: #64748b; font-size: 10px; }
+.student-service-requirements summary { color: #254b7b; font-size: 11px; cursor: pointer; }
+.student-service-breadcrumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 12px; color: #60718a; }
+.student-service-breadcrumb a { color: #254b7b; }
+.student-service-detail > .student-service-detail-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-bottom: 0; }
+.student-service-detail-media { min-width: 0; }
+.student-service-detail-media .service-record-media { aspect-ratio: 4 / 3; border-radius: 12px; border: 1px solid #dce3ec; }
+.student-service-detail-title { min-width: 0; }
+.student-service-detail-title .dashboard-heading { margin: 10px 0 20px; }
+.student-service-detail-title h1 { font-family: inherit; font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
+.student-service-detail-title .student-service-unavailable { padding: 12px 15px; border: 1px solid #e5d8b9; border-radius: 7px; background: #fffaf0; color: #725625; font-size: 13px; }
+.student-service-detail-section { padding-top: 23px; border-top: 1px solid #dce3ec; }
+.student-service-detail-section h2 { margin-bottom: 15px; font-size: 19px; font-weight: 650; }
+.student-service-description-full { white-space: pre-line; overflow-wrap: anywhere; color: #52647c; font-size: 14px; line-height: 1.8; max-width: 80ch; }
+.student-service-requirement-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 17px 0; border-bottom: 1px solid #e7ecf2; }
+.student-service-requirement-list h3 { font-size: 14px; font-weight: 650; }
+.student-service-requirement-list p { margin-top: 5px; font-size: 13px; color: #60718a; line-height: 1.7; white-space: pre-line; }
+.student-service-requirement-list dl { display: flex; flex-wrap: wrap; gap: 16px; }
+.student-service-requirement-list dt { font-size: 10px; color: #64748b; }
+.student-service-requirement-list dd { font-size: 12px; margin-top: 3px; color: #1c304b; }
+.student-service-requirement-list .student-service-requirement-empty { display: block; font-size: 13px; color: #60718a; }
+.student-service-procedure { list-style: decimal; padding-left: 20px; color: #52647c; font-size: 14px; line-height: 1.8; }
+.student-service-procedure li + li { margin-top: 6px; }
+.student-sidebar-return { padding-bottom: 12px; }
+@media (max-width: 1050px) {
+    .student-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .student-ach-rank { grid-template-columns: minmax(0, 1fr) auto; }
+    .student-ach-rank-summary { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid #dce3ec; }
+    .student-ach-records > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .student-ach-record-links { grid-column: 2 / -1; display: flex; gap: 16px; }
+}
+@media (max-width: 640px) {
+    .student-service-grid { grid-template-columns: minmax(0, 1fr); }
+    .student-service-card-body { padding: 17px; }
+    .student-service-detail > .student-service-detail-heading { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .student-service-detail-media .service-record-media { aspect-ratio: 16 / 9; }
+    .student-service-requirement-list > li { grid-template-columns: minmax(0, 1fr); }
+    .student-service-action { min-height: 44px; }
+    .student-catalogue-search > div { max-width: none; flex-basis: 100%; }
+    .student-achievements { gap: 22px; }
+    .student-ach-hero { padding: 22px 19px; }
+    .student-ach-hero .student-ach-hero-icon { display: none; }
+    .student-ach-actions { gap: 8px; }
+    .student-ach-button { font-size: 12px; padding: 9px 12px; }
+    .student-ach-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .student-ach-metrics > div { padding: 14px 12px; }
+    .student-ach-metrics dt { font-size: 12px; align-items: start; }
+    .student-ach-metrics dd { font-size: 27px; }
+    .student-ach-rank { padding: 18px; gap: 16px 10px; }
+    .student-ach-emblem { display: none; }
+    .student-ach-rank-value strong { font-size: 36px; }
+    .student-ach-rank-value .is-unavailable { font-size: 12px; display: block; max-width: 100px; line-height: 1.5; }
+    .student-ach-rank h2, .student-ach-section-heading h2 { font-size: 18px; }
+    .student-ach-records > li { gap: 10px; align-items: start; padding: 17px 0; grid-template-columns: auto minmax(0, 1fr); }
+    .student-ach-record-status { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .student-ach-record-links { grid-column: 2; }
+    .student-ach-record-body h3 { font-size: 13px; }
+    .student-ach-corrections { padding: 17px; }
+    .student-ach-corrections li { align-items: start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .student-achievements *, .student-achievements *::before, .student-achievements *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    .student-service-card:hover, .student-service-card:hover .service-record-media > img { transform: none; }
+}

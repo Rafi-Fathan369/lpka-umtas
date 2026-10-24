@@ -22,10 +22,9 @@ test('admin sidebar has five destinations with administration features available
     foreach ($dom->query('./a/span', $nav) as $label) {
         $labels[] = trim($label->textContent);
     }
-    expect($labels)->toBe(['Dashboard', 'Pengajuan', 'Layanan', 'Pengguna', 'Administrasi'])
+    expect($labels)->toBe(['Dashboard', 'Layanan internal', 'Layanan', 'Pengguna', 'Administrasi'])
         ->and($dom->query('./details', $nav)->length)->toBe(0)
         ->and($dom->query('.//a[@href="'.route('workflow.queue', ['scope' => 'all']).'"]', $nav)->length)->toBe(1)
-        ->and($dom->query('.//a[@href="'.route('submissions.proposals').'"]', $nav)->length)->toBe(0)
         ->and($dom->query('.//a[@href="'.route('notifications.index').'"]', $nav)->length)->toBe(0)
         ->and($dom->query('//header//a[@href="'.route('notifications.index').'"][@aria-label]')->length)->toBe(1)
         ->and($dom->query('//div[@class="admin-sidebar-footer"]//a[@href="'.route('home').'"]')->length)->toBe(1);
@@ -35,7 +34,7 @@ test('admin sidebar has five destinations with administration features available
     }
 });
 
-test('admin submission tabs use the real authorized queue status search and monitoring routes', function () {
+test('admin submission tabs use the real authorized ordinary queue status and search', function () {
     $admin = User::factory()->create()->assignRole('super_admin');
     $service = ServiceType::factory()->create();
     $step = ServiceWorkflowStep::factory()->for($service)->create(['role_key' => 'super_admin']);
@@ -48,16 +47,13 @@ test('admin submission tabs use the real authorized queue status search and moni
         $response = $this->actingAs($admin)->get(route('workflow.queue', ['status' => $status, 'q' => 'Tab']))->assertOk();
         expect($response->viewData('submissions')->pluck('id')->all())->toBe([$row->id]);
         $dom = adminNavigationDom($response->getContent());
-        $active = $dom->query('//nav[@aria-label="Navigasi Pengajuan dan LPJ"]/a[@aria-current="page"]');
-        expect($active->length)->toBe(1)->and($active->item(0)->getAttribute('href'))->toContain('status='.$status)
+        $active = $dom->query('//nav[@aria-label="Navigasi pemeriksaan layanan"]/a[@aria-current="page"]');
+        expect($active->length)->toBe(1)->and($active->item(0)->getAttribute('href'))->toBe(route('workflow.queue'))
             ->and($dom->query('//nav[@data-admin-navigation]/a[@aria-current="page"]')->length)->toBe(1);
     }
     $all = $this->get(route('workflow.queue'))->assertOk();
     expect($all->viewData('submissions')->total())->toBe(3);
     $this->get(route('submissions.show', $confidential))->assertForbidden();
-    $monitor = $this->get(route('submissions.proposals'))->assertOk();
-    $dom = adminNavigationDom($monitor->getContent());
-    expect($dom->query('//nav[@aria-label="Navigasi Pengajuan dan LPJ"]/a[@aria-current="page"]')->item(0)->getAttribute('href'))->toBe(route('submissions.proposals'));
     $this->get(route('workflow.queue', ['status' => 'INVALID']))->assertSessionHasErrors('status');
     $this->get(route('workflow.queue', ['status' => 'SUBMITTED', 'q' => 'no matching title']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->isEmpty());
 });

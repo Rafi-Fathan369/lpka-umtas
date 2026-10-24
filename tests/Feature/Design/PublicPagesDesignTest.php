@@ -129,7 +129,7 @@ test('service detail exposes responsive requirement metadata while guest intake 
     $form->assertHeader('Cache-Control', 'no-store, private');
 });
 
-test('authenticated intake preserves standard LPJ and SK fields and draft versus send actions', function (ServiceFormProfile $profile) {
+test('authenticated intake preserves standard and SK fields and draft versus send actions', function (ServiceFormProfile $profile) {
     $student = User::factory()->create()->assignRole('mahasiswa');
     $service = ServiceType::factory()->create(['form_profile' => $profile]);
     $requirement = ServiceRequirement::factory()->for($service)->create(['allowed_extensions' => ['pdf']]);
@@ -144,12 +144,7 @@ test('authenticated intake preserves standard LPJ and SK fields and draft versus
     if ($profile !== ServiceFormProfile::STANDARD) {
         expect($dom->query('//select[@name="ormawa_id"]/option[@value="'.$ormawa->id.'"]')->length)->toBe(1);
     }
-    if ($profile === ServiceFormProfile::LPJ) {
-        foreach (['activity_date', 'submitter_type', 'submitter_label'] as $field) {
-            expect($dom->query('//*[@name="'.$field.'"]')->length)->toBe(1);
-        }
-    }
-})->with([ServiceFormProfile::STANDARD, ServiceFormProfile::LPJ, ServiceFormProfile::ORMAWA_SK]);
+})->with([ServiceFormProfile::STANDARD, ServiceFormProfile::ORMAWA_SK]);
 
 test('external service actions and portal rows keep the exact safe configured destinations', function () {
     $url = 'https://docs.google.com/forms/d/e/actual-form/viewform?usp=sharing&ouid=123';

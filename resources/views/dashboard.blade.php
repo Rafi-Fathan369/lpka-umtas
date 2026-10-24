@@ -12,6 +12,8 @@
     <div class="dashboard-page {{ $role === 'super_admin' ? 'v4-overview' : '' }} mx-auto max-w-7xl space-y-8" data-dashboard-role="{{ $role }}">
         @if($role === 'super_admin')
             @include('dashboards.premium')
+        @elseif($role === 'mahasiswa')
+            @include('dashboards.student-achievements', ['overview' => $studentDashboard])
         @else
         <header class="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -34,8 +36,8 @@
                 @endif
             </div>
         </header>
-        @if($proposalSummary !== null)<a class="plj-dashboard-link" href="{{ route('submissions.proposals') }}"><span><strong>Proposal & LPJ kegiatan</strong><p>{{ $proposalSummary['total'] }} proposal terhubung · {{ $proposalSummary['pending'] }} tanggal menunggu verifikasi · {{ $proposalSummary['late'] }} terlambat.</p></span><span class="plj-button plj-button-soft">Buka monitoring<flux:icon.arrow-right class="size-4"/></span></a>@endif
 
+        @include('achievements.dashboard')
         <dl class="{{ $role === 'super_admin' ? 'av3-metrics' : 'dashboard-metrics' }}" aria-label="Ringkasan pengajuan">
             @foreach ($metricLabels as $key => $label)
                 @if($role === 'super_admin')

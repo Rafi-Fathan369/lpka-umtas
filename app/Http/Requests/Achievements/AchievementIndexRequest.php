@@ -21,6 +21,6 @@ class AchievementIndexRequest extends FormRequest
             $rules[$group.'_id'] = ['nullable', 'integer', Rule::exists('achievement_options', 'id')->where('group', $group)];
         }
 
-        return $rules;
+        return [...$rules, 'deleted' => ['nullable', Rule::in(['0', '1'])], 'academic_year_id' => ['nullable', 'integer', Rule::exists('achievement_academic_years', 'id')], 'correction_required' => ['nullable', 'boolean'], 'date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('date_from') ? ['after_or_equal:date_from'] : [])]];
     }
 }

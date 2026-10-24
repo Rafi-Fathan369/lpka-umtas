@@ -1,9 +1,10 @@
 @if($navigationRole === 'super_admin')
     @include('layouts.app.admin-navigation')
+@elseif($navigationRole === 'mahasiswa')
+    @include('layouts.app.student-navigation')
 @else
 <flux:sidebar.nav aria-label="Menu layanan">
     @can('viewAny', \App\Models\Achievement::class)<flux:sidebar.item icon="trophy" :href="route('achievements.index')" :current="request()->routeIs('achievements.*')" wire:navigate>Prestasi Mandiri</flux:sidebar.item>@endcan
-    @can('viewAny', \App\Models\Submission::class)<flux:sidebar.item icon="calendar-days" :href="route('submissions.proposals')" :current="request()->routeIs('submissions.proposals')" wire:navigate>Proposal & LPJ</flux:sidebar.item>@endcan
     <flux:sidebar.group heading="Ruang kerja">
         @can('viewDashboard', \App\Models\User::class)
             <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" :aria-current="(request()->routeIs('dashboard')) ? 'page' : null" wire:navigate>Dashboard</flux:sidebar.item>

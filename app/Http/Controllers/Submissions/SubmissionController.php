@@ -30,16 +30,16 @@ class SubmissionController extends Controller
     {
         Gate::authorize('viewAny', Submission::class);
 
-        return view('submissions.index', ['submissions' => Submission::with('serviceType')->where('user_id', $request->user()?->id)->latest()->paginate(20)]);
+        return view('submissions.index', ['submissions' => Submission::operational()->with('serviceType')->where('user_id', $request->user()?->id)->latest()->paginate(20)]);
     }
 
     public function create(Request $request): View|RedirectResponse
     {
         Gate::authorize('create', Submission::class);
-        $services = ServiceType::available()->internal()->where('form_profile', '!=', 'CORRESPONDENCE')->whereNotIn('id', ServiceType::whereNotNull('lpj_service_type_id')->select('lpj_service_type_id'))->orderBy('name')->get();
+        $services = ServiceType::available()->internal()->where('form_profile', '!=', 'CORRESPONDENCE')->orderBy('name')->get();
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
         abort_if($request->filled('service_type_id') && ! $service, 404);
-        if ($service && ! $service->getAttribute('proposal_v5_enabled') && $service->requires_complete_profile && $request->user()?->hasRole('mahasiswa') && app(AccountProfile::class)->missing($request->user()) !== []) {
+        if ($service && $service->requires_complete_profile && $request->user()?->hasRole('mahasiswa') && app(AccountProfile::class)->missing($request->user()) !== []) {
             return to_route('profile.edit')->with('status', 'Lengkapi profil mahasiswa sebelum mengajukan layanan ini.');
         }
 
@@ -62,7 +62,6 @@ class SubmissionController extends Controller
             return to_route('correspondence.show', $submission->letterDetail);
         }
         $submission->load(['serviceType.requirements', 'serviceType.workflowSteps', 'currentWorkflowStep', 'user:id,name,phone', 'division', 'files', 'histories', 'ormawa']);
-        $submission->load(['proposalFollowUp.lpj.serviceType.requirements', 'proposalFollowUp.lpj.serviceType.workflowSteps', 'proposalFollowUp.lpj.files', 'proposalFollowUp.lpj.currentWorkflowStep', 'parentProposalLink.proposal']);
         $comments = $submission->comments();
         if (! Gate::allows('internal', [SubmissionComment::class, $submission])) {
             $comments->where('visibility', 'APPLICANT');
@@ -75,17 +74,14 @@ class SubmissionController extends Controller
             : collect();
 
         $outputQuery = $submission->outputFiles();
-        $linkedLpj = $submission->proposalFollowUp?->lpj;
-        $linkedRevision = $linkedLpj && Gate::allows('uploadRevision', $linkedLpj) ? $linkedLpj->approvals()->where('decision', 'revision_requested')->with('revisionRequirements.serviceRequirement')->latest('id')->first() : null;
-        $linkedApplicantComments = $linkedLpj && Gate::allows('view', $linkedLpj) ? $linkedLpj->comments()->where('visibility', 'APPLICANT')->get() : collect();
         if ($request->user()?->hasRole('mahasiswa')) {
             $outputQuery->where('is_current', true)->where('is_released', true);
         }
         $outputs = $outputQuery->paginate(20, ['*'], 'output_page')->withQueryString();
         $outputs->setCollection($outputs->getCollection()->each(fn ($output) => $output->setRelation('submission', $submission))->filter(fn ($output) => Gate::allows('download', $output)));
 
-        return view($submission->getAttribute('proposal_v5') ? 'submissions.v5-show' : 'submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals,
-            'linkedRevision' => $linkedRevision, 'linkedApplicantComments' => $linkedApplicantComments, 'outputs' => $outputs, 'ormawas' => Gate::allows('update', $submission) ? Ormawa::active()->ordered()->get(['id', 'name', 'category']) : collect()]);
+        return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals,
+            'outputs' => $outputs, 'ormawas' => Gate::allows('update', $submission) ? Ormawa::active()->ordered()->get(['id', 'name', 'category']) : collect()]);
     }
 
     public function metadata(SaveDraftSubmissionMetadataRequest $request, Submission $submission, SaveDraftSubmissionMetadataAction $action): RedirectResponse

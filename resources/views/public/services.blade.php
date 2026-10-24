@@ -44,7 +44,7 @@
             <p class="service-result-count" role="status">{{ $services->total() }} layanan {{ $search !== '' || $selectedDivision !== '' ? 'ditemukan' : 'tersedia di katalog' }}</p>
             <div class="service-card-grid">
                 @forelse($services as $service)
-                    <x-public-service-card :service="$service" :linked-lpj-ids="$linkedLpjIds" />
+                    <x-public-service-card :service="$service" />
                 @empty
                     <div class="service-portal-empty" data-portal-reveal><x-service-portal-art/><h3>{{ $search !== '' || $selectedDivision !== '' ? 'Layanan tidak ditemukan' : 'Belum ada layanan aktif' }}</h3><p>Coba kata kunci atau pilihan bagian lain.</p><a href="{{ route('public.services') }}">Tampilkan semua layanan</a></div>
                 @endforelse

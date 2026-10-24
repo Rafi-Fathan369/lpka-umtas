@@ -104,12 +104,12 @@ it('keeps correction snapshots and both verification rounds while reporting stat
     expect($record->verifications()->count())->toBe(2)->and($record->histories()->where('event', 'BEFORE_CORRECTION')->first()->snapshot['competition'])->toBe('Kompetisi Riset Mahasiswa');
 });
 
-it('denies verification to students admins heads and foreign division heads', function (string $role, string $division) {
+it('denies verification to students heads and foreign division heads', function (string $role, string $division) {
     $record = achievementSave(achievementActor('mahasiswa'));
     $actor = achievementActor($role, $division);
     $this->actingAs($actor)->post(route('achievements.transition', [$record, 'verify']), ['revision' => 1, 'confirmed' => 1])->assertForbidden();
     expect($record->fresh()->status)->toBe('PENDING');
-})->with([['mahasiswa', 'PMB'], ['super_admin', 'PMB'], ['kepala_lpka', 'PMB'], ['kepala_bagian', 'KWI'], ['kepala_bagian', 'KAL']]);
+})->with([['mahasiswa', 'PMB'], ['kepala_lpka', 'PMB'], ['kepala_bagian', 'KWI'], ['kepala_bagian', 'KAL']]);
 
 it('isolates students by explicit ownership including team members and unlinked matching NIMs', function () {
     $student = achievementActor('mahasiswa');
@@ -234,7 +234,7 @@ it('supports head read-only analytics and denies inactive unverified mixed and f
     $head = achievementActor('kepala_lpka');
     $student = achievementActor('mahasiswa');
     $record = achievementSave($student);
-    $this->actingAs($head)->get(route('achievements.index'))->assertOk()->assertSee('Tren tahunan');
+    $this->actingAs($head)->get(route('achievements.index'))->assertOk()->assertSee('Tren tahun ajaran');
     $this->get(route('achievements.show', $record))->assertOk();
     $this->get(route('achievements.create'))->assertForbidden();
     $head->forceFill(['is_active' => false])->save();

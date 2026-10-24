@@ -64,17 +64,6 @@ test('correspondence is routed by profile external CTA remains exact and unready
     $this->get(route('public.service', $letter->slug))->assertOk()->assertSee(route('public.letter-create'), false);
 });
 
-test('LPJ catalogue and detail guide applicants to their proposal rather than a free LPJ form', function () {
-    $lpj = ServiceType::factory()->create(['form_profile' => 'LPJ', 'name' => 'LPJ resmi']);
-    ServiceRequirement::factory()->for($lpj)->create(['allowed_extensions' => ['pdf'], 'is_required' => true, 'max_size_mb' => 20]);
-    ServiceWorkflowStep::factory()->for($lpj)->create();
-    $this->get(route('public.services'))->assertOk()->assertSee('Buka proposal saya')->assertSee('Tindak lanjut proposal');
-    $this->get(route('public.service', $lpj->slug))->assertOk()->assertSee('tanggalnya diverifikasi Admin')
-        ->assertSee(route('submissions.index'), false)->assertDontSee('Masuk untuk Mengajukan')->assertDontSee('Ajukan sebagai tamu');
-    $this->get(route('submissions.index'))->assertRedirect(route('login'));
-    expect(session('url.intended'))->toBe(route('submissions.index'));
-});
-
 test('ordinary service uses its own authenticated intake URL and preserves intended login destination', function () {
     $service = ServiceType::factory()->create();
     ServiceWorkflowStep::factory()->for($service)->create();

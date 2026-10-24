@@ -17,17 +17,18 @@ class AdministrativeArchiveQuery
     public function visibleTo(User $actor): Builder
     {
         Gate::forUser($actor)->authorize('viewAny', AdministrativeDocumentEntry::class);
-        $roots = app(SubmissionAccessQuery::class)->visibleTo($actor)->where(fn (Builder $state) => $state->where('status', 'COMPLETED')->orWhere(fn (Builder $proposal) => $proposal->where('status', 'APPROVED')->whereHas('proposalFollowUp')))->select('submissions.id');
+        $roots = app(SubmissionAccessQuery::class)->visibleTo($actor)->whereIn('status', ['APPROVED', 'COMPLETED'])->select('submissions.id');
 
         return AdministrativeDocumentEntry::whereIn('submission_id', $roots)->where(function (Builder $query): void {
-            $query->where(function (Builder $proposal): void {
-                $proposal->where('kind', 'PROPOSAL')->whereNotNull('submission_file_id')->whereHas('submission', fn (Builder $root) => $root->where('status', 'APPROVED')->whereHas('proposalFollowUp'));
-            })->orWhere(function (Builder $lpj): void {
-                $lpj->where('kind', 'LPJ')->whereNotNull('submission_file_id')->whereHas('submission', fn (Builder $root) => $root->where('form_profile', ServiceFormProfile::LPJ->value));
-            })->orWhere(function (Builder $sk): void {
-                $sk->where('kind', 'SK_KEPENGURUSAN')->whereNotNull('submission_output_file_id')->whereHas('submission', fn (Builder $root) => $root->where('form_profile', ServiceFormProfile::ORMAWA_SK->value));
+            $query->where(function (Builder $sk): void {
+                $sk->where('kind', 'SK_KEPENGURUSAN')->whereNotNull('submission_output_file_id')->whereHas('submission', fn (Builder $root) => $root->where('status', 'COMPLETED')->where('form_profile', ServiceFormProfile::ORMAWA_SK->value));
             })->orWhere(function (Builder $letter): void {
-                $letter->where('kind', 'SURAT_MASUK')->whereNotNull('submission_file_id')->whereHas('submission', fn (Builder $root) => $root->where('form_profile', ServiceFormProfile::CORRESPONDENCE->value));
+                $letter->where('kind', 'SURAT_MASUK')->whereNotNull('submission_file_id')->whereHas('submission', fn (Builder $root) => $root->where('status', 'COMPLETED')->where('form_profile', ServiceFormProfile::CORRESPONDENCE->value));
+            })->orWhere(function (Builder $lpj): void {
+                $lpj->where('kind', 'LPJ')->whereNotNull('submission_file_id')->whereNull('submission_output_file_id')
+                    ->whereHas('submission', fn (Builder $root) => $root->where('status', 'COMPLETED')->where('form_profile', 'LPJ'));
+            })->orWhere(function (Builder $proposal): void {
+                $proposal->where('kind', 'PROPOSAL')->whereNotNull('submission_file_id')->whereNull('submission_output_file_id');
             });
         });
     }
@@ -61,7 +62,7 @@ class AdministrativeArchiveQuery
         }
         $ormawaIds = (clone $base)->join('submissions', 'submissions.id', '=', 'administrative_document_entries.submission_id')->select('submissions.ormawa_id')->distinct();
 
-        $entries = $query->with(['submission.serviceType', 'submission.division', 'submission.ormawa', 'submission.letterDetail.currentDisposition', 'submission.proposalFollowUp.lpj', 'submission.parentProposalLink.proposal', 'sourceFile', 'outputFile'])->latest('document_date')->latest('id')->paginate(20)->withQueryString();
+        $entries = $query->with(['submission.serviceType', 'submission.division', 'submission.ormawa', 'submission.letterDetail.currentDisposition', 'sourceFile', 'outputFile'])->latest('document_date')->latest('id')->paginate(20)->withQueryString();
         $entries->getCollection()->each(function (AdministrativeDocumentEntry $entry): void {
             $entry->sourceFile?->setRelation('submission', $entry->submission);
             $entry->outputFile?->setRelation('submission', $entry->submission);

@@ -7,6 +7,7 @@ use App\Models\OrganizationMember;
 use App\Models\Ormawa;
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\PublicSiteSetting;
 use App\Models\ServiceType;
 use App\Models\ServiceWorkflowStep;
 use App\Models\User;
@@ -29,6 +30,35 @@ function divisionDocument(string $html): DOMXPath
 
     return new DOMXPath($document);
 }
+
+test('division heroes reuse approved homepage photography and prefer their own CMS photo', function (string $code) {
+    $division = Division::where('code', $code)->sole();
+    $site = PublicSiteSetting::where('key', 'institution')->sole();
+    $campus = Storage::disk('public_media')->putFileAs('media', UploadedFile::fake()->image('campus.jpg', 1600, 900), 'campus.jpg');
+    $site->update(['hero_image' => $campus, 'hero_alt' => 'Dokumentasi kampus dari CMS']);
+    $division->update(['hero_image' => null]);
+    $response = $this->get(route('public.division', $division->slug))->assertOk()->assertSee('Dokumentasi kampus dari CMS')->assertDontSee($campus);
+    $dom = divisionDocument($response->getContent());
+    $image = $dom->query('//section[contains(@class,"division-hero")]//img')->item(0);
+    expect($image->getAttribute('src'))->toBe(route('public.image', ['hero', 'institution'], false));
+    expect($image->getAttribute('fetchpriority'))->toBe('high')->and($dom->query('//h1')->length)->toBe(1);
+    $own = Storage::disk('public_media')->putFileAs('media', UploadedFile::fake()->image('division.jpg'), 'division.jpg');
+    $division->update(['hero_image' => $own, 'hero_alt' => 'Foto khusus bagian']);
+    $dom = divisionDocument($this->get(route('public.division', $division->slug))->assertOk()->assertSee('Foto khusus bagian')->assertDontSee($own)->getContent());
+    expect($dom->query('//section[contains(@class,"division-hero")]//img')->item(0)->getAttribute('src'))->toBe(route('public.image', ['division', $division->slug], false));
+    expect($division->fresh()->hero_image)->toBe($own)->and($site->fresh()->hero_image)->toBe($campus);
+})->with(['PMB', 'KWI', 'KAL']);
+
+test('short hero copy retains the complete CMS description alongside duties in the profile', function () {
+    $division = Division::where('code', 'PMB')->sole();
+    $description = str_repeat('Informasi resmi bagian untuk mahasiswa. ', 12);
+    $division->update(['description' => $description, 'duties' => 'Tugas resmi bagian tetap tersedia.']);
+    $response = $this->get(route('public.division', $division->slug))->assertOk()->assertSee('Tugas resmi bagian tetap tersedia.');
+    $dom = divisionDocument($response->getContent());
+    expect(mb_strlen(trim($dom->query('//p[contains(@class,"division-intro")]')->item(0)->textContent)))->toBeLessThan(mb_strlen($description));
+    expect(trim($dom->query('//p[@class="division-profile-summary"]')->item(0)->textContent))->toBe(trim($description));
+    expect($division->fresh()->description)->toBe($description);
+});
 
 test('desktop and mobile navigation move ORMAWA presentation to PMB and retain old public links', function () {
     $ormawa = Ormawa::factory()->create(['is_active' => true]);

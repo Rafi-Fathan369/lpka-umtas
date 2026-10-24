@@ -29,7 +29,7 @@ function dashboardStep(ServiceType $service, string $role, int $order = 1): Serv
     return $service->workflowSteps()->create(['role_key' => $role, 'step_order' => $order, 'name' => 'Tahap '.$order, 'is_required' => true]);
 }
 
-test('mahasiswa dashboard metrics lists and notifications contain only owned data', function () {
+test('mahasiswa overview retires submission UI without deleting historical records or notifications', function () {
     $student = dashboardUser('mahasiswa');
     $other = dashboardUser('mahasiswa');
     $service = ServiceType::factory()->create();
@@ -46,12 +46,13 @@ test('mahasiswa dashboard metrics lists and notifications contain only owned dat
     $student->notify(new SubmissionWorkflowNotification('review', $foreign->id, 'IN_REVIEW', 'Notifikasi lama di luar akses'));
 
     $response = $this->actingAs($student)->get(route('dashboard'))->assertOk()
-        ->assertSee('Dashboard Mahasiswa')->assertSee('Buat Pengajuan')->assertSee('Pengajuan Saya')->assertSee('Notifikasi milik sendiri')
+        ->assertSee('Dashboard Mahasiswa')->assertSee('Perjalanan Prestasimu')->assertDontSee('Buat Pengajuan')->assertDontSee('Pengajuan Saya')
         ->assertDontSee('Rahasia mahasiswa lain')->assertDontSee('Catatan internal yang dilarang')
         ->assertDontSee('Notifikasi pengguna lain')->assertDontSee('Notifikasi lama di luar akses');
-    expect($response->viewData('metrics'))->toMatchArray(['total' => 4, 'in_process' => 1, 'revision_required' => 1, 'completed' => 1])
-        ->and($response->viewData('recentSubmissions')->total())->toBe(4)
-        ->and($response->viewData('notifications')->total())->toBe(1);
+    expect($response->viewData('studentDashboard')['stats'])->toMatchArray(['total' => 0, 'pending' => 0, 'verified' => 0])
+        ->and($student->submissions()->count())->toBe(4)
+        ->and($student->notifications()->count())->toBe(2);
+    $this->get(route('submissions.show', $foreign))->assertForbidden();
     $response->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
@@ -188,7 +189,7 @@ test('kepala lpka monthly trend has six filled months and uses submitted dates',
     expect(array_column($response->viewData('monthlyTrend'), 'total'))->toBe([1, 0, 0, 0, 0, 2]);
 });
 
-test('dashboard filters and independent pagination do not expand ownership or alter totals', function () {
+test('legacy dashboard parameters cannot reintroduce submission rows or alter achievement totals', function () {
     $student = dashboardUser('mahasiswa');
     $service = ServiceType::factory()->create();
     for ($index = 0; $index < 12; $index++) {
@@ -198,10 +199,9 @@ test('dashboard filters and independent pagination do not expand ownership or al
     dashboardSubmission($service, 'SUBMITTED', dashboardUser('mahasiswa'));
 
     $response = $this->actingAs($student)->get(route('dashboard', ['submissions_page' => 2, 'status' => 'SUBMITTED']))->assertOk();
-    expect($response->viewData('metrics')['total'])->toBe(13)
-        ->and($response->viewData('recentSubmissions')->total())->toBe(12)
-        ->and($response->viewData('recentSubmissions')->count())->toBe(4);
-    $this->get(route('dashboard', ['status' => 'COMPLETED']))->assertViewHas('recentSubmissions', fn ($rows) => $rows->total() === 1);
+    expect($response->viewData('studentDashboard')['stats']['total'])->toBe(0)
+        ->and($student->submissions()->count())->toBe(13);
+    $this->get(route('dashboard', ['status' => 'COMPLETED']))->assertViewHas('studentDashboard', fn ($data) => $data['stats']['total'] === 0)->assertDontSee('Pengajuan terbaru');
     $this->get(route('dashboard', ['status' => 'UNKNOWN']))->assertSessionHasErrors('status');
     $this->get(route('dashboard', ['submissions_page' => -1]))->assertSessionHasErrors('submissions_page');
 });
@@ -220,7 +220,7 @@ test('mixed roles cannot expand a division head or mahasiswa dashboard scope', f
     expect($response->viewData('role'))->toBe('kepala_bagian')->and($response->viewData('metrics')['total'])->toBe(0);
     $student = dashboardUser('mahasiswa')->assignRole('super_admin');
     $response = $this->actingAs($student)->get(route('dashboard'))->assertOk()->assertDontSee($outside->title);
-    expect($response->viewData('role'))->toBe('mahasiswa')->and($response->viewData('metrics')['total'])->toBe(0);
+    expect($response->viewData('role'))->toBe('mahasiswa')->and($response->viewData('studentDashboard')['available'])->toBeFalse();
 });
 
 test('shared visibility and workflow queries match resource policies', function () {
@@ -241,7 +241,7 @@ test('shared visibility and workflow queries match resource policies', function 
 });
 
 test('recent lists eager load their related data without growing queries per row', function () {
-    $student = dashboardUser('mahasiswa');
+    $student = dashboardUser('super_admin');
     $service = ServiceType::factory()->create();
     dashboardSubmission($service, 'SUBMITTED', $student);
     $this->actingAs($student)->get(route('dashboard'))->assertOk();

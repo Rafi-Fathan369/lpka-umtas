@@ -45,6 +45,7 @@ export function initializePremiumAdmin(doc = document) {
         const panels = [...workspace.querySelectorAll('[data-premium-panel]')];
         if (!tabs.length || !panels.length) return;
         const choose = key => {
+            if (tabs.find(tab => tab.dataset.premiumTab === key)?.hidden) key = tabs.find(tab => !tab.hidden)?.dataset.premiumTab;
             for (const tab of tabs) {
                 const active = tab.dataset.premiumTab === key;
                 tab.setAttribute('aria-current', active ? 'page' : 'false');
@@ -63,19 +64,22 @@ export function initializePremiumAdmin(doc = document) {
             tab.setAttribute('aria-controls', panels.filter(panel => panel.dataset.premiumPanel === tab.dataset.premiumTab && panel.id).map(panel => panel.id).join(' '));
             tab.addEventListener('click', event => { event.preventDefault(); choose(tab.dataset.premiumTab); win.history.replaceState(null, '', tab.hash); }, { signal });
             tab.addEventListener('keydown', event => {
+                const available = tabs.filter(candidate => !candidate.hidden);
+                const current = available.indexOf(tab);
                 let next;
-                if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-                if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+                if (event.key === 'ArrowRight') next = (current + 1) % available.length;
+                if (event.key === 'ArrowLeft') next = (current + available.length - 1) % available.length;
                 if (event.key === 'Home') next = 0;
-                if (event.key === 'End') next = tabs.length - 1;
+                if (event.key === 'End') next = available.length - 1;
                 if (next === undefined) return;
-                event.preventDefault(); choose(tabs[next].dataset.premiumTab); tabs[next].focus();
+                event.preventDefault(); choose(available[next].dataset.premiumTab); available[next].focus();
             }, { signal });
         }
         const hash = win.location.hash.slice(1);
         const initial = panels.find(panel => panel.querySelector('[aria-invalid="true"]'))
             ?? (hash ? panels.find(panel => panel.id && panel.id === hash) : null);
         choose(initial?.dataset.premiumPanel ?? tabs[0].dataset.premiumTab);
+        workspace.addEventListener('service-method-changed', () => choose('information'), { signal });
         let invalidTarget = null;
         workspace.addEventListener('invalid', event => {
             if (invalidTarget) return;

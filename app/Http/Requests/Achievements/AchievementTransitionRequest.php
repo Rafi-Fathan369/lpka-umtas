@@ -12,13 +12,19 @@ class AchievementTransitionRequest extends FormRequest
         $record = $this->route('achievement');
 
         return $record instanceof Achievement && ($this->user()?->can(match ($this->route('operation')) {
-            'verify', 'note' => 'verify', 'report' => 'report', default => 'manage'
+            'verify', 'note', 'link' => 'verify', 'reopen', 'report' => 'report', 'delete' => 'delete', 'recover' => 'recover', default => 'manage'
         }, $record) ?? false);
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['revision' => ['required', 'integer', 'min:1'], 'reason' => [in_array($this->route('operation'), ['note', 'reopen', 'archive', 'restore'], true) ? 'required' : 'nullable', 'string', 'max:5000'], 'confirmed' => ['required', 'accepted'], 'is_reported' => ['sometimes', 'boolean']];
+        if (in_array($this->route('operation'), ['delete', 'recover'], true)) {
+            $record = $this->route('achievement');
+
+            return ['revision' => ['required', 'integer', 'min:1'], 'confirmed' => ['required', 'accepted'], 'reason' => [$this->route('operation') === 'recover' || ($record instanceof Achievement && $record->status === 'VERIFIED') ? 'required' : 'nullable', 'string', 'max:2000']];
+        }
+
+        return ['revision' => ['required', 'integer', 'min:1'], 'reason' => [in_array($this->route('operation'), ['note', 'reopen', 'archive', 'restore', 'link'], true) ? 'required' : 'nullable', 'string', 'max:5000'], 'confirmed' => ['required', 'accepted'], 'is_reported' => ['sometimes', 'boolean'], 'participant_id' => ['sometimes', 'required', 'integer'], 'user_id' => ['sometimes', 'required', 'integer']];
     }
 }

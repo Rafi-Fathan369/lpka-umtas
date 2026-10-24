@@ -28,8 +28,8 @@ class ServiceTypeRequest extends FormRequest
         $service = $this->route('serviceType');
         if (! $service instanceof ServiceType) {
             $this->mergeIfMissing(['allow_guest' => false, 'is_confidential' => false]);
-            // Creation is a draft configuration. Publication and LPJ policy belong to the saved service.
-            $this->merge(['is_active' => false, 'proposal_lpj_enabled' => false, 'lpj_service_type_id' => null, 'lpj_deadline_days' => 7]);
+            // New services remain inactive until their configuration is complete.
+            $this->merge(['is_active' => false]);
             if (! $this->filled('slug')) {
                 $code = $this->input('code');
                 $base = Str::slug(is_string($code) ? $code : '') ?: 'layanan';
@@ -41,9 +41,6 @@ class ServiceTypeRequest extends FormRequest
         // Preserve existing configuration when an older client omits the new fields.
         $this->mergeIfMissing([
             'requires_complete_profile' => $service instanceof ServiceType ? $service->requires_complete_profile : false,
-            'proposal_lpj_enabled' => $service instanceof ServiceType ? $service->proposal_lpj_enabled : false,
-            'lpj_service_type_id' => $service instanceof ServiceType ? $service->lpj_service_type_id : null,
-            'lpj_deadline_days' => $service instanceof ServiceType ? ($service->lpj_deadline_days ?? 7) : 7,
             'is_public' => $service instanceof ServiceType ? $service->is_public : true,
             'submission_method' => $service instanceof ServiceType ? $service->submission_method->value : ServiceSubmissionMethod::INTERNAL->value,
             'external_url' => $service instanceof ServiceType ? $service->external_url : null,
@@ -60,9 +57,7 @@ class ServiceTypeRequest extends FormRequest
 
         return [
             'requires_complete_profile' => ['required', 'boolean'],
-            'proposal_lpj_enabled' => ['required', 'boolean'],
-            'lpj_service_type_id' => ['nullable', 'required_if:proposal_lpj_enabled,1', 'integer', Rule::exists('service_types', 'id')],
-            'lpj_deadline_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'proposal_lpj_enabled' => ['prohibited'], 'lpj_service_type_id' => ['prohibited'], 'lpj_deadline_days' => ['prohibited'], 'proposal_v5_enabled' => ['prohibited'],
             'division_id' => ['present', 'nullable', 'integer', Rule::exists('divisions', 'id')],
             'code' => ['required', 'string', 'max:255', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('service_types', 'code')->ignore($id)],
             'name' => ['required', 'string', 'max:255'],
@@ -73,7 +68,7 @@ class ServiceTypeRequest extends FormRequest
             'is_active' => ['required', 'boolean'],
             'is_public' => ['required', 'boolean'],
             'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
-            'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, 'string', 'max:2048', new SafeExternalServiceUrl],
+            'external_url' => [Rule::requiredIf($this->boolean('is_active') && $this->input('submission_method') === ServiceSubmissionMethod::EXTERNAL_LINK->value), 'nullable', 'string', 'max:2048', new SafeExternalServiceUrl],
             'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
             'external_cta_label' => ['nullable', 'string', 'max:100'],
         ];
@@ -100,13 +95,7 @@ class ServiceTypeRequest extends FormRequest
     {
         return [function (Validator $validator): void {
             $service = $this->route('serviceType');
-            if ($service instanceof ServiceType && ($service->code !== 'PROP' || $service->form_profile !== ServiceFormProfile::STANDARD)
-                && ($this->boolean('proposal_lpj_enabled') !== $service->proposal_lpj_enabled
-                    || $this->input('lpj_service_type_id') != $service->lpj_service_type_id
-                    || $this->integer('lpj_deadline_days') !== ($service->lpj_deadline_days ?? 7))) {
-                $validator->errors()->add('proposal_lpj_enabled', 'Pengaturan Proposal Kegiatan → LPJ hanya dapat diubah pada layanan PROP.');
-            }
-            if ($service instanceof ServiceType && $this->boolean('is_confidential')
+            if ($service instanceof ServiceType && $this->input('submission_method') === ServiceSubmissionMethod::INTERNAL->value && $this->boolean('is_confidential')
                 && $service->workflowSteps()->where('role_key', '!=', 'kepala_bagian')->exists()) {
                 $validator->errors()->add('is_confidential', 'Sebelum menjadikan layanan rahasia, atur semua tahap ke Kepala Bagian yang bertanggung jawab.');
             }

@@ -98,7 +98,7 @@ test('super admin creates and updates external service configuration through the
     $this->actingAs($admin)->post(route('services.store'), $payload)->assertSessionHasNoErrors()->assertRedirect();
     $saved = ServiceType::where('code', $service->code)->firstOrFail();
     expect($saved->submission_method)->toBe(ServiceSubmissionMethod::EXTERNAL_LINK)->and($saved->external_url)->toBe($payload['external_url']);
-    $this->get(route('services.edit', $saved))->assertOk()->assertSee('Jalur pengajuan')->assertSee('URL formulir eksternal');
+    $this->get(route('services.edit', $saved))->assertOk()->assertSee('Metode Pengajuan')->assertSee('URL Formulir Eksternal');
     $this->put(route('services.update', $saved), r1ServicePayload($saved, ['submission_method' => ServiceSubmissionMethod::EXTERNAL_LINK->value, 'external_url' => 'https://another.example.test/form']))->assertSessionHasNoErrors();
     expect($saved->fresh()->external_url)->toBe('https://another.example.test/form')
         ->and(AuditLog::where('event', 'SERVICE_CONFIGURATION_SAVED')->where('subject_id', $saved->id)->count())->toBe(2);

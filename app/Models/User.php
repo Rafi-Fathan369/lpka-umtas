@@ -6,11 +6,14 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -67,6 +70,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                 $user->validateHeadDivision();
             }
         });
+    }
+
+    /** Scope submission notifications to retained internal submission records.
+     * @return MorphMany<DatabaseNotification, $this>
+     */
+    public function activeNotifications(): MorphMany
+    {
+        return $this->notifications()->where(fn (Builder $query) => $query->whereNull('data->submission_id')
+            ->orWhereIn('data->submission_id', Submission::operational()->select('submissions.id')));
     }
 
     /** @return BelongsTo<Division, $this> */

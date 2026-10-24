@@ -5,7 +5,6 @@ namespace App\Policies;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Correspondence\LetterAccess;
-use App\Services\Submissions\ProposalV5;
 
 class SubmissionPolicy
 {
@@ -23,6 +22,9 @@ class SubmissionPolicy
 
     public function view(User $user, Submission $submission): bool
     {
+        if ($submission->submission_method->value !== 'INTERNAL') {
+            return false;
+        }
         if ($submission->isLetter()) {
             return app(LetterAccess::class)->view($user, $submission);
         }
@@ -42,40 +44,12 @@ class SubmissionPolicy
 
     public function update(User $user, Submission $submission): bool
     {
-        return ! $submission->isLetter() && $this->create($user) && $submission->user_id === $user->id && $submission->status === 'DRAFT';
+        return $submission->submission_method->value === 'INTERNAL' && ! $submission->isLetter() && $this->create($user) && $submission->user_id === $user->id && $submission->status === 'DRAFT';
     }
 
     public function delete(User $user, Submission $submission): bool
     {
         return false;
-    }
-
-    public function confirmActivity(User $user, Submission $submission): bool
-    {
-        return $user->hasVerifiedEmail() && $this->create($user) && $this->view($user, $submission) && $submission->user_id === $user->id
-            && $submission->status === 'APPROVED' && $submission->proposalFollowUp !== null
-            && in_array($submission->proposalFollowUp->confirmation_status, ['WAITING', 'CORRECTION'], true)
-            && $submission->proposalFollowUp->lpj_submission_id === null;
-    }
-
-    public function verifyActivity(User $user, Submission $submission): bool
-    {
-        return $this->monitorProposals($user) && $this->view($user, $submission) && $submission->status === 'APPROVED'
-            && $submission->proposalFollowUp !== null && in_array($submission->proposalFollowUp->confirmation_status, ['PENDING', 'VERIFIED'], true)
-            && $submission->proposalFollowUp->lpj_submission_id === null;
-    }
-
-    public function uploadLpj(User $user, Submission $submission): bool
-    {
-        return $user->hasVerifiedEmail() && $this->create($user) && $this->view($user, $submission) && $submission->user_id === $user->id
-            && $submission->status === 'APPROVED' && $submission->proposalFollowUp !== null
-            && $submission->proposalFollowUp->confirmation_status === 'VERIFIED' && $submission->proposalFollowUp->lpj_submission_id === null;
-    }
-
-    public function monitorProposals(User $user): bool
-    {
-        return $user->hasVerifiedEmail() && $user->canAccessApplication() && $user->hasRole('super_admin') && ! $user->hasAnyRole(['mahasiswa', 'kepala_bagian', 'kepala_lpka'])
-            && $user->can('view-submission') && $user->can('verify-submission');
     }
 
     public function reviewAny(User $user): bool
@@ -93,10 +67,6 @@ class SubmissionPolicy
             return false;
         }
         $step = $submission->currentWorkflowStep;
-        if ($submission->getAttribute('proposal_v5') && (app(ProposalV5::class)->holding($submission)
-            || $user->hasRole('mahasiswa') || $user->roles->count() !== 1)) {
-            return false;
-        }
         if (! $this->reviewAny($user) || ! $step || ! in_array($submission->status, self::REVIEWABLE_STATUSES, true) || ! $this->view($user, $submission)) {
             return false;
         }
@@ -138,7 +108,7 @@ class SubmissionPolicy
 
     public function uploadRevision(User $user, Submission $submission): bool
     {
-        return ! $submission->isLetter() && $user->canAccessApplication() && $user->hasRole('mahasiswa') && $user->can('view-submission')
+        return $submission->submission_method->value === 'INTERNAL' && ! $submission->isLetter() && $user->canAccessApplication() && $user->hasRole('mahasiswa') && $user->can('view-submission')
             && $submission->user_id === $user->id && $submission->status === 'REVISION_REQUIRED'
             && $submission->approvals()->where('decision', 'revision_requested')->exists();
     }

@@ -1,12 +1,7 @@
 <x-layouts::app title="Detail Pengajuan">
     <div class="dashboard-page av3-page mx-auto max-w-5xl space-y-6">
-        <header>@can('viewAny', \App\Models\Submission::class)<a href="{{ route('submissions.index') }}" class="text-sm underline">Pengajuan saya</a>@endcan<x-dashboard-heading class="mt-3">{{ $submission->title }}</x-dashboard-heading><p class="mt-2 text-sm">{{ $submission->serviceType->name }} · {{ $submission->tracking_code }}</p><p class="mt-2 text-sm font-semibold"><x-submission-status :status="$submission->status" /></p></header>
+        <header>@can('viewAny', \App\Models\Submission::class)<a href="{{ route('student-services.index', ['tab' => 'applications']) }}" class="text-sm underline">Pengajuan saya</a>@endcan<x-dashboard-heading class="mt-3">{{ $submission->title }}</x-dashboard-heading><p class="mt-2 text-sm">{{ $submission->serviceType->name }} · {{ $submission->tracking_code }}</p><p class="mt-2 text-sm font-semibold"><x-submission-status :status="$submission->status" /></p></header>
         @include('service-master.feedback')
-        @include('submissions.whatsapp')
-        @if($submission->proposalFollowUp) @include('submissions.proposals.panel') @endif
-        @if($submission->parentProposalLink)
-            @can('view', $submission->parentProposalLink->proposal)<a class="plj-dashboard-link" href="{{ route('submissions.show', $submission->parentProposalLink->proposal) }}"><span><strong>Proposal kegiatan asal</strong><p>{{ $submission->parentProposalLink->proposal->tracking_code }} · Buka perjalanan kegiatan, tenggat, dan dokumen proposal.</p></span><flux:icon.arrow-left class="size-5"/></a>@endcan
-        @endif
         <section class="v4-submission-context" aria-label="Informasi pengajuan"><dl><div><dt>Pemohon</dt><dd>{{ $submission->submitter_label ?: ($submission->user?->name ?: $submission->guest_name) ?: 'Belum tercatat' }}</dd></div><div><dt>Bagian tujuan</dt><dd>{{ $submission->division?->name ?? 'LPKA / tingkat lembaga' }}</dd></div><div><dt>Pemeriksa saat ini</dt><dd>{{ $submission->currentWorkflowStep?->name ?? 'Tidak ada tahap aktif' }}@if($submission->currentWorkflowStep)<p class="av3-muted">{{ str_replace('_', ' ', ucfirst($submission->currentWorkflowStep->role_key)) }} · Penanggung jawab sesuai role, bukan penugasan individu.</p>@endif</dd></div><div><dt>Dokumen pengajuan</dt><dd>{{ $submission->files->where('is_current', true)->count() }} versi terkini · {{ $submission->files->count() }} versi tersimpan <a class="av3-link" href="#submission-documents">Periksa dokumen</a></dd></div></dl></section>
         <p class="whitespace-pre-wrap text-sm">{{ $submission->description }}</p>
         @if ($submission->form_profile !== \App\Enums\ServiceFormProfile::STANDARD)
@@ -20,7 +15,7 @@
             <form method="POST" action="{{ route('submissions.metadata', $submission) }}" class="space-y-4 border-y border-zinc-200 py-5 dark:border-zinc-700">
                 @csrf @method('PUT')
                 <h2 class="text-lg font-semibold">Data draf</h2>
-                <flux:input name="title" :label="$submission->form_profile === \App\Enums\ServiceFormProfile::LPJ ? 'Nama kegiatan' : 'Judul pengajuan'" :value="old('title', $submission->title)" required maxlength="255" />
+                <flux:input name="title" label="Judul pengajuan" :value="old('title', $submission->title)" required maxlength="255" />
                 <flux:textarea name="description" label="Deskripsi" rows="3" maxlength="10000">{{ old('description', $submission->description) }}</flux:textarea>
                 @include('submissions.profile-fields', ['profile' => $submission->form_profile])
                 <flux:button type="submit">Simpan data draf</flux:button>

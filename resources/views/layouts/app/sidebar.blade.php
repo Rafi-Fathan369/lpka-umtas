@@ -12,15 +12,16 @@
                 @php
                     $navigationRole = auth()->user()->hasRole('mahasiswa') ? 'mahasiswa' : (auth()->user()->hasRole('kepala_bagian') ? 'kepala_bagian' : (auth()->user()->hasRole('super_admin') ? 'super_admin' : (auth()->user()->hasRole('kepala_lpka') ? 'kepala_lpka' : null)));
                     $navigationRoleLabel = ['mahasiswa' => 'Mahasiswa', 'super_admin' => 'Super Admin', 'kepala_bagian' => 'Kepala Bagian', 'kepala_lpka' => 'Kepala LPKA'][$navigationRole] ?? 'Akun terautentikasi';
-                    $unreadCount = auth()->user()->unreadNotifications()->count();
+                    $unreadCount = auth()->user()->activeNotifications()->whereNull('read_at')->count();
                 @endphp
                 <div class="dashboard-context">
                     <strong>{{ $navigationRoleLabel }}</strong>
                     @if($navigationRole === 'kepala_bagian')<p>{{ auth()->user()->division?->name }}</p>@else<p>Ruang kerja LPKA UMTAS</p>@endif
                 </div>
-                @if($navigationRole !== 'super_admin')<div class="px-3"><x-website-return-link /></div>@endif
+                @if(!in_array($navigationRole, ['super_admin', 'mahasiswa'], true))<div class="px-3"><x-website-return-link /></div>@endif
                 @include('layouts.app.navigation')
                 <flux:spacer />
+                @if($navigationRole === 'mahasiswa')<div class="student-sidebar-return px-3"><x-website-return-link /></div>@endif
                 @if($navigationRole === 'super_admin')
                     <div class="admin-sidebar-footer"><button type="button" class="premium-sidebar-toggle hidden lg:flex" data-premium-collapse aria-expanded="true" aria-label="Ciutkan sidebar"><x-sidebar-icon name="chevron"/><span>Ciutkan sidebar</span></button><a href="{{ route('home') }}" class="admin-nav-link" data-website-return><x-sidebar-icon name="external"/><span>Kembali ke Website</span></a></div>
                 @endif

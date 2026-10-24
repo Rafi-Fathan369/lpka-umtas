@@ -6,6 +6,7 @@ use App\Models\Achievement;
 use App\Models\User;
 use App\Services\Achievements\AchievementFiles;
 use App\Services\Achievements\AchievementInput;
+use App\Services\Achievements\AchievementScoring;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +25,7 @@ class SaveAchievementAction
         try {
             return DB::transaction(function () use ($actor, $input, $achievement, &$written): Achievement {
                 $actor = User::lockForUpdate()->findOrFail($actor->id);
+                app(AchievementScoring::class)->lock();
                 $record = $achievement ? Achievement::lockForUpdate()->findOrFail($achievement->id) : null;
                 Gate::forUser($actor)->authorize($record ? 'update' : 'create', $record ?? Achievement::class);
                 if (! $record && is_string($input['entry_token'] ?? null)) {
@@ -55,6 +57,8 @@ class SaveAchievementAction
                 }
                 $attributes = Arr::only($data, AchievementInput::CONTENT);
                 $attributes['owner_id'] = $data['owner_id'] ?? null;
+                $attributes['updated_by'] = $actor->id;
+                $attributes['correction_required'] = false;
                 if ($record) {
                     $record->newQuery()->whereKey($record->id)->update([...$attributes, 'revision' => $record->revision + 1, 'updated_at' => now()]);
                     $record->refresh();
@@ -64,7 +68,7 @@ class SaveAchievementAction
                 // Previous content is retained in the immutable snapshot; evidence bytes are never removed.
                 $record->participants()->delete();
                 foreach ($data['participants'] as $participant) {
-                    $record->participants()->create(Arr::only($participant, ['nim', 'name', 'study_program']));
+                    $record->participants()->create(Arr::only($participant, ['nim', 'name', 'study_program', 'user_id']));
                 }
                 $record->advisers()->delete();
                 foreach ($data['advisers'] ?? [] as $adviser) {
@@ -75,6 +79,7 @@ class SaveAchievementAction
                 foreach ($uploads as $slot => $upload) {
                     $files->store($record, $actor, $upload, $slot, $written);
                 }
+                app(AchievementScoring::class)->assign($record);
                 app(TransitionAchievementAction::class)->history($record, $actor, $achievement ? 'UPDATED' : 'CREATED');
 
                 return $record;

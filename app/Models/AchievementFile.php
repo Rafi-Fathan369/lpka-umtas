@@ -33,6 +33,6 @@ class AchievementFile extends Model
     /** @return BelongsTo<Achievement, $this> */
     public function achievement(): BelongsTo
     {
-        return $this->belongsTo(Achievement::class);
+        return $this->belongsTo(Achievement::class)->withTrashed();
     }
 }

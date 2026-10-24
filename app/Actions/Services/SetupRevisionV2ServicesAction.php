@@ -22,16 +22,16 @@ class SetupRevisionV2ServicesAction
      */
     public function execute(User $actor, array $configuration, ?string $only = null): array
     {
-        abort_unless($only === null || in_array($only, ['lpj', 'sk', 'correspondence'], true), 404);
+        abort_unless($only === null || in_array($only, ['sk', 'correspondence'], true), 404);
         $actor = $actor->fresh();
         abort_unless($actor instanceof User && $actor->hasVerifiedEmail(), 403);
         Gate::forUser($actor)->authorize('create', ServiceType::class);
         abort_if($actor->hasAnyRole(['mahasiswa', 'kepala_bagian']), 403);
         $rules = [];
-        foreach (['lpj', 'sk', 'correspondence'] as $key) {
+        foreach (['sk', 'correspondence'] as $key) {
             $rules[$key.'_division'] = ['nullable', 'string', Rule::exists('divisions', 'code')->where('is_active', true)];
         }
-        foreach (['lpj', 'sk'] as $key) {
+        foreach (['sk'] as $key) {
             $rules[$key.'_workflow'] = ['nullable', 'required_with:'.$key.'_division', Rule::in(['division', 'head'])];
         }
         $rules['sk_requirement'] = ['nullable', 'required_with:sk_division', 'string', 'max:255'];
@@ -73,7 +73,7 @@ class SetupRevisionV2ServicesAction
                     $messages[] = 'PREST memakai konfigurasi eksternal; konfigurasi eksternal yang sudah ada dipertahankan.';
                 }
             }
-            foreach (['lpj' => [ServiceFormProfile::LPJ, 'LPJ', 'LPJ / Laporan Kegiatan', 'lpj-laporan-kegiatan'], 'sk' => [ServiceFormProfile::ORMAWA_SK, 'SK_ORMAWA', 'SK Kepengurusan ORMAWA', 'sk-kepengurusan-ormawa'], 'correspondence' => [ServiceFormProfile::CORRESPONDENCE, 'SURAT', 'Kirim Surat', 'kirim-surat']] as $key => [$profile, $code, $name, $slug]) {
+            foreach (['sk' => [ServiceFormProfile::ORMAWA_SK, 'SK_ORMAWA', 'SK Kepengurusan ORMAWA', 'sk-kepengurusan-ormawa'], 'correspondence' => [ServiceFormProfile::CORRESPONDENCE, 'SURAT', 'Kirim Surat', 'kirim-surat']] as $key => [$profile, $code, $name, $slug]) {
                 if ($only !== null && $only !== $key) {
                     continue;
                 }
@@ -93,7 +93,7 @@ class SetupRevisionV2ServicesAction
                 }
                 $division = $institution ? null : Division::active()->where('code', $configuration[$key.'_division'])->firstOrFail();
                 $service = ServiceType::create(['division_id' => $division?->id, 'code' => $code, 'slug' => $slug, 'name' => $name, 'form_profile' => $profile, 'is_active' => true, 'allow_guest' => $key === 'correspondence']);
-                $service->requirements()->create(['name' => $key === 'sk' ? $configuration['sk_requirement'] : ($key === 'lpj' ? 'Laporan kegiatan' : 'Surat'), 'document_code' => $key === 'sk' ? 'PENGAJUAN_SK' : 'PDF', 'allowed_extensions' => ['pdf'], 'is_required' => true, 'max_size_mb' => 20, 'sort_order' => 1]);
+                $service->requirements()->create(['name' => $key === 'sk' ? $configuration['sk_requirement'] : 'Surat', 'document_code' => $key === 'sk' ? 'PENGAJUAN_SK' : 'PDF', 'allowed_extensions' => ['pdf'], 'is_required' => true, 'max_size_mb' => 20, 'sort_order' => 1]);
                 if ($key !== 'correspondence') {
                     $roles = ['super_admin', 'kepala_bagian'];
                     if ($configuration[$key.'_workflow'] === 'head') {

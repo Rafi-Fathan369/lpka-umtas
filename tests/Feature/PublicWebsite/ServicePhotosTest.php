@@ -150,13 +150,13 @@ test('detail cards photo crop and audience render without raw Blade or a dashboa
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->get(route('public.service', $service->slug))->assertSee('Ajukan Sekarang');
 });
 
-test('linked LPJ takes priority even if a legacy row has conflicting correspondence metadata', function () {
-    $lpj = ServiceType::factory()->create(['form_profile' => 'LPJ']);
+test('explicit external method takes priority over legacy LPJ links and correspondence metadata', function () {
+    $lpj = ServiceType::factory()->create(['form_profile' => 'LPJ', 'submission_method' => 'EXTERNAL_LINK', 'external_url' => 'https://forms.example.test/official-lpj']);
     ServiceRequirement::factory()->for($lpj)->create(['allowed_extensions' => ['pdf'], 'max_size_mb' => 20]);
     $proposal = ServiceType::factory()->create();
     DB::table('service_types')->where('id', $proposal->id)->update(['lpj_service_type_id' => $lpj->id]);
     DB::table('service_types')->where('id', $lpj->id)->update(['form_profile' => 'CORRESPONDENCE', 'allow_guest' => true]);
-    $this->get(route('public.service', $lpj->slug))->assertOk()->assertSee('Buka proposal saya')->assertDontSee('Kirim Surat')->assertDontSee(route('guest-submissions.create', ['service_type_id' => $lpj->id]), false);
+    $this->get(route('public.service', $lpj->slug))->assertOk()->assertSee($lpj->external_url)->assertDontSee('Kirim Surat')->assertDontSee(route('guest-submissions.create', ['service_type_id' => $lpj->id]), false);
 });
 
 test('every service audience renders as a human sentence without raw directives', function (array $attributes, string $audience) {

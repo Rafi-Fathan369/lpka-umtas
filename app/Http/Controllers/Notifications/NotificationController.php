@@ -18,7 +18,7 @@ class NotificationController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        return view('notifications.index', ['notifications' => $user->notifications()->latest()->paginate(25)]);
+        return view('notifications.index', ['notifications' => $user->activeNotifications()->latest()->paginate(25)]);
     }
 
     public function open(Request $request, string $notification): RedirectResponse

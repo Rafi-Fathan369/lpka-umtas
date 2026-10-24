@@ -4,8 +4,6 @@ namespace App\Actions\Submissions;
 
 use App\Models\Submission;
 use App\Models\User;
-use App\Services\Audit\AuditRecorder;
-use App\Services\Submissions\SubmissionCoordination;
 use App\Services\Submissions\SubmissionWorkflowNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -16,9 +14,9 @@ class AdvanceSubmissionWorkflowAction
     public function __construct(private SubmissionWorkflowNotifier $notifier, private CompleteSubmissionAction $complete) {}
 
     /** @param list<int> $requirementIds */
-    public function execute(Submission $submission, User $actor, string $decision, ?string $notes = null, array $requirementIds = [], bool $verification = false, ?string $route = null): Submission
+    public function execute(Submission $submission, User $actor, string $decision, ?string $notes = null, array $requirementIds = [], bool $verification = false): Submission
     {
-        return DB::transaction(function () use ($submission, $actor, $decision, $notes, $requirementIds, $verification, $route): Submission {
+        return DB::transaction(function () use ($submission, $actor, $decision, $notes, $requirementIds, $verification): Submission {
             $actor = $actor->fresh();
             abort_unless($actor instanceof User && $actor->hasVerifiedEmail(), 403);
             $submission = Submission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
@@ -33,18 +31,6 @@ class AdvanceSubmissionWorkflowAction
             };
             abort_if($ability === null, 422, 'Keputusan tidak didukung.');
             Gate::forUser($actor)->authorize($ability, $submission);
-            if ($submission->getAttribute('proposal_v5')) {
-                $submission->forceFill(['review_epoch' => (int) $submission->getAttribute('review_epoch') + 1])->save();
-                if ($decision === 'approved' && $step->role_key === 'super_admin' && $submission->getAttribute('proposal_route') === null) {
-                    $allowed = ['head' => $submission->getAttribute('proposal_direct_allowed'), 'division' => $submission->getAttribute('proposal_division_allowed')];
-                    if (! $route || ! ($allowed[$route] ?? false)) {
-                        throw ValidationException::withMessages(['proposal_route' => 'Pilih jalur penerusan Proposal yang diizinkan.']);
-                    }
-                    $submission->forceFill(['proposal_route' => $route])->save();
-                    $submission->histories()->create(['user_id' => $actor->id, 'action' => 'PROPOSAL_ROUTED', 'from_status' => $submission->status, 'to_status' => $submission->status, 'notes' => $route === 'head' ? 'Diteruskan langsung ke Kepala LPKA.' : 'Diteruskan melalui Kepala Bagian lalu Kepala LPKA.']);
-                    app(AuditRecorder::class)->record('PROPOSAL_ROUTED', $actor, $submission, $submission->division_id);
-                }
-            }
             if ($verification && ($decision !== 'approved' || $step->role_key !== 'super_admin')) {
                 abort(403);
             }
@@ -91,9 +77,6 @@ class AdvanceSubmissionWorkflowAction
                     }
                 }
                 $next = $submission->serviceType->workflowSteps()->where('step_order', '>', $step->step_order)->orderBy('step_order')->first();
-                if ($submission->getAttribute('proposal_v5') && $step->role_key === 'super_admin' && $submission->getAttribute('proposal_route') === 'head') {
-                    $next = $submission->serviceType->workflowSteps()->where('role_key', 'kepala_lpka')->firstOrFail();
-                }
                 $isAdminVerification = $step->role_key === 'super_admin' && $step->step_order === 1;
                 $action = $isAdminVerification ? 'ADMIN_VERIFIED' : 'APPROVED';
                 $status = $next ? 'IN_REVIEW' : 'APPROVED';
@@ -111,10 +94,6 @@ class AdvanceSubmissionWorkflowAction
                     $this->notifier->applicant($submission, 'workflow_updated', $status, 'Tahap pengajuan Anda telah diperbarui.');
                     $this->notifier->reviewers($submission, $next, $actor);
                 }
-            }
-
-            if ($submission->getAttribute('proposal_v5') && $step->role_key === 'kepala_lpka') {
-                app(SubmissionCoordination::class)->fromApproval($submission, $approval);
             }
 
             return $submission->fresh(['currentWorkflowStep']);

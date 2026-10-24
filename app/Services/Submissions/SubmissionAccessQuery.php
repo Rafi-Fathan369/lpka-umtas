@@ -18,7 +18,7 @@ class SubmissionAccessQuery
         $ordinary = $this->ordinaryVisibleTo($user)->where('form_profile', '!=', 'CORRESPONDENCE')->select('submissions.id');
         $letters = app(LetterAccess::class)->visibleTo($user)->select('submissions.id');
 
-        return Submission::where(fn (Builder $query) => $query->whereIn('id', $ordinary)->orWhereIn('id', $letters));
+        return Submission::operational()->where(fn (Builder $query) => $query->whereIn('id', $ordinary)->orWhereIn('id', $letters));
     }
 
     /** @return Builder<Submission> */

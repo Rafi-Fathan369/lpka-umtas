@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PublicWebsite;
 
 use App\Enums\OrmawaCategory;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicWebsite\PublicAchievementRequest;
 use App\Http\Requests\PublicWebsite\ServiceCatalogueRequest;
 use App\Models\Division;
 use App\Models\Download;
@@ -20,12 +21,13 @@ use App\Services\PublicWebsite\PublicSiteQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PublicWebsiteController extends Controller
 {
-    public function home(PublicSiteQuery $query): View
+    public function home(PublicSiteQuery $query): Response
     {
-        return view('public.home', $query->homepage());
+        return response()->view('public.home', $query->homepage())->header('Cache-Control', 'no-store');
     }
 
     public function greeting(): View
@@ -69,11 +71,13 @@ class PublicWebsiteController extends Controller
         return view('public.ormawa', ['ormawa' => Ormawa::active()->where('slug', $slug)->firstOrFail()]);
     }
 
-    public function division(string $slug, PublicSiteQuery $query): View
+    public function division(PublicAchievementRequest $request, string $slug, PublicSiteQuery $query): View|Response
     {
         $division = Division::active()->where('slug', $slug)->firstOrFail();
 
-        return view('public.division', $query->division($division));
+        $data = $query->division($division, $request->validated(), $request->user());
+
+        return $division->code === 'PMB' ? response()->view('public.division', $data)->header('Cache-Control', 'no-store') : view('public.division', $data);
     }
 
     public function services(ServiceCatalogueRequest $request, PublicSiteQuery $query): View
@@ -83,7 +87,7 @@ class PublicWebsiteController extends Controller
 
     public function service(string $slug): View
     {
-        return view('public.service', ['service' => ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail(), 'linkedLpjIds' => app(PublicSiteQuery::class)->linkedLpjIds()]);
+        return view('public.service', ['service' => ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail()]);
     }
 
     public function guide(): View

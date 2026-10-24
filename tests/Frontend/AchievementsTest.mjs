@@ -19,6 +19,64 @@ class Element {
     removeAttribute(key) { this.attributes.delete(key); }
 }
 
+test('staff member lookup uses authenticated same-origin search and requires a fresh explicit selection', async () => {
+    const { root } = setup();
+    const picker = new Element(); picker.dataset.url = 'https://lpka.test/dashboard/prestasi/mahasiswa';
+    const controls = Object.fromEntries(['search', 'query', 'results', 'selected', 'id'].map(key => [key, new Element()]));
+    controls.query.value = 'NIM001'; controls.id.value = 'old';
+    const children = [];
+    controls.results.replaceChildren = () => { children.length = 0; };
+    controls.results.append = node => children.push(node);
+    for (const [key, node] of Object.entries(controls)) picker.queries.set(`[data-ach-link-${key}]`, node);
+    const confirmed = new Element(); confirmed.checked = true; picker.queries.set('[name="confirmed"]', confirmed);
+    root.queries.set('[data-ach-link-picker]', [picker]);
+    document.createElement = () => new Element();
+    let requested;
+    globalThis.fetch = async (url, options) => {
+        requested = { url, options };
+        return { ok: true, json: async () => ({ students: [{ id: 42, name: '<script>Nama</script>', nim: 'NIM001', study_program: 'Informatika' }] }) };
+    };
+    initializeAchievements();
+    await controls.search.listeners.get('click')();
+    assert.equal(controls.id.value, '');
+    assert.equal(requested.options.credentials, 'same-origin');
+    assert.equal(requested.url.searchParams.get('q'), 'NIM001');
+    assert.equal(children[0].textContent, '<script>Nama</script> · NIM001 · Informatika');
+    children[0].listeners.get('click')();
+    assert.equal(controls.id.value, 42);
+    assert.equal(confirmed.checked, false);
+});
+
+test('confirmation summarizes real retained fields using text nodes before the final save step', () => {
+    const { controls } = setup({ form: true });
+    const summary = new Element(); summary.children = [];
+    summary.replaceChildren = () => { summary.children = []; };
+    summary.append = child => summary.children.push(child);
+    controls.form.queries.set('[data-ach-confirm-summary]', summary);
+    const elements = [{ name: 'competition', value: '<b>Kompetisi</b>', tagName: 'INPUT' }, { name: 'rank_id', value: '1', tagName: 'SELECT', selectedOptions: [{ textContent: 'Juara I' }] }];
+    elements.namedItem = name => elements.find(element => element.name === name);
+    controls.form.elements = elements;
+    document.createElement = () => { const element = new Element(); element.children = []; element.append = (...children) => element.children.push(...children); return element; };
+    initializeAchievements();
+    controls.tabs[3].listeners.get('click')();
+    assert.equal(summary.children.length, 2);
+    assert.equal(summary.children[0].children[1].textContent, '<b>Kompetisi</b>');
+    assert.equal(summary.children[1].children[1].textContent, 'Juara I');
+});
+
+test('server validation identifies the actual nested participant input with accessible inline feedback', () => {
+    const { controls } = setup({ form: true });
+    const input = new Element(); input.name = 'participants[0][nim]';
+    input.insertAdjacentElement = (_, element) => { input.error = element; };
+    controls.form.elements = [input];
+    controls.form.dataset.achErrors = JSON.stringify({ 'participants.0.nim': ['NIM tidak sesuai.'] });
+    document.createElement = () => new Element();
+    initializeAchievements();
+    assert.equal(input.attributes.get('aria-invalid'), 'true');
+    assert.equal(input.attributes.get('aria-describedby'), 'ach-error-participants-0-nim');
+    assert.equal(input.error.textContent, 'NIM tidak sesuai.');
+});
+
 function setup({ reduced = true, form = false } = {}) {
     const root = new Element();
     const number = new Element(); number.dataset.achCount = '7'; number.textContent = '7';
@@ -42,6 +100,34 @@ function setup({ reduced = true, form = false } = {}) {
     }
     return { root, number, frames, controls };
 }
+
+test('deletion opens the chosen native confirmation dialog without submitting a request', async () => {
+    const { root } = setup();
+    const trigger = new Element(); trigger.dataset.achDeleteOpen = 'ach-delete-42';
+    const dialog = new Element(); dialog.open = false;
+    let opened = 0; let focused = 0; let requests = 0;
+    dialog.showModal = () => { dialog.open = true; opened++; };
+    dialog.queries.set('[name="reason"]', { focus: () => focused++ });
+    document.getElementById = id => id === 'ach-delete-42' ? dialog : null;
+    globalThis.fetch = () => { requests++; };
+    initializeAchievements();
+    const event = { target: { closest: selector => selector === '[data-ach-delete-open]' ? trigger : null } };
+    await root.listeners.get('click')(event);
+    await root.listeners.get('click')(event);
+    assert.equal(opened, 1);
+    assert.equal(focused, 1);
+    assert.equal(requests, 0);
+});
+
+test('cancelling the deletion dialog closes it without sending or changing data', async () => {
+    const { root } = setup();
+    const cancel = new Element(); cancel.dataset.achDeleteClose = '';
+    let closed = 0;
+    cancel.closest = () => ({ close: () => closed++ });
+    initializeAchievements();
+    await root.listeners.get('click')({ target: { closest: selector => selector === '[data-ach-delete-close]' ? cancel : null } });
+    assert.equal(closed, 1);
+});
 
 test('reduced motion keeps the final database number visible and schedules no animation', () => {
     const { number, frames } = setup();

@@ -26,9 +26,12 @@ class DashboardQuery
     {
         Gate::forUser($user)->authorize('viewDashboard', User::class);
         $role = $this->role($user);
+        if ($role === 'mahasiswa') {
+            return ['role' => $role, 'studentDashboard' => app(StudentAchievementDashboard::class)->forUser($user)];
+        }
         $student = $role === 'mahasiswa';
         $institution = in_array($role, ['super_admin', 'kepala_lpka'], true);
-        $aggregate = Submission::query();
+        $aggregate = Submission::operational();
         if ($student) {
             $aggregate->where('submissions.user_id', $user->id);
         } else {

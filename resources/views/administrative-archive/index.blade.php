@@ -1,6 +1,6 @@
 <x-layouts::app title="Arsip Administrasi">
     <div class="dashboard-page av3-page mx-auto max-w-6xl space-y-6">
-        <header class="v4-archive-intro"><flux:icon.archive-box class="size-8" /><div><x-dashboard-heading>Arsip administrasi</x-dashboard-heading><p class="mt-2 text-sm">LPJ selesai dan SK resmi yang terbit dari pengajuan. Setiap baris merujuk versi berkas asli yang disimpan privat.</p></div></header>
+        <header class="v4-archive-intro"><flux:icon.archive-box class="size-8" /><div><x-dashboard-heading>Arsip administrasi</x-dashboard-heading><p class="mt-2 text-sm">SK resmi dan dokumen persuratan dari pengajuan. Setiap baris merujuk versi berkas asli yang disimpan privat.</p></div></header>
         @include('service-master.feedback')
         <form method="GET" class="v4-filter-panel grid gap-3 border-y border-zinc-200 py-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-zinc-700">
             <flux:select name="kind" label="Jenis dokumen"><option value="">Semua jenis</option>@foreach (\App\Enums\AdministrativeDocumentKind::cases() as $kind)<option value="{{ $kind->value }}" @selected(($filters['kind'] ?? '') === $kind->value)>{{ $kind->label() }}</option>@endforeach</flux:select>
@@ -15,14 +15,12 @@
         </form>
         @include('administrative-archive.outgoing')
         <p class="av3-muted">Filter bagian berlaku untuk arsip pengajuan. Surat keluar dari penugasan tidak memiliki bagian dan hanya terlihat oleh pemberi serta penerima tugas yang berwenang.</p>
-        <div class="min-w-0"><x-dashboard-table label="Arsip Proposal, LPJ dan dokumen administratif"><table class="av3-table w-full text-left text-sm">
+        <div class="min-w-0"><x-dashboard-table label="Arsip dokumen administratif"><table class="av3-table w-full text-left text-sm">
             <thead><tr class="border-b"><th scope="col" class="py-3 pe-4">Dokumen / tanggal</th><th scope="col" class="pe-4">Kegiatan / pengaju</th><th scope="col" class="pe-4">Bagian / ORMAWA</th><th scope="col" class="pe-4">Versi</th><th scope="col">Tindakan</th></tr></thead>
             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">@forelse ($entries as $entry)
                 @php($file = $entry->sourceFile ?? $entry->outputFile)
                 <tr><td class="py-3 pe-4"><span class="v4-service-icon"><flux:icon.document-text class="size-5" /></span>{{ $entry->kind->label() }}<p>{{ $entry->document_date->format('d/m/Y') }}</p>@if ($entry->outputFile)<p>{{ $entry->outputFile->document_number }}</p>@endif</td>
                     <td class="pe-4">{{ $entry->submission->title }}<p>{{ $entry->submission->submitter_label }}</p><p>@include('submissions.status', ['status' => $entry->submission->status])</p>
-                        @if($entry->submission->proposalFollowUp?->lpj) @can('view', $entry->submission->proposalFollowUp->lpj)<a class="block underline text-xs" href="{{ route('submissions.show', $entry->submission->proposalFollowUp->lpj) }}">LPJ terhubung</a>@endcan @endif
-                        @if($entry->submission->parentProposalLink) @can('view', $entry->submission->parentProposalLink->proposal)<a class="block underline text-xs" href="{{ route('submissions.show', $entry->submission->parentProposalLink->proposal) }}">Proposal asal</a>@endcan @endif
                     </td>
                     <td class="pe-4">{{ $entry->submission->division?->name ?? 'LPKA / tingkat lembaga' }}<p>{{ $entry->submission->ormawa?->name ?? 'Tanpa ORMAWA' }}</p></td>
                     <td class="pe-4">{{ $file->version }} ({{ $file->is_current ? 'terkini' : 'sebelumnya' }})</td>

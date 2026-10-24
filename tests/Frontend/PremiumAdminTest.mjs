@@ -61,6 +61,19 @@ test('empty URL hash never selects an anonymous settings panel', () => {
     assert.deepEqual(f.panels.map(panel => panel.hidden), [false, true, true]);
     assert.equal(f.tabs[0].attrs.get('aria-selected'), 'true');
 });
+
+test('hidden workflow tabs are skipped by old hashes and keyboard navigation', () => {
+    const f = fixture();
+    f.tabs[1].hidden = true;
+    f.win.location.hash = '#settings';
+    initializePremiumAdmin(f.doc);
+    assert.deepEqual(f.panels.map(panel => panel.hidden), [false, true]);
+    const event = new Event('keydown', { cancelable: true }); event.key = 'ArrowRight';
+    f.tabs[0].dispatchEvent(event);
+    assert.equal(f.tabs[0].focused, true);
+    assert.equal(f.tabs[1].focused, undefined);
+    assert.deepEqual(f.panels.map(panel => panel.hidden), [false, true]);
+});
 test('opening another service without a hash resets to Information instead of the previous tab', () => {
     const first = fixture(); first.win.location.hash = '#settings';
     initializePremiumAdmin(first.doc);

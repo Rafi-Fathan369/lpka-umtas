@@ -16,28 +16,28 @@ beforeEach(function () {
 
 test('administrator operational setup screen applies explicit choices through the existing master domain', function () {
     $this->actingAs($this->admin)->get(route('services.operational-setup'))->assertRedirect(route('services.index'));
-    $this->get(route('services.index'))->assertOk()->assertSee('Konfigurasi profil khusus')->assertSee(route('services.profiles.create', 'lpj'), false);
-    $this->get(route('services.profiles.create', 'lpj'))->assertOk()->assertSee('Bagian penanggung jawab')->assertSee('Pilih alur resmi');
-    $this->post(route('services.operational-setup.store'), ['lpj_division' => 'PMB', 'lpj_workflow' => 'division', 'sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan pengesahan', 'correspondence_division' => 'PMB'])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
+    $this->get(route('services.index'))->assertOk()->assertSee('Konfigurasi profil khusus')->assertSee(route('services.profiles.create', 'sk'), false);
+    $this->get(route('services.profiles.create', 'sk'))->assertOk()->assertSee('Bagian penanggung jawab')->assertSee('Pilih alur resmi');
+    $this->post(route('services.operational-setup.store'), ['sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan pengesahan', 'correspondence_division' => 'PMB'])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
     expect(ServiceType::where('form_profile', 'CORRESPONDENCE')->sole()->requirements()->count())->toBe(1);
     $this->get(route('services.index'))->assertOk()->assertSee('Siap menerima pengajuan')->assertSee('PINJAM dinonaktifkan; seluruh riwayat dipertahankan.');
     $this->actingAs(User::factory()->create()->assignRole('mahasiswa'))->post(route('services.operational-setup.store'), [])->assertForbidden();
 });
 
 test('v2 setup activates explicitly configured profiles and preserves repeated administrator edits', function () {
-    $options = ['lpj_division' => 'PMB', 'lpj_workflow' => 'division', 'sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan SK', 'correspondence_division' => 'PMB'];
+    $options = ['sk_division' => 'PMB', 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan SK', 'correspondence_division' => 'PMB'];
     app(SetupRevisionV2ServicesAction::class)->execute($this->admin, $options);
     expect(ServiceType::where('code', 'PINJAM')->sole()->is_active)->toBeFalse();
-    foreach (['LPJ', 'SK_ORMAWA', 'SURAT'] as $code) {
+    foreach (['SK_ORMAWA', 'SURAT'] as $code) {
         expect(app(ServiceIntakeAvailability::class)->ready(ServiceType::where('code', $code)->sole()))->toBeTrue();
     }
-    $lpj = ServiceType::where('code', 'LPJ')->sole();
+    $lpj = ServiceType::where('code', 'SK_ORMAWA')->sole();
     expect($lpj->requirements->count())->toBe(1)->and($lpj->requirements->first()->allowed_extensions)->toBe(['pdf'])
-        ->and($lpj->workflowSteps->pluck('role_key')->all())->toBe(['super_admin', 'kepala_bagian']);
+        ->and($lpj->workflowSteps->pluck('role_key')->all())->toBe(['super_admin', 'kepala_bagian', 'kepala_lpka']);
     expect(ServiceType::where('code', 'SK_ORMAWA')->sole()->workflowSteps->pluck('role_key')->all())->toBe(['super_admin', 'kepala_bagian', 'kepala_lpka']);
     $lpj->update(['name' => 'Nama pilihan administrator', 'is_active' => false]);
     app(SetupRevisionV2ServicesAction::class)->execute($this->admin, $options);
-    expect($lpj->fresh()->name)->toBe('Nama pilihan administrator')->and($lpj->fresh()->is_active)->toBeFalse()->and(ServiceType::count())->toBe(11);
+    expect($lpj->fresh()->name)->toBe('Nama pilihan administrator')->and($lpj->fresh()->is_active)->toBeFalse()->and(ServiceType::count())->toBe(10);
 });
 
 test('missing institutional choices never manufacture operational workflows', function () {
@@ -72,5 +72,5 @@ test('correspondence is offered through the existing public service route while 
     $this->get(route('public.services'))->assertOk()->assertSee($letter->name);
     $this->get(route('public.service', $letter->slug))->assertOk()->assertSee(route('public.letter-create'), false)->assertDontSee('Ajukan Sekarang');
     $incomplete = ServiceType::factory()->create(['division_id' => Division::where('code', 'PMB')->sole()->id, 'form_profile' => 'LPJ']);
-    $this->get(route('public.service', $incomplete->slug))->assertOk()->assertSee('Layanan belum siap')->assertDontSee('Masuk untuk Mengajukan');
+    $this->get(route('public.service', $incomplete->slug))->assertOk()->assertSee('Layanan belum siap menerima pengajuan.')->assertDontSee('Masuk untuk Mengajukan');
 });

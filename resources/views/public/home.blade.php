@@ -7,6 +7,7 @@
         @include('public.home.greeting')
     </div>
     <div class="public-container home-news-band">
+        @include('public.home.achievements')
         @include('public.home.news')
     </div>
     <div class="home-calendar-band">

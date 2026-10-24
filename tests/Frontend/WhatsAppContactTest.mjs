@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initializeWhatsAppContact} from '../../resources/js/whatsapp-contact.js';
+import {initializeWhatsAppContact, normalizePhone, whatsappUrl} from '../../resources/js/whatsapp-contact.js';
 
 function contact(phone='081234567890',text='Assalamu\'alaikum & bantuan?') {
     let handler,bindings=0;
@@ -29,4 +29,15 @@ test('invalid number or empty template does not open WhatsApp',()=>{
 test('initialization is safe on other pages and does not duplicate handlers',()=>{
     initializeWhatsAppContact({querySelector:()=>null},{});
     const c=contact();initializeWhatsAppContact(c.doc,c.win);initializeWhatsAppContact(c.doc,c.win);assert.equal(c.bindings(),1);
+});
+
+test('WhatsApp uses official encoded manual links and rejects arbitrary URLs or invalid numbers', () => {
+    assert.equal(normalizePhone('081234567890'),'6281234567890');
+    assert.equal(normalizePhone('+62 (812) 3456-7890'),'6281234567890');
+    assert.equal(normalizePhone('javascript:alert(1)'),null);
+    assert.equal(normalizePhone('123'),null);
+    assert.equal(whatsappUrl(null,'Message'),null);
+    const url=new URL(whatsappUrl(normalizePhone('081234567890'),'Halo Admin\nNo: LPKA-2026-A&B'));
+    assert.equal(url.hostname,'wa.me');assert.equal(url.pathname,'/6281234567890');
+    assert.equal(url.searchParams.get('text'),'Halo Admin\nNo: LPKA-2026-A&B');
 });

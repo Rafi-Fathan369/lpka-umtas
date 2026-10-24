@@ -38,7 +38,6 @@
 .premium-context-panel dd { font-size: 1.2rem; font-weight: 650; }
 .premium-context-panel a { display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding-block: .8rem; font-size: .85rem; font-weight: 600; }
 .premium-context-panel small { display: block; margin-top: .5rem; color: #426255; font-size: .75rem; font-weight: 400; }
-.premium-proposal-link { border-top: 1px solid #becfc4; margin-top: 1rem; }
 .premium-tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid #ccd5e0; margin-block: 1rem 1.5rem; overflow-x: auto; }
 .premium-tabs a { flex: none; min-height: 44px; padding: .65rem .15rem; border-bottom: 3px solid transparent; font-size: .85rem; font-weight: 600; color: #6c7b8c; }
 .premium-tabs a[aria-selected="true"], .premium-tabs a:hover { color: #136b61; border-color: #136b61; }

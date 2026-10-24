@@ -110,12 +110,6 @@ export function initializeDashboard(doc = document) {
         if (decision?.selectedOptions?.[0]) message += ' Keputusan: ' + decision.selectedOptions[0].textContent.trim() + '.';
         else if (event.submitter?.name === 'decision') message += ' Keputusan: ' + event.submitter.textContent.trim() + '.';
         if (!dialog?.showModal) {
-            if (form.closest?.('[data-v5-workspace]')) {
-                let notice = form.querySelector('[data-confirm-unavailable]');
-                if (!notice) { notice = doc.createElement('p'); notice.dataset.confirmUnavailable = 'true'; notice.setAttribute('role','alert'); form.append(notice); }
-                notice.textContent = 'Modal konfirmasi tidak tersedia. Muat ulang atau gunakan browser yang mendukung dialog.';
-                return;
-            }
             if (win.confirm(message)) {
                 approved.add(form); form.requestSubmit(event.submitter ?? undefined); approved.delete(form);
             }
@@ -123,10 +117,8 @@ export function initializeDashboard(doc = document) {
         }
         pending = { form, submitter: event.submitter };
         const title = dialog.querySelector('[data-confirm-title]');
-        const action = event.submitter?.value;
-        const proposalDecision = form.closest?.('[data-v5-workspace]') && event.submitter?.name === 'decision';
-        if (title) title.textContent = proposalDecision ? ({approved:'Teruskan ke Kepala LPKA?',revision_requested:'Kirim Permintaan Revisi?',rejected:'Tolak Proposal?'})[action] : (form.dataset.confirmTitle || 'Konfirmasi tindakan');
-        proceed.textContent = proposalDecision ? ({approved:'Ya, Teruskan',revision_requested:'Kirim Revisi',rejected:'Ya, Tolak'})[action] : (form.dataset.confirmLabel || 'Lanjutkan');
+        if (title) title.textContent = form.dataset.confirmTitle || 'Konfirmasi tindakan';
+        proceed.textContent = form.dataset.confirmLabel || 'Lanjutkan';
         dialog.querySelector('[data-confirm-description]').textContent = message;
         proceed.toggleAttribute('data-danger', form.hasAttribute('data-confirm-danger') || event.submitter?.value === 'rejected');
         dialog.showModal();

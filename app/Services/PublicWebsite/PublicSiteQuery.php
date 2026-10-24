@@ -7,29 +7,34 @@ use App\Models\Division;
 use App\Models\OrganizationMember;
 use App\Models\Ormawa;
 use App\Models\Post;
-use App\Models\ProposalFollowUp;
 use App\Models\PublicSiteSetting;
 use App\Models\QuickLink;
 use App\Models\ServiceType;
+use App\Models\User;
+use App\Services\Achievements\AchievementLeaderboard;
 use App\Services\Agendas\AgendaCalendarQuery;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class PublicSiteQuery
 {
-    /** @return list<int> */
-    public function linkedLpjIds(): array
+    /** A bounded preview of the same published catalogue; achievement intake has its own dashboard area.
+     * @return Collection<int, ServiceType>
+     */
+    public function studentServices(): Collection
     {
-        return array_values(ServiceType::whereNotNull('lpj_service_type_id')->pluck('lpj_service_type_id')
-            ->merge(ProposalFollowUp::distinct()->pluck('lpj_service_type_id'))->unique()->map(fn ($id): int => (int) $id)->all());
+        return $this->catalogueServices(true)
+            ->with('division')->orderBy('name')->orderBy('id')->limit(6)->get();
     }
 
     /** @param array<string, mixed> $filters
      * @return array<string, mixed>
      */
-    public function catalogue(array $filters): array
+    public function catalogue(array $filters, bool $student = false): array
     {
         $search = trim($filters['q'] ?? '');
         $division = $filters['bagian'] ?? '';
-        $services = ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])
+        $services = $this->catalogueServices($student)->with(['division', 'requirements', 'workflowSteps'])
             ->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)]);
         if ($search !== '') {
             $services->where(fn ($query) => $query->whereLike('name', '%'.$search.'%')->orWhereLike('code', '%'.$search.'%')->orWhereLike('description', '%'.$search.'%'));
@@ -40,17 +45,29 @@ class PublicSiteQuery
             $services->whereHas('division', fn ($query) => $query->where('code', $division));
         }
 
-        return ['services' => $services->orderBy('name')->paginate(12)->withQueryString(), 'search' => $search,
-            'selectedDivision' => $division, 'divisions' => Division::active()->orderBy('id')->get(['id', 'code', 'name']),
-            'linkedLpjIds' => $this->linkedLpjIds()];
+        return ['services' => $services->orderBy('name')->when($student, fn (Builder $query) => $query->orderBy('id'))->paginate(12)->withQueryString(), 'search' => $search,
+            'selectedDivision' => $division, 'divisions' => Division::active()->orderBy('id')->get(['id', 'code', 'name'])];
     }
 
-    /** @return array<string, mixed> */
-    public function division(Division $division): array
+    /** @return Builder<ServiceType> */
+    private function catalogueServices(bool $student): Builder
+    {
+        return ServiceType::publiclyAvailable()->when($student, fn (Builder $query) => $query->where('achievement_register_enabled', false));
+    }
+
+    public function studentService(string $slug): ServiceType
+    {
+        return $this->catalogueServices(true)->with(['division', 'requirements'])->where('slug', $slug)->firstOrFail();
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function division(Division $division, array $filters = [], ?User $viewer = null): array
     {
         return [
-            'linkedLpjIds' => $this->linkedLpjIds(),
             'division' => $division,
+            'publicAchievements' => $division->code === 'PMB' ? app(AchievementLeaderboard::class)->forPublic(filled($filters['academic_year_id'] ?? null) ? (int) $filters['academic_year_id'] : null, page: (int) ($filters['prestasi_page'] ?? 1), viewer: $viewer) : null,
             'managers' => OrganizationMember::where('is_active', true)->where('division_id', $division->id)
                 ->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'position', 'photo', 'photo_alt']),
             'services' => ServiceType::publiclyAvailable()->where('division_id', $division->id)
@@ -87,9 +104,12 @@ class PublicSiteQuery
     public function homepage(): array
     {
         $agendas = app(AgendaCalendarQuery::class)->homepage();
+        $pmb = Division::active()->where('code', 'PMB')->first(['slug']);
 
         return [
             'agendas' => $agendas,
+            'achievementPmbSlug' => $pmb?->slug,
+            'publicAchievements' => $pmb ? app(AchievementLeaderboard::class)->forPublic(preview: true) : null,
             'homeCalendar' => app(HomepageCalendar::class)->present($agendas),
             'posts' => Post::published()->with('category:id,name')->latest('published_at')->orderByDesc('id')->limit(3)->get(['id', 'category_id', 'title', 'slug', 'excerpt', 'thumbnail', 'thumbnail_alt', 'published_at']),
         ];

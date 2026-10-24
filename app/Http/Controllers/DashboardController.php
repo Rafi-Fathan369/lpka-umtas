@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\DashboardRequest;
-use App\Models\Submission;
+use App\Models\Achievement;
 use App\Models\User;
+use App\Services\Achievements\AchievementAccess;
+use App\Services\Achievements\AchievementLeaderboard;
+use App\Services\Achievements\AchievementQuery;
+use App\Services\Achievements\AchievementScoring;
 use App\Services\Dashboards\DashboardQuery;
-use App\Services\Submissions\ProposalMonitoringQuery;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
@@ -17,13 +19,17 @@ class DashboardController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $proposalSummary = null;
-        if (Gate::allows('monitorProposals', Submission::class) || Gate::allows('viewAny', Submission::class)) {
-            $monitor = app(ProposalMonitoringQuery::class);
-            $base = $monitor->visibleTo($user);
-            $proposalSummary = ['total' => (clone $base)->count(), 'late' => $monitor->filter(clone $base, 'late')->count(), 'pending' => $monitor->filter(clone $base, 'verification')->count()];
+        $data = $query->forUser($user, $request->validated());
+        $data['achievementOverview'] = null;
+        if ($data['role'] !== 'mahasiswa' && $user->can('viewAny', Achievement::class)) {
+            $achievements = app(AchievementQuery::class);
+            $data['achievementOverview'] = ['role' => app(AchievementAccess::class)->role($user), 'stats' => $achievements->statistics($user, []),
+                'personal' => app(AchievementLeaderboard::class)->personal($user),
+                'pointSummary' => app(AchievementScoring::class)->summary($achievements->records($user)),
+                'pending' => $achievements->records($user, ['status' => 'PENDING'])->with(['participants', 'level'])->oldest('id')->limit(5)->get(),
+                ...app(AchievementLeaderboard::class)->page($user)];
         }
 
-        return view('dashboard', $query->forUser($user, $request->validated()) + ['proposalSummary' => $proposalSummary]);
+        return view('dashboard', $data);
     }
 }

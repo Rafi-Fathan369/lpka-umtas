@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
@@ -20,6 +21,10 @@ use LogicException;
  * @property int $year
  * @property int $revision
  * @property string $status
+ * @property int|null $academic_year_id
+ * @property string|null $award_subtype
+ * @property bool $correction_required
+ * @property-read AchievementAcademicYear|null $academicYear
  * @property bool $is_reported
  * @property CarbonImmutable|null $activity_date
  * @property CarbonImmutable|null $certificate_date
@@ -38,11 +43,25 @@ use LogicException;
  */
 class Achievement extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = [];
 
     protected function casts(): array
     {
-        return ['owner_id' => 'integer', 'entered_by' => 'integer', 'year' => 'integer', 'revision' => 'integer', 'is_reported' => 'boolean', 'activity_date' => 'immutable_date', 'certificate_date' => 'immutable_date', 'verified_at' => 'immutable_datetime', 'archived_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+        return ['academic_year_id' => 'integer', 'correction_required' => 'boolean', 'owner_id' => 'integer', 'entered_by' => 'integer', 'year' => 'integer', 'revision' => 'integer', 'is_reported' => 'boolean', 'activity_date' => 'immutable_date', 'certificate_date' => 'immutable_date', 'verified_at' => 'immutable_datetime', 'archived_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+    }
+
+    /** @return BelongsTo<AchievementAcademicYear, $this> */
+    public function academicYear(): BelongsTo
+    {
+        return $this->belongsTo(AchievementAcademicYear::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function deleter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by')->withTrashed();
     }
 
     protected static function booted(): void

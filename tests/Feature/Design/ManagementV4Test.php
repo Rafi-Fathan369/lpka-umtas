@@ -70,7 +70,7 @@ test('single profile setup requires real choices and does not touch legacy or ot
     $this->post(route('services.profiles.store', $profile), $payload)->assertRedirect(route('services.edit', $service))->assertSessionHasNoErrors();
     $this->get(route('services.profiles.create', $profile))->assertRedirect(route('services.edit', $service));
     expect(ServiceType::count())->toBe(3)->and([$legacy->fresh()->getAttributes(), $prest->fresh()->getAttributes()])->toBe($before);
-})->with(['lpj' => ['lpj', 'LPJ'], 'sk' => ['sk', 'ORMAWA_SK'], 'letter' => ['correspondence', 'CORRESPONDENCE']]);
+})->with(['sk' => ['sk', 'ORMAWA_SK'], 'letter' => ['correspondence', 'CORRESPONDENCE']]);
 
 test('institution correspondence setup rejects conflicting ownership and retains its no approval flow', function () {
     $admin = mv4Admin();
@@ -298,11 +298,12 @@ test('administrative archive division filter only narrows authorized historical 
     $admin = mv4Admin();
     $divisions = Division::factory()->count(2)->create();
     foreach ($divisions as $division) {
-        $service = ServiceType::factory()->create(['division_id' => $division->id, 'form_profile' => 'LPJ']);
+        $service = ServiceType::factory()->create(['division_id' => $division->id, 'form_profile' => 'ORMAWA_SK']);
         $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id, 'allowed_extensions' => ['pdf'], 'max_size_mb' => 20, 'is_required' => true]);
-        $submission = Submission::factory()->create(['service_type_id' => $service->id, 'division_id' => $division->id, 'form_profile' => 'LPJ', 'status' => 'COMPLETED', 'title' => 'Arsip bagian '.$division->code]);
+        $submission = Submission::factory()->create(['service_type_id' => $service->id, 'division_id' => $division->id, 'form_profile' => 'ORMAWA_SK', 'status' => 'COMPLETED', 'title' => 'Arsip bagian '.$division->code]);
         $file = SubmissionFile::factory()->create(['submission_id' => $submission->id, 'service_requirement_id' => $requirement->id]);
-        AdministrativeDocumentEntry::create(['submission_id' => $submission->id, 'submission_file_id' => $file->id, 'kind' => 'LPJ', 'document_date' => '2026-10-19', 'created_by' => $admin->id]);
+        $output = $submission->outputFiles()->create(['uploaded_by' => $admin->id, 'output_code' => 'SK_KEPENGURUSAN', 'original_name' => 'SK.pdf', 'stored_name' => 'sk.pdf', 'file_path' => 'submission-outputs/'.$submission->id.'/sk.pdf', 'mime_type' => 'application/pdf', 'file_size' => 128, 'version' => 1, 'is_current' => true, 'is_released' => false, 'document_number' => 'SK/'.$submission->id, 'document_date' => '2026-10-19']);
+        AdministrativeDocumentEntry::create(['submission_id' => $submission->id, 'submission_output_file_id' => $output->id, 'kind' => 'SK_KEPENGURUSAN', 'document_date' => '2026-10-19', 'created_by' => $admin->id]);
     }
     $own = $divisions->first();
     $foreign = $divisions->last();

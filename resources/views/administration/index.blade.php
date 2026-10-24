@@ -2,7 +2,7 @@
     $can = fn ($ability, $arguments = []) => \Illuminate\Support\Facades\Gate::allows($ability, $arguments);
     $groups = [
         ['label' => 'Surat & Penugasan', 'icon' => 'briefcase', 'items' => [
-            ['Kontak WhatsApp Admin', 'submission-settings', $can('manage-settings') && app(\App\Services\Submissions\ProposalV5::class)->administrator(auth()->user()), request()->routeIs('submission-settings')],
+            ['Kontak WhatsApp Admin', 'submission-settings', \App\Models\SubmissionContactSetting::canManage(auth()->user()), request()->routeIs('submission-settings')],
             ['Persuratan', 'correspondence.index', $can('viewAny', \App\Models\LetterDetail::class), request()->routeIs('correspondence.*')],
             ['Penugasan Internal', 'internal-tasks.index', $can('viewAny', \App\Models\InternalTask::class), request()->routeIs('internal-tasks.*')],
             ['Integrasi', 'integrations.index', $can('manageIntegrations'), request()->routeIs('integrations.*')],

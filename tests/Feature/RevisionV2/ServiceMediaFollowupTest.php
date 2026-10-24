@@ -106,7 +106,7 @@ test('archived service cannot bypass readiness through metadata edit', function 
     expect($service->fresh()->archived_at)->not->toBeNull();
 });
 
-test('unified setup creates lpj sk and institution correspondence without duplicate engines', function () {
+test('unified setup creates sk and institution correspondence without reviving LPJ', function () {
     $division = Division::factory()->create();
     $options = ['lpj_division' => $division->code, 'lpj_workflow' => 'division', 'sk_division' => $division->code, 'sk_workflow' => 'head', 'sk_requirement' => 'Permohonan SK resmi', 'correspondence_institution' => true];
     $this->actingAs($this->admin)->post(route('services.operational-setup.store'), $options)->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
@@ -114,8 +114,9 @@ test('unified setup creates lpj sk and institution correspondence without duplic
     expect($letter->division_id)->toBeNull()->and($letter->workflowSteps()->count())->toBe(0)->and($letter->requirements()->count())->toBe(1);
     $this->get(route('public.service', $letter->slug))->assertOk()->assertSee(route('public.letter-create'), false);
     $this->post(route('services.operational-setup.store'), $options)->assertSessionHasNoErrors();
-    expect(ServiceType::count())->toBe(3);
-    foreach (['LPJ', 'ORMAWA_SK'] as $profile) {
+    expect(ServiceType::count())->toBe(2);
+    expect(ServiceType::where('form_profile', 'LPJ')->exists())->toBeFalse();
+    foreach (['ORMAWA_SK'] as $profile) {
         $service = ServiceType::where('form_profile', $profile)->sole();
         $this->get(route('services.edit', $service))->assertOk()->assertSee('Persyaratan dokumen')->assertSee('Alur Persetujuan');
     }

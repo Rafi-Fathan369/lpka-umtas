@@ -7,6 +7,7 @@ use App\Enums\ServiceSubmissionMethod;
 use Carbon\CarbonImmutable;
 use Database\Factories\SubmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,28 +67,17 @@ class Submission extends Model
         return $this->form_profile === ServiceFormProfile::CORRESPONDENCE;
     }
 
-    /** @return HasMany<SubmissionReview, $this> */
-    public function reviews(): HasMany
+    /** @return HasOne<SubmissionComment, $this> */
+    public function latestApplicantComment(): HasOne
     {
-        return $this->hasMany(SubmissionReview::class);
+        return $this->hasOne(SubmissionComment::class)->ofMany(['id' => 'max'], fn (Builder $query) => $query->where('visibility', 'APPLICANT'));
     }
 
-    /** @return HasMany<SubmissionAdminFollowUp, $this> */
-    public function adminFollowUps(): HasMany
+    /** @param Builder<Submission> $query */
+    public function scopeOperational(Builder $query): void
     {
-        return $this->hasMany(SubmissionAdminFollowUp::class);
-    }
-
-    /** @return HasOne<ProposalFollowUp, $this> */
-    public function proposalFollowUp(): HasOne
-    {
-        return $this->hasOne(ProposalFollowUp::class, 'proposal_id');
-    }
-
-    /** @return HasOne<ProposalFollowUp, $this> */
-    public function parentProposalLink(): HasOne
-    {
-        return $this->hasOne(ProposalFollowUp::class, 'lpj_submission_id');
+        // A later service-channel change must never hide existing internal submissions.
+        $query->where('submissions.submission_method', 'INTERNAL');
     }
 
     /** @return HasOne<LetterDetail, $this> */

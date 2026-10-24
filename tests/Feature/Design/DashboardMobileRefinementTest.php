@@ -38,6 +38,16 @@ test('all four roles share labelled mobile records and preserve actual values an
         ->and($dom->query('//header//a[@data-website-return][@href="'.route('home').'"][not(@*[name()="wire:navigate"])]')->length)->toBe($role === 'super_admin' ? 0 : 1)
         ->and($dom->query('//*[@data-flux-sidebar]//a[@data-website-return]')->length)->toBe(1);
     $recent = $dom->query('//table[@aria-label="Pengajuan terbaru"]')->item(0);
+    if ($role === 'mahasiswa') {
+        expect($recent)->toBeNull()
+            ->and($dom->query('//*[contains(@class,"student-ach-metrics")]/div')->length)->toBe(4)
+            ->and($dom->query('//*[contains(@class,"student-ach-records")]')->length)->toBe(1);
+        $response->assertDontSee($submission->title)->assertDontSee($submission->tracking_code);
+        $this->get(route('submissions.index'))->assertOk()->assertSee($submission->tracking_code)->assertDontSee($foreign->tracking_code);
+        $this->get(route('submissions.show', $foreign))->assertForbidden();
+
+        return;
+    }
     expect($recent)->not->toBeNull()
         ->and($dom->query('ancestor::*[contains(@class,"dashboard-table--records")]', $recent)->length)->toBe(1)
         ->and($dom->query('.//tbody/tr/td/a[@href="'.route('submissions.show', $submission).'"]', $recent)->length)->toBe(1)

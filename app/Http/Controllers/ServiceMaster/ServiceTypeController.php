@@ -11,11 +11,13 @@ use App\Http\Requests\ServiceMaster\ServiceTypeRequest;
 use App\Models\Division;
 use App\Models\ServiceType;
 use App\Models\User;
+use App\Services\PublicWebsite\ServiceIntakeAvailability;
 use App\Services\ServiceMaster\ServiceManagementQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ServiceTypeController extends Controller
 {
@@ -55,7 +57,7 @@ class ServiceTypeController extends Controller
             'services' => $query->orderBy('name')->paginate(15)->withQueryString(),
             'summary' => $summary, 'filters' => $filters,
             'divisions' => Division::active()->orderBy('name')->get(),
-            'configured' => ServiceType::whereIn('form_profile', [ServiceFormProfile::LPJ->value, ServiceFormProfile::ORMAWA_SK->value, ServiceFormProfile::CORRESPONDENCE->value])->with(['division', 'requirements', 'workflowSteps'])->get(),
+            'configured' => ServiceType::whereIn('form_profile', [ServiceFormProfile::ORMAWA_SK->value, ServiceFormProfile::CORRESPONDENCE->value])->with(['division', 'requirements', 'workflowSteps'])->get(),
         ]);
     }
 
@@ -77,19 +79,26 @@ class ServiceTypeController extends Controller
     {
         Gate::authorize('update', $serviceType);
         $serviceType->load(['division', 'requirements', 'workflowSteps']);
-        $showProposalLpj = $serviceType->code === 'PROP' && $serviceType->form_profile === ServiceFormProfile::STANDARD;
 
         return view('service-master.service-form', [
             'service' => $serviceType,
-            'showProposalLpj' => $showProposalLpj,
-            'lpjTargets' => $showProposalLpj ? ServiceType::available()->where('form_profile', 'LPJ')->orderBy('name')->get(['id', 'name']) : collect(),
+            'activeInternalCount' => $serviceType->submissions()->where('submission_method', 'INTERNAL')->whereIn('status', ['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'REVISION_REQUIRED', 'REVISED', 'APPROVED'])->count(),
             'divisions' => Division::orderBy('name')->get(),
         ]);
     }
 
     public function update(ServiceTypeRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        DB::transaction(fn () => ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail()->update($request->validated()));
+        DB::transaction(function () use ($serviceType, $request): void {
+            $locked = ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $locked->fill($request->validated());
+            if ($locked->is_active && $locked->archived_at === null && ($locked->isDirty('submission_method') || $locked->isDirty('is_active'))) {
+                if (! app(ServiceIntakeAvailability::class)->ready($locked)) {
+                    throw ValidationException::withMessages(['service' => app(ServiceIntakeAvailability::class)->missing($locked)]);
+                }
+            }
+            $locked->save();
+        });
 
         return to_route('services.edit', $serviceType)->with('status', 'Konfigurasi layanan berhasil disimpan.');
     }

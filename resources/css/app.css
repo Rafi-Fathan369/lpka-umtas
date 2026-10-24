@@ -6,8 +6,9 @@
 @import './public-profile.css';
 @import './service-portal.css';
 @import './public-divisions.css';
+@import './public-achievements.css';
+@import './public-achievement-podium.css';
 @import './service-records.css';
-@import './submission-review.css';
 @import './whatsapp-contact.css';
 @import './public-refinement.css';
 @import './home-focused.css';
@@ -15,10 +16,12 @@
 @import './account.css';
 @import './admin-v3.css';
 @import './management-v4.css';
-@import './proposal-lpj.css';
 @import './admin-navigation.css';
 @import './premium-admin.css';
 @import './achievements.css';
+@import './public-division-editorial.css';
+@import './student-achievements.css';
+@import './service-methods.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

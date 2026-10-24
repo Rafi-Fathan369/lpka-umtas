@@ -1,6 +1,6 @@
-<x-layouts::app :title="auth()->user()->hasRole('super_admin') ? 'Pengajuan' : 'Antrian Pemeriksaan'">
+<x-layouts::app :title="'Pemeriksaan layanan'">
     <div class="dashboard-page av3-page mx-auto max-w-6xl space-y-6">
-        <header><x-dashboard-heading>{{ auth()->user()->hasRole('super_admin') ? 'Pengajuan & LPJ' : 'Antrian pemeriksaan' }}</x-dashboard-heading><p class="mt-2 text-sm">Pengajuan yang menunggu tindakan pada tahap dan bagian yang menjadi kewenangan Anda.</p></header>
+        <header><x-dashboard-heading>Pemeriksaan layanan</x-dashboard-heading><p class="mt-2 text-sm">Pengajuan yang menunggu tindakan pada tahap dan bagian yang menjadi kewenangan Anda.</p></header>
         @include('submissions.navigation')
         @include('service-master.feedback')
         @if(!auth()->user()->hasRole('super_admin'))

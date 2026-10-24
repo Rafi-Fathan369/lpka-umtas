@@ -5,7 +5,6 @@ namespace App\Http\Requests\Submissions;
 use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\User;
-use App\Services\Submissions\ProposalApplicant;
 use App\Services\Submissions\RequirementUploadValidator;
 use App\Services\Submissions\SubmissionProfileRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,8 +35,6 @@ class StoreSubmissionRequest extends FormRequest
             'tracking_code' => ['prohibited'], 'current_workflow_step_id' => ['prohibited'],
             'submission_method' => ['prohibited'], 'external_url' => ['prohibited'], 'form_profile' => ['prohibited'],
             'activity_date' => ['nullable', 'date_format:Y-m-d'], 'ormawa_id' => ['nullable', 'integer'],
-            'planned_end_date' => ['nullable', 'date_format:Y-m-d'], 'activity_location' => ['nullable', 'string', 'max:255'],
-            'proposer_category' => ['nullable', Rule::in(array_keys(ProposalApplicant::CATEGORIES))], 'proposer_name' => ['nullable', 'string', 'max:255'],
             'submitter_type' => ['nullable', 'string', 'max:30'], 'submitter_label' => ['nullable', 'string', 'max:255'],
         ];
         foreach (['name', 'nim', 'study_program', 'faculty', 'email', 'phone'] as $field) {
@@ -66,7 +63,7 @@ class StoreSubmissionRequest extends FormRequest
                 return;
             }
             try {
-                app(SubmissionProfileRules::class)->metadata($service->form_profile, $this->validatedMetadata(), $this->user() instanceof User ? $this->user() : null, $this->input('intent') === 'submit', (bool) $service->getAttribute('proposal_v5_enabled'));
+                app(SubmissionProfileRules::class)->metadata($service->form_profile, $this->validatedMetadata(), $this->user() instanceof User ? $this->user() : null, $this->input('intent') === 'submit');
                 app(RequirementUploadValidator::class)->validate($service, $this->uploads(), $this->routeIs('guest-submissions.store') || $this->input('intent') === 'submit');
             } catch (ValidationException $e) {
                 foreach ($e->errors() as $key => $messages) {
@@ -89,7 +86,7 @@ class StoreSubmissionRequest extends FormRequest
     /** @return array<string, mixed> */
     private function validatedMetadata(): array
     {
-        return $this->only(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label', 'planned_end_date', 'activity_location', 'proposer_category', 'proposer_name']);
+        return $this->only(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']);
     }
 
     public function messages(): array

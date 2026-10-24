@@ -22,11 +22,11 @@ function savedWhatsApp(array $extra = []): SubmissionContactSetting
     return SubmissionContactSetting::create($extra + ['key' => 'submission', 'recipient_name' => 'Admin', 'phone' => '6281234567890', 'default_message' => SubmissionWhatsApp::DEFAULT_MESSAGE, 'is_active' => true]);
 }
 
-test('contact settings show only simple fields and preserve proposal management elsewhere', function () {
+test('contact settings show only simple fields without retired proposal management', function () {
     $this->actingAs($this->admin)->get(route('submission-settings'))->assertOk()->assertSee('Kontak WhatsApp Admin')->assertSee('Template pesan default')->assertSee('Simpan kontak')->assertSee('Uji WhatsApp')->assertSee('Chat Admin belum tampil')
         ->assertDontSee('Sumber nomor')->assertDontSee('Akun petugas')->assertDontSee('Jalur Proposal V5')->assertDontSee('name="recipient_id"', false);
     $proposal = ServiceType::factory()->create(['code' => 'PROP']);
-    $this->get(route('services.edit', ['serviceType' => $proposal, 'tab' => 'settings']))->assertOk()->assertSee('Jalur Proposal V5');
+    $this->get(route('services.edit', ['serviceType' => $proposal, 'tab' => 'settings']))->assertOk()->assertDontSee('Jalur Proposal V5');
     $ordinary = ServiceType::factory()->create();
     $this->get(route('services.edit', ['serviceType' => $ordinary, 'tab' => 'settings']))->assertOk()->assertDontSee('Jalur Proposal V5');
 });

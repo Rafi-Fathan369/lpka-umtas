@@ -1,4 +1,5 @@
 import { initializeUploadGuards } from './upload-guard.js';
+import { initializeLeaderboardSettings } from './leaderboard-settings.js';
 
 const initializedRoots = new WeakSet();
 
@@ -11,6 +12,7 @@ export function initializeAchievements() {
         if (initializedRoots.has(root)) return;
         initializedRoots.add(root);
         root.dataset.ready = 'true';
+        initializeLeaderboardSettings(root);
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let animationFrames = [];
         let observer;
@@ -49,6 +51,20 @@ export function initializeAchievements() {
         };
         animate();
         root.addEventListener('click', async event => {
+            const remove = event.target.closest('[data-ach-delete-open]');
+            if (remove?.dataset.achDeleteOpen) {
+                const dialog = document.getElementById(remove.dataset.achDeleteOpen);
+                if (dialog && !dialog.open) {
+                    dialog.showModal();
+                    dialog.querySelector('[name="reason"]')?.focus();
+                }
+                return;
+            }
+            const cancel = event.target.closest('[data-ach-delete-close]');
+            if (cancel?.dataset.achDeleteClose !== undefined) {
+                cancel.closest('dialog')?.close();
+                return;
+            }
             const button = event.target.closest('[data-ach-copy]');
             if (!button) return;
             const status = button.closest('details').querySelector('[role="status"]');
@@ -105,8 +121,70 @@ export function initializeAchievements() {
                 if (url.pathname === new URL(filters.action).pathname && url.searchParams.has('page')) { event.preventDefault(); load(url.href); }
             });
         }
+        root.querySelectorAll('[data-ach-link-picker]').forEach(picker => {
+            let searchRequest;
+            picker.querySelector('[data-ach-link-search]').addEventListener('click', async () => {
+                searchRequest?.abort();
+                searchRequest = new AbortController();
+                const request = searchRequest;
+                const results = picker.querySelector('[data-ach-link-results]');
+                const selected = picker.querySelector('[data-ach-link-selected]');
+                const id = picker.querySelector('[data-ach-link-id]');
+                id.value = '';
+                selected.textContent = 'Belum ada akun dipilih.';
+                const query = picker.querySelector('[data-ach-link-query]').value.trim();
+                if (query.length < 2) { results.textContent = 'Masukkan minimal dua karakter.'; return; }
+                results.textContent = 'Mencari akun…';
+                try {
+                    const url = new URL(picker.dataset.url); url.searchParams.set('q', query);
+                    const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: request.signal });
+                    if (!response.ok) throw new Error('search');
+                    const payload = await response.json();
+                    if (searchRequest !== request || !picker.isConnected) return;
+                    results.replaceChildren();
+                    if (!payload.students.length) results.textContent = 'Akun tidak ditemukan. Peserta tanpa akun tetap tercatat.';
+                    payload.students.forEach(student => {
+                        const button = document.createElement('button');
+                        button.type = 'button'; button.className = 'ach-button';
+                        button.textContent = `${student.name} · ${student.nim} · ${student.study_program ?? ''}`;
+                        button.addEventListener('click', () => {
+                            id.value = student.id;
+                            selected.textContent = `Akun dipilih: ${student.name} · ${student.nim}`;
+                            picker.querySelector('[name="confirmed"]').checked = false;
+                        });
+                        results.append(button);
+                    });
+                } catch (error) { if (error.name !== 'AbortError') results.textContent = 'Pencarian belum berhasil. Coba kembali.'; }
+            });
+        });
         const form = root.querySelector('[data-ach-form]');
         if (!form) return;
+        const confirmation = form.querySelector('[data-ach-confirm-summary]');
+        const summarize = () => {
+            if (!confirmation) return;
+            confirmation.replaceChildren();
+            ['competition', 'organizer', 'year', 'level_id', 'rank_id', 'award_subtype', 'participation_id'].forEach(name => {
+                const input = form.elements.namedItem(name);
+                if (!input?.value) return;
+                const row = document.createElement('div');
+                const term = document.createElement('dt');
+                const value = document.createElement('dd');
+                term.textContent = { competition: 'Kompetisi', organizer: 'Penyelenggara', year: 'Tahun', level_id: 'Level', rank_id: 'Peringkat', award_subtype: 'Capaian asli', participation_id: 'Kepesertaan' }[name];
+                value.textContent = input.tagName === 'SELECT' ? input.selectedOptions[0]?.textContent : input.value;
+                row.append(term, value); confirmation.append(row);
+            });
+        };
+        let serverErrors;
+        try { serverErrors = JSON.parse(form.dataset.achErrors ?? '{}'); } catch { serverErrors = {}; }
+        [...(form.elements ?? [])].forEach(input => {
+            const key = input.name?.replace(/\[([^\]]+)\]/g, '.$1');
+            if (!serverErrors[key]) return;
+            const error = document.createElement('span');
+            error.className = 'ach-field-error'; error.textContent = serverErrors[key].join(' ');
+            error.id = `ach-error-${key.replaceAll('.', '-')}`;
+            input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', error.id);
+            input.insertAdjacentElement('afterend', error);
+        });
         const stages = [...form.querySelectorAll('[data-ach-stage]')];
         const tabs = [...form.querySelectorAll('[data-ach-step]')];
         let step = 0;
@@ -119,6 +197,7 @@ export function initializeAchievements() {
             form.querySelector('[data-ach-save]').hidden = step !== 3;
             form.querySelector('[data-ach-step-label]').textContent = `${step + 1} dari 4`;
             form.querySelector('[data-ach-progress]').style.width = `${(step + 1) / 4 * 100}%`;
+            if (step === 3) summarize();
         };
         show(0);
         tabs.forEach((node, i) => node.addEventListener('click', () => show(i)));

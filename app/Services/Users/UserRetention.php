@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\DB;
 class UserRetention
 {
     public const HISTORICAL_REFERENCES = [
-        'achievements' => ['owner_id', 'entered_by', 'verified_by', 'reported_by'],
+        'achievements' => ['owner_id', 'entered_by', 'verified_by', 'reported_by', 'updated_by', 'deleted_by'],
+        'achievement_participants' => ['user_id'], 'achievement_scores' => ['user_id'],
+        'achievement_point_policies' => ['created_by', 'activated_by'],
+        'achievement_academic_years' => ['updated_by'], 'achievement_setting_histories' => ['actor_id'],
         'achievement_files' => ['uploaded_by'], 'achievement_verifications' => ['actor_id'],
         'achievement_histories' => ['actor_id'],
         'submission_review_drafts' => ['reviewer_id'],

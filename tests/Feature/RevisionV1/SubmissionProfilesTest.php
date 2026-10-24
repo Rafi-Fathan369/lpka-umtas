@@ -43,7 +43,7 @@ function r3OversizedPdf(): UploadedFile
     return $file->size(21 * 1024);
 }
 
-function r3Service(ServiceFormProfile $profile = ServiceFormProfile::LPJ): ServiceType
+function r3Service(ServiceFormProfile $profile = ServiceFormProfile::ORMAWA_SK): ServiceType
 {
     $service = ServiceType::factory()->create(['form_profile' => $profile]);
     ServiceRequirement::factory()->for($service)->create(['name' => 'Dokumen lengkap', 'document_code' => 'LENGKAP', 'allowed_extensions' => ['pdf']]);
@@ -64,7 +64,7 @@ function r3Admin(): User
 
 function r3Submit(ServiceType $service, User $student, array $data = [], bool $send = true): Submission
 {
-    $metadata = $service->form_profile === ServiceFormProfile::LPJ ? ['activity_date' => '2026-10-08'] : ['ormawa_id' => Ormawa::factory()->create(['is_active' => true])->id];
+    $metadata = $service->form_profile === ServiceFormProfile::STANDARD ? [] : ['ormawa_id' => Ormawa::factory()->create(['is_active' => true])->id];
 
     return app(CreateSubmissionAction::class)->execute($service, array_replace(['title' => 'Kegiatan mahasiswa'], $metadata, $data), [$service->requirements()->firstOrFail()->id => r3Pdf()], $student, $send);
 }
@@ -92,73 +92,22 @@ test('administrator configures supported profiles without depending on service n
     $this->actingAs($admin)->put(route('services.update', $service), $service->only(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active']) + ['form_profile' => $profile->value])->assertSessionHasNoErrors();
     expect($service->fresh()->form_profile)->toBe($profile);
     $this->get(route('services.edit', $service))->assertOk()->assertSee('Bentuk formulir');
-})->with([ServiceFormProfile::LPJ, ServiceFormProfile::ORMAWA_SK]);
+})->with([ServiceFormProfile::ORMAWA_SK]);
 
-test('profiles reject external and guest configuration through direct model writes', function (ServiceFormProfile $profile, array $override) {
+test('internal SK rejects guest configuration through direct model writes', function (ServiceFormProfile $profile, array $override) {
     expect(fn () => ServiceType::factory()->create(['form_profile' => $profile] + $override))->toThrow(ValidationException::class);
 })->with([
-    [ServiceFormProfile::LPJ, ['allow_guest' => true]],
     [ServiceFormProfile::ORMAWA_SK, ['allow_guest' => true]],
-    [ServiceFormProfile::LPJ, ['submission_method' => 'EXTERNAL_LINK', 'external_url' => 'https://example.test/form']],
-    [ServiceFormProfile::ORMAWA_SK, ['submission_method' => 'EXTERNAL_LINK', 'external_url' => 'https://example.test/form']],
 ]);
 
 test('service profiles and submission snapshots cannot be rewritten after intake', function () {
     $service = r3Service();
     $root = r3Submit($service, r3Student(), [], false);
-    expect($root->form_profile)->toBe(ServiceFormProfile::LPJ)->and($root->submission_method)->toBe(ServiceSubmissionMethod::INTERNAL);
+    expect($root->form_profile)->toBe(ServiceFormProfile::ORMAWA_SK)->and($root->submission_method)->toBe(ServiceSubmissionMethod::INTERNAL);
     expect(fn () => $service->update(['form_profile' => ServiceFormProfile::STANDARD]))->toThrow(ValidationException::class);
     expect(fn () => $root->update(['form_profile' => ServiceFormProfile::STANDARD]))->toThrow(ValidationException::class);
     expect(fn () => $root->fresh()->update(['submission_method' => ServiceSubmissionMethod::EXTERNAL_LINK]))->toThrow(ValidationException::class);
 });
-
-test('LPJ rejects absent or split and non PDF requirement configurations', function () {
-    $empty = ServiceType::factory()->create(['form_profile' => ServiceFormProfile::LPJ]);
-    expect(fn () => app(CreateSubmissionAction::class)->execute($empty, ['title' => 'Draf'], [], r3Student(), false))->toThrow(ValidationException::class);
-    $service = r3Service();
-    expect(fn () => ServiceRequirement::factory()->for($service)->create(['allowed_extensions' => ['pdf']]))->toThrow(ValidationException::class);
-    $requirement = $service->requirements()->firstOrFail();
-    expect(fn () => $requirement->update(['allowed_extensions' => ['pdf', 'docx']]))->toThrow(ValidationException::class);
-    expect(fn () => $requirement->fresh()->update(['is_required' => false]))->toThrow(ValidationException::class);
-    expect(fn () => $requirement->fresh()->update(['max_size_mb' => 21]))->toThrow(ValidationException::class);
-});
-
-test('LPJ supports individual committee or other applicants without ORMAWA', function (string $type) {
-    $student = r3Student();
-    $service = r3Service();
-    $root = r3Submit($service, $student, ['submitter_type' => $type, 'submitter_label' => 'Panitia Pelaksana']);
-    expect($root->ormawa_id)->toBeNull()->and($root->submitter_label)->toBe($type === 'MAHASISWA' ? $student->name : 'Panitia Pelaksana')
-        ->and($root->files()->count())->toBe(1)->and($root->activity_date->format('Y-m-d'))->toBe('2026-10-08');
-    $this->actingAs($student)->get(route('submissions.show', $root))->assertOk()->assertSee('Tanggal kegiatan');
-})->with(['MAHASISWA', 'PANITIA', 'LAINNYA', 'ORMAWA']);
-
-test('LPJ requires date label and PDF on sending but permits a repairable draft', function () {
-    $student = r3Student();
-    $service = r3Service();
-    $this->actingAs($student)->post(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Draf kegiatan', 'intent' => 'draft'])->assertSessionHasNoErrors();
-    $root = Submission::sole();
-    $this->postJson(route('submissions.submit', $root))->assertUnprocessable()->assertJsonValidationErrors('activity_date');
-    $this->put(route('submissions.metadata', $root), ['title' => 'Kegiatan lengkap', 'activity_date' => '2026-10-08', 'submitter_type' => 'PANITIA', 'submitter_label' => 'Panitia Mandiri'])->assertSessionHasNoErrors();
-    $this->postJson(route('submissions.submit', $root))->assertUnprocessable();
-    $this->post(route('submissions.files.store', $root), ['service_requirement_id' => $service->requirements()->firstOrFail()->id, 'file' => r3Pdf()])->assertSessionHasNoErrors();
-    $this->post(route('submissions.submit', $root))->assertSessionHasNoErrors();
-    expect($root->fresh()->status)->toBe('SUBMITTED')->and($root->fresh()->title)->toBe('Kegiatan lengkap');
-    $this->put(route('submissions.metadata', $root), ['title' => 'Rewrite'])->assertForbidden();
-    expect(fn () => $root->fresh()->update(['activity_date' => '2026-11-01']))->toThrow(ValidationException::class);
-});
-
-test('LPJ file content extension and size are enforced on requests and direct actions', function (string $bad) {
-    $service = r3Service();
-    $student = r3Student();
-    $upload = match ($bad) {
-        'extension' => r3Pdf('fake.txt'),
-        'signature' => UploadedFile::fake()->createWithContent('fake.pdf', 'This is not PDF'),
-        'size' => r3OversizedPdf(),
-    };
-    $this->actingAs($student)->postJson(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Kegiatan', 'activity_date' => '2026-10-08', 'intent' => 'submit', 'files' => [$service->requirements()->firstOrFail()->id => $upload]])->assertUnprocessable();
-    expect(fn () => app(CreateSubmissionAction::class)->execute($service, ['title' => 'Kegiatan', 'activity_date' => '2026-10-08'], [$service->requirements()->firstOrFail()->id => $upload], $student, true))->toThrow(ValidationException::class);
-    expect(Submission::count())->toBe(0)->and(Storage::disk('submissions')->allFiles())->toBe([]);
-})->with(['extension', 'signature', 'size']);
 
 test('special metadata rejects invalid ORMAWA and applicant fields', function (array $metadata) {
     expect(fn () => r3Submit(r3Service(), r3Student(), $metadata))->toThrow(ValidationException::class);
@@ -166,45 +115,6 @@ test('special metadata rejects invalid ORMAWA and applicant fields', function (a
     [['ormawa_id' => 999999]], [['activity_date' => '2026-02-31']],
     [['submitter_type' => 'INVALID']], [['submitter_type' => 'PANITIA', 'submitter_label' => '']],
 ]);
-
-test('LPJ historical ORMAWA and applicant snapshot survive master changes', function () {
-    $org = Ormawa::factory()->create(['is_active' => true]);
-    $student = r3Student();
-    $admin = r3Admin();
-    $root = r3Submit(r3Service(), $student, ['ormawa_id' => $org->id]);
-    $label = $root->submitter_label;
-    $org->update(['is_active' => false]);
-    $student->update(['name' => 'Nama baru']);
-    app(VerifySubmissionAction::class)->execute($root, $admin);
-    expect($root->fresh()->ormawa_id)->toBe($org->id)->and($root->fresh()->submitter_label)->toBe($label)->and(AdministrativeDocumentEntry::count())->toBe(1);
-    $this->actingAs($admin)->get(route('administrative-archive.index'))->assertOk()->assertSee($org->name)->assertSee($label);
-    expect(fn () => r3Submit(r3Service(), $student, ['ormawa_id' => $org->id]))->toThrow(ValidationException::class);
-});
-
-test('LPJ revisions reuse configured workflow versions and index only the completed current PDF', function () {
-    $student = r3Student();
-    $admin = r3Admin();
-    $service = r3Service();
-    ServiceWorkflowStep::factory()->for($service)->create(['step_order' => 7, 'role_key' => 'kepala_bagian', 'name' => 'Tinjauan khusus']);
-    $head = User::factory()->create(['division_id' => $service->division_id])->assignRole('kepala_bagian');
-    $root = r3Submit($service, $student);
-    $requirement = $service->requirements()->firstOrFail();
-    app(RequestSubmissionRevisionAction::class)->execute($root, $admin, 'Lengkapi PDF', [$requirement->id]);
-    expect(AdministrativeDocumentEntry::count())->toBe(0);
-    app(UploadSubmissionFileAction::class)->execute($root, $requirement->id, r3Pdf('revised.pdf'), $student);
-    expect($root->fresh()->status)->toBe('REVISED');
-    app(ApproveSubmissionStepAction::class)->execute($root, $admin);
-    expect($root->fresh()->currentWorkflowStep->step_order)->toBe(7)->and(AdministrativeDocumentEntry::count())->toBe(0);
-    app(ApproveSubmissionStepAction::class)->execute($root, $head);
-    $entry = AdministrativeDocumentEntry::sole();
-    $current = $root->files()->where('is_current', true)->sole();
-    expect($root->fresh()->status)->toBe('COMPLETED')->and($root->files()->count())->toBe(2)->and($entry->submission_file_id)->toBe($current->id)
-        ->and(Storage::disk('submissions')->allFiles())->toHaveCount(2)->and(ReportArchive::count())->toBe(0);
-    app(SyncAdministrativeDocumentsAction::class)->execute($root, $head);
-    expect(AdministrativeDocumentEntry::count())->toBe(1);
-    $this->actingAs($head)->get(route('administrative-archive.download', $entry))->assertRedirect(route('submissions.files.download', $current));
-    $this->get(route('submissions.files.download', $current))->assertOk();
-});
 
 test('SK requires active ORMAWA on initial sending and keeps configurable applicant files', function () {
     $student = r3Student();
@@ -261,14 +171,14 @@ test('only authorized staff can issue or release SK documents', function (string
 })->with(['mahasiswa', 'kepala_bagian', 'kepala_lpka']);
 
 test('outputs cannot be attached to unfinished or ordinary submissions', function (string $kind) {
-    $service = r3Service($kind === 'LPJ' ? ServiceFormProfile::LPJ : ServiceFormProfile::ORMAWA_SK);
+    $service = r3Service($kind === 'ordinary' ? ServiceFormProfile::STANDARD : ServiceFormProfile::ORMAWA_SK);
     $admin = r3Admin();
     $root = r3Submit($service, r3Student());
-    if ($kind === 'LPJ') {
+    if ($kind === 'ordinary') {
         app(VerifySubmissionAction::class)->execute($root, $admin);
     }
     expect(fn () => r3Output($root->fresh(), $admin))->toThrow(AuthorizationException::class);
-})->with(['unfinished', 'LPJ']);
+})->with(['unfinished', 'ordinary']);
 
 test('output requests reject forged ownership and unsafe content', function (string $field, mixed $value) {
     $admin = r3Admin();
@@ -487,39 +397,11 @@ test('only administrator can configure profiles even with a directly granted cap
     expect($service->fresh()->form_profile)->toBe(ServiceFormProfile::STANDARD);
 })->with(['mahasiswa', 'kepala_bagian', 'kepala_lpka']);
 
-test('LPJ title and private file ownership remain enforced', function () {
-    $service = r3Service();
-    $student = r3Student();
-    expect(fn () => r3Submit($service, $student, ['title' => '']))->toThrow(ValidationException::class);
-    $root = r3Submit($service, $student);
-    $file = $root->files()->sole();
-    $this->get(route('submissions.files.download', $file))->assertRedirect(route('login'));
-    $this->actingAs(r3Student())->get(route('submissions.files.download', $file))->assertForbidden();
-    $this->actingAs($student)->get(route('submissions.files.download', $file))->assertOk();
-    $this->post(route('submissions.files.store', $root), ['service_requirement_id' => $service->requirements()->firstOrFail()->id, 'file' => r3Pdf()])->assertForbidden();
-    expect($root->files()->count())->toBe(1);
-});
-
-test('responsible head can read confidential LPJ archive while institution roles cannot', function () {
-    $service = ServiceType::factory()->create(['form_profile' => ServiceFormProfile::LPJ, 'is_confidential' => true]);
-    ServiceRequirement::factory()->for($service)->create(['allowed_extensions' => ['pdf']]);
-    ServiceWorkflowStep::factory()->for($service)->create(['role_key' => 'kepala_bagian']);
-    $head = User::factory()->create(['division_id' => $service->division_id])->assignRole('kepala_bagian');
-    $root = r3Submit($service, r3Student());
-    app(ApproveSubmissionStepAction::class)->execute($root, $head);
-    $entry = AdministrativeDocumentEntry::sole();
-    $this->actingAs($head)->get(route('administrative-archive.download', $entry))->assertRedirect();
-    $this->get(route('administrative-archive.index'))->assertOk()->assertSee($root->title);
-    foreach ([r3Admin(), User::factory()->create()->assignRole('kepala_lpka')] as $actor) {
-        $this->actingAs($actor)->get(route('administrative-archive.index'))->assertOk()->assertDontSee($root->title);
-        $this->get(route('administrative-archive.download', $entry))->assertForbidden();
-    }
-});
-
 test('literal archive title filters behave consistently for percent underscore and escape characters', function () {
     $admin = r3Admin();
-    $root = r3Submit(r3Service(), r3Student(), ['title' => 'LPJ 100%_selesai!']);
+    $root = r3Submit(r3Service(), r3Student(), ['title' => 'SK 100%_selesai!']);
     app(VerifySubmissionAction::class)->execute($root, $admin);
+    r3Output($root, $admin);
     $this->actingAs($admin)->get(route('administrative-archive.index', ['title' => '100%_selesai!']))->assertOk()->assertSee($root->title);
     $this->get(route('administrative-archive.index', ['title' => '100%_lain!']))->assertOk()->assertDontSee($root->title);
 });

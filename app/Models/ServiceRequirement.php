@@ -38,7 +38,7 @@ class ServiceRequirement extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceRequirement $requirement): void {
-            if (! in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
+            if (! $requirement->serviceType->acceptsInternalSubmissions() || ! in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
                 return;
             }
             if (! $requirement->is_required || $requirement->allowed_extensions !== ['pdf'] || (float) $requirement->max_size_mb <= 0 || (float) $requirement->max_size_mb > 20

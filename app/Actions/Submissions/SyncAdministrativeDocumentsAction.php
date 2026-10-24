@@ -8,7 +8,6 @@ use App\Models\AdministrativeDocumentEntry;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
-use App\Services\Submissions\SubmissionProfileRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -20,20 +19,12 @@ class SyncAdministrativeDocumentsAction
             $submission = Submission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('view', $submission);
             abort_unless(! $actor->hasRole('mahasiswa') && $actor->hasAnyRole(['super_admin', 'kepala_bagian', 'kepala_lpka']), 403);
-            if ($submission->status === 'APPROVED' && $submission->proposalFollowUp()->exists()) {
-                foreach ($submission->files()->where('is_current', true)->get() as $file) {
-                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::PROPOSAL, now('Asia/Jakarta')->format('Y-m-d'));
-                }
-
-                return;
-            }
             if ($submission->status !== 'COMPLETED') {
                 return;
             }
             if ($submission->form_profile === ServiceFormProfile::LPJ) {
-                app(SubmissionProfileRules::class)->assertLpjRequirements($submission->serviceType);
                 foreach ($submission->files()->where('is_current', true)->get() as $file) {
-                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::LPJ, $submission->activity_date?->format('Y-m-d') ?? $submission->getAttribute('completed_at')->format('Y-m-d'));
+                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::LPJ, ($submission->activity_date ?? $submission->getAttribute('completed_at'))->format('Y-m-d'));
                 }
             } elseif ($submission->isLetter()) {
                 foreach ($submission->files()->where('is_current', true)->get() as $file) {

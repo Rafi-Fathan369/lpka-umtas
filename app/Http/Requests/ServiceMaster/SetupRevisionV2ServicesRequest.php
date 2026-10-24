@@ -18,10 +18,10 @@ class SetupRevisionV2ServicesRequest extends FormRequest
     public function rules(): array
     {
         $rules = ['sk_requirement' => ['nullable', 'required_with:sk_division', 'string', 'max:255'], 'correspondence_institution' => ['sometimes', 'boolean']];
-        foreach (['lpj', 'sk', 'correspondence'] as $key) {
+        foreach (['sk', 'correspondence'] as $key) {
             $rules[$key.'_division'] = ['nullable', 'string', Rule::exists('divisions', 'code')->where('is_active', true)];
         }
-        foreach (['lpj', 'sk'] as $key) {
+        foreach (['sk'] as $key) {
             $rules[$key.'_workflow'] = ['nullable', 'required_with:'.$key.'_division', Rule::in(['division', 'head'])];
         }
 

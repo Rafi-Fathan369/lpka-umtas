@@ -6,8 +6,6 @@ use App\Enums\ServiceFormProfile;
 use App\Enums\ServiceSubmissionMethod;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
 use App\Rules\SafeExternalServiceUrl;
-use App\Services\Submissions\ProposalLpjConfiguration;
-use App\Services\Submissions\ProposalV5;
 use App\Services\Submissions\SubmissionProfileRules;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceTypeFactory;
@@ -17,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -60,32 +59,23 @@ class ServiceType extends Model
     protected static function booted(): void
     {
         static::saving(function (ServiceType $service): void {
-            if ($service->getAttribute('proposal_v5_enabled')) {
-                app(ProposalV5::class)->assertConfiguration($service);
-            }
-            if ($service->proposal_lpj_enabled) {
-                app(ProposalLpjConfiguration::class)->assertValid($service);
-            }
-            if ($service->exists && $service->isDirty(['form_profile', 'division_id', 'is_confidential', 'allow_guest', 'submission_method'])
-                && ProposalFollowUp::where('lpj_service_type_id', $service->id)->exists()) {
-                throw ValidationException::withMessages(['form_profile' => 'Layanan LPJ terhubung harus mempertahankan profil dan lingkup historis.']);
-            }
             if ($service->archived_at !== null && $service->is_active) {
                 throw ValidationException::withMessages(['is_active' => 'Pulihkan arsip melalui tindakan reaktivasi setelah konfigurasi valid.']);
             }
-            if ($service->division_id === null && ($service->is_confidential || ($service->exists && $service->workflowSteps()->where('role_key', 'kepala_bagian')->exists()))) {
+            if ($service->division_id === null && ($service->is_confidential || ($service->acceptsInternalSubmissions() && $service->exists && $service->workflowSteps()->where('role_key', 'kepala_bagian')->exists()))) {
                 throw ValidationException::withMessages(['division_id' => 'Layanan rahasia atau tahap Kepala Bagian memerlukan bagian penanggung jawab.']);
             }
             Validator::make($service->getAttributes(), [
                 'submission_method' => ['required', Rule::enum(ServiceSubmissionMethod::class)],
                 'form_profile' => ['required', Rule::enum(ServiceFormProfile::class)],
-                'external_url' => ['nullable', 'required_if:submission_method,'.ServiceSubmissionMethod::EXTERNAL_LINK->value, new SafeExternalServiceUrl],
+                'external_url' => [Rule::requiredIf($service->is_active && $service->submission_method === ServiceSubmissionMethod::EXTERNAL_LINK), 'nullable', new SafeExternalServiceUrl],
                 'external_cta_label' => ['nullable', 'string', 'max:100'],
             ])->validate();
-            if (in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::ORMAWA_SK], true) && ($service->allow_guest || ! $service->acceptsInternalSubmissions())) {
-                throw ValidationException::withMessages(['form_profile' => 'Profil LPJ/SK memerlukan jalur INTERNAL dan akun mahasiswa.']);
+            if ($service->form_profile === ServiceFormProfile::ORMAWA_SK && $service->submission_method === ServiceSubmissionMethod::INTERNAL
+                && ($service->allow_guest || ! $service->acceptsInternalSubmissions())) {
+                throw ValidationException::withMessages(['form_profile' => 'Pengajuan SK internal memerlukan akun mahasiswa.']);
             }
-            if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE) {
+            if ($service->form_profile === ServiceFormProfile::CORRESPONDENCE && $service->submission_method === ServiceSubmissionMethod::INTERNAL) {
                 if (! $service->acceptsInternalSubmissions() || ! $service->allow_guest || $service->is_confidential || ($service->exists && $service->workflowSteps()->exists())) {
                     throw ValidationException::withMessages(['form_profile' => 'Persuratan memerlukan INTERNAL, akses tamu, tidak rahasia, dan tanpa tahap persetujuan layanan.']);
                 }
@@ -96,7 +86,9 @@ class ServiceType extends Model
             if ($service->exists && $service->isDirty('form_profile') && $service->submissions()->exists()) {
                 throw ValidationException::withMessages(['form_profile' => 'Profil tidak dapat diubah setelah memiliki pengajuan. Buat layanan baru.']);
             }
-            app(SubmissionProfileRules::class)->assertLpjRequirements($service, false);
+            if ($service->submission_method === ServiceSubmissionMethod::INTERNAL) {
+                app(SubmissionProfileRules::class)->assertLpjRequirements($service, false);
+            }
         });
 
         static::deleting(function (ServiceType $service): void {
@@ -162,7 +154,7 @@ class ServiceType extends Model
     /** @param Builder<ServiceType> $query */
     public function scopeInternal(Builder $query): void
     {
-        $query->where('submission_method', ServiceSubmissionMethod::INTERNAL->value);
+        $query->where('submission_method', ServiceSubmissionMethod::INTERNAL->value)->where('achievement_register_enabled', false);
     }
 
     /** @param Builder<ServiceType> $query */
@@ -186,7 +178,7 @@ class ServiceType extends Model
         if ($this->submissions()->exists()) {
             return 'Layanan mempunyai pengajuan historis. Gunakan Nonaktifkan atau Arsipkan; riwayat tidak boleh dihapus.';
         }
-        if (ServiceType::where('lpj_service_type_id', $this->id)->exists() || ProposalFollowUp::where('lpj_service_type_id', $this->id)->exists()) {
+        if (ServiceType::where('lpj_service_type_id', $this->id)->exists() || DB::table('proposal_follow_ups')->where('lpj_service_type_id', $this->id)->exists()) {
             return 'Layanan masih menjadi tujuan LPJ proposal. Pertahankan konfigurasi hubungan tersebut.';
         }
         if (KnowledgeSource::where('source_type', 'service')->where('source_id', $this->id)->exists()) {
@@ -209,7 +201,7 @@ class ServiceType extends Model
 
     public function acceptsInternalSubmissions(): bool
     {
-        return $this->submission_method === ServiceSubmissionMethod::INTERNAL;
+        return $this->submission_method === ServiceSubmissionMethod::INTERNAL && ! (bool) $this->getAttribute('achievement_register_enabled');
     }
 
     public function usesAchievementRegister(): bool

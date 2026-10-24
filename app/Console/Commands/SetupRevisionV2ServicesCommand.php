@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class SetupRevisionV2ServicesCommand extends Command
 {
-    protected $signature = 'lpka:services-setup-v2 {--actor= : Authorized Super Admin user ID} {--lpj-division=} {--lpj-workflow=} {--sk-division=} {--sk-workflow=} {--sk-requirement=} {--correspondence-division=} {--correspondence-institution}';
+    protected $signature = 'lpka:services-setup-v2 {--actor= : Authorized Super Admin user ID} {--sk-division=} {--sk-workflow=} {--sk-requirement=} {--correspondence-division=} {--correspondence-institution}';
 
     protected $description = 'Idempotently configure approved V2 services without replacing existing administrator choices';
 
@@ -25,7 +25,7 @@ class SetupRevisionV2ServicesCommand extends Command
         Auth::setUser($actor);
         try {
             $configuration = [];
-            foreach (['lpj-division', 'lpj-workflow', 'sk-division', 'sk-workflow', 'sk-requirement', 'correspondence-division'] as $key) {
+            foreach (['sk-division', 'sk-workflow', 'sk-requirement', 'correspondence-division'] as $key) {
                 $configuration[str_replace('-', '_', $key)] = $this->option($key);
             }
             $configuration['correspondence_institution'] = (bool) $this->option('correspondence-institution');

@@ -14,7 +14,7 @@ class AchievementInput
 {
     public const GROUPS = ['level', 'category', 'rank', 'participation', 'format'];
 
-    public const CONTENT = ['competition', 'field', 'organizer', 'level_id', 'category_id', 'rank_id', 'participation_id', 'format_id', 'university_count', 'year', 'activity_date', 'certificate_date', 'competition_url', 'certificate_url', 'photo_url', 'invitation_url', 'notes'];
+    public const CONTENT = ['competition', 'field', 'organizer', 'level_id', 'category_id', 'rank_id', 'participation_id', 'format_id', 'university_count', 'year', 'activity_date', 'certificate_date', 'competition_url', 'certificate_url', 'photo_url', 'invitation_url', 'notes', 'award_subtype'];
 
     public static function nim(string $value): string
     {
@@ -46,6 +46,7 @@ class AchievementInput
             'year' => ['required', 'integer', 'min:1900', 'max:'.now()->year],
             'activity_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'certificate_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'award_subtype' => ['nullable', 'string', 'max:160'],
             'owner_id' => ['nullable', 'integer', 'min:1'], 'confirm_owner' => ['sometimes', 'accepted'],
             'participants' => ['required', 'array', 'min:1', 'max:50'],
             'participants.*.nim' => ['required', 'string', 'max:60', 'regex:/^[A-Z0-9.\/-]+$/', 'distinct:strict'],
@@ -65,6 +66,11 @@ class AchievementInput
             $rules[$group.'_id'] = ['required', 'integer', Rule::exists('achievement_options', 'id')->where('group', $group)->where(fn ($query) => $query->where('is_active', true)->when($achievement !== null, fn ($q) => $q->orWhere('id', $achievement->getAttribute($group.'_id'))))];
         }
         $data = Validator::make($input, $rules, ['participants.*.nim.distinct' => 'NIM anggota tidak boleh berulang dalam satu prestasi.'])->validate();
+        $rank = AchievementOption::whereKey($data['rank_id'])->firstOrFail();
+        if ($rank->code === 'APPRECIATION' && blank($data['award_subtype'] ?? null)) {
+            throw ValidationException::withMessages(['award_subtype' => 'Tuliskan capaian asli, misalnya Juara Umum atau Penghargaan Tambahan.']);
+        }
+        $data['award_subtype'] = $rank->code === 'APPRECIATION' ? $data['award_subtype'] : null;
         if (empty($data['certificate_file']) && empty($data['certificate_url']) && ! $achievement?->files()->where('slot', 'certificate')->where('is_current', true)->exists()) {
             throw ValidationException::withMessages(['certificate_file' => 'Sertifikat wajib tersedia berupa file atau tautan HTTPS.']);
         }
@@ -108,6 +114,22 @@ class AchievementInput
         // An existing ownership link cannot be silently reassigned through a content edit.
         if ($achievement?->owner_id && (int) ($data['owner_id'] ?? 0) !== $achievement->owner_id) {
             throw ValidationException::withMessages(['owner_id' => 'Pemilik akun yang telah ditautkan harus dipertahankan.']);
+        }
+
+        // A matching NIM alone never grants account access. Only the authenticated
+        // owner and previously confirmed staff links survive a content edit.
+        $links = $achievement?->participants()->whereNotNull('user_id')->pluck('user_id', 'nim')->all() ?? [];
+        $owner = ! empty($data['owner_id']) ? User::whereKey($data['owner_id'])->first() : null;
+        foreach ($data['participants'] as &$participant) {
+            $participant['user_id'] = $links[$participant['nim']] ?? null;
+            if ($owner && self::nim($owner->nim ?? '') === $participant['nim']) {
+                $participant['user_id'] = $owner->id;
+            }
+        }
+        unset($participant);
+        $linked = array_values(array_filter(array_column($data['participants'], 'user_id'), fn ($id) => $id !== null));
+        if (count($linked) !== count(array_unique($linked))) {
+            throw ValidationException::withMessages(['participants' => 'Satu akun mahasiswa hanya boleh ditautkan sekali pada satu prestasi. Periksa kembali NIM anggota.']);
         }
 
         return $data;

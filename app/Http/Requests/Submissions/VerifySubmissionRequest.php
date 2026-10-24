@@ -5,7 +5,6 @@ namespace App\Http\Requests\Submissions;
 use App\Models\Submission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class VerifySubmissionRequest extends FormRequest
 {
@@ -19,7 +18,7 @@ class VerifySubmissionRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['notes' => ['nullable', 'string', 'max:10000'], 'proposal_route' => ['nullable', Rule::in(['head', 'division'])]];
+        return ['notes' => ['nullable', 'string', 'max:10000']];
     }
 
     public function messages(): array

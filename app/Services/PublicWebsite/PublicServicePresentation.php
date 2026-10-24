@@ -10,16 +10,15 @@ use Illuminate\Support\Facades\Gate;
 
 class PublicServicePresentation
 {
-    /** @param list<int> $linkedLpjIds
-     * @return array{ready: bool, linked_lpj: bool, audience: string, href: ?string, label: string, external: bool, guest_href: ?string}
+    /**
+     * @return array{ready: bool, audience: string, href: ?string, label: string, external: bool, guest_href: ?string}
      */
-    public function describe(ServiceType $service, array $linkedLpjIds): array
+    public function describe(ServiceType $service): array
     {
-        $linked = $service->form_profile === ServiceFormProfile::LPJ || in_array($service->id, $linkedLpjIds, true);
         $ready = app(ServiceIntakeAvailability::class)->ready($service);
         $external = ! $service->acceptsInternalSubmissions();
-        $result = ['ready' => $ready, 'linked_lpj' => $linked,
-            'audience' => $linked ? 'Untuk Mahasiswa UMTAS' : ($external ? 'Menggunakan Formulir Eksternal' : ($service->allow_guest ? 'Terbuka untuk Umum' : 'Untuk Mahasiswa UMTAS')),
+        $result = ['ready' => $ready,
+            'audience' => $external ? 'Menggunakan Formulir Eksternal' : ($service->allow_guest ? 'Terbuka untuk Umum' : 'Untuk Mahasiswa UMTAS'),
             'href' => null, 'label' => '', 'external' => false, 'guest_href' => null];
         if ($service->usesAchievementRegister() && $ready) {
             $result['audience'] = 'Pencatatan Prestasi Mahasiswa';
@@ -33,12 +32,7 @@ class PublicServicePresentation
 
             return $result;
         }
-        if ($linked) {
-            if (auth()->guest() || Gate::allows('create', Submission::class)) {
-                $result['href'] = route('submissions.index');
-                $result['label'] = 'Buka proposal saya';
-            }
-        } elseif ($ready) {
+        if ($ready) {
             if ($external) {
                 $result['href'] = $service->externalSubmissionUrl();
                 $result['label'] = $service->external_cta_label ?: 'Buka Formulir';

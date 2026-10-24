@@ -1,5 +1,5 @@
 <x-layouts::app :title="$service->exists ? 'Kelola Layanan' : 'Tambah Layanan'">
-    <div class="dashboard-page av3-page v4-workspace mx-auto max-w-5xl space-y-8" data-service-workspace data-premium-tabs>
+    <div class="dashboard-page av3-page v4-workspace mx-auto max-w-5xl space-y-8" data-service-workspace data-premium-tabs data-service-methods>
         <header>
             <a href="{{ route('services.index') }}" class="text-sm underline underline-offset-4">Manajemen Layanan</a>
             <x-dashboard-heading class="mt-3">{{ $service->exists ? $service->name : 'Tambah layanan' }}</x-dashboard-heading>
@@ -7,6 +7,7 @@
             @if($service->usesAchievementRegister())<p class="av3-notice mt-3">Katalog layanan ini membuka Prestasi Mandiri: data langsung tercatat dan diverifikasi PMB, tanpa approval Proposal/LPJ. URL eksternal lama dipertahankan sebagai referensi.</p><a class="text-sm underline" href="{{ route('achievements.index') }}">Buka Prestasi Mandiri</a>@endif
         </header>
         @include('service-master.feedback')
+        @if($activeInternalCount ?? 0)<p class="av3-notice" role="note">Ada {{ $activeInternalCount }} pengajuan internal yang belum selesai. Perubahan metode berlaku untuk pengajuan baru; riwayat dan proses yang sudah ada tetap dipertahankan.</p>@endif
         @include('service-master.stepper')
         <form id="service-settings-form" method="POST" action="{{ $service->exists ? route('services.update', $service) : route('services.store') }}" class="space-y-5">
             @csrf
@@ -18,43 +19,23 @@
                 <flux:input name="slug" label="Slug" :value="old('slug', $service->slug)" description="Huruf kecil dan angka, dipisahkan tanda hubung." required maxlength="255" />
             </div>
             <flux:textarea name="description" label="Deskripsi" rows="3">{{ old('description', $service->description) }}</flux:textarea>
-            <flux:select name="form_profile" label="Bentuk formulir" required>
+            <div data-service-internal-only><flux:select name="form_profile" label="Bentuk formulir" required>
                 @foreach (\App\Enums\ServiceFormProfile::cases() as $profile)
                     <option value="{{ $profile->value }}" @selected(old('form_profile', $service->form_profile->value) === $profile->value)>{{ $profile->label() }}</option>
                 @endforeach
             </flux:select>
-            <details class="premium-help"><summary>Ketentuan formulir dan dokumen</summary><p class="text-sm">Bentuk formulir tidak dapat diganti setelah ada pengajuan. LPJ dan SK menggunakan pengajuan internal dengan akun mahasiswa. LPJ memerlukan tepat satu persyaratan PDF wajib, maksimal 20 MB, sebelum menerima pengajuan. Persuratan menggunakan satu layanan aktif, internal, akses tamu, tidak rahasia, tanpa tahap persetujuan, serta tepat satu persyaratan PDF wajib maksimal 20 MB. Formulirnya melalui Kirim Surat.</p></details>
-            <div class="grid gap-5 md:grid-cols-2">
-                <flux:select name="submission_method" label="Jalur pengajuan" required>
-                    @foreach (\App\Enums\ServiceSubmissionMethod::cases() as $method)
-                        <option value="{{ $method->value }}" @selected(old('submission_method', $service->submission_method->value) === $method->value)>{{ $method->label() }}</option>
-                    @endforeach
-                </flux:select>
-                <flux:input name="external_url" type="url" label="URL formulir eksternal" :value="old('external_url', $service->external_url)" maxlength="2048" description="Wajib berupa HTTPS untuk jalur eksternal. Pengajuan internal yang sudah ada tetap diproses di LPKA." />
-                <flux:input name="external_cta_label" label="Teks tombol formulir eksternal" :value="old('external_cta_label', $service->external_cta_label)" maxlength="100" description="Jika kosong, gunakan Isi formulir." />
-            </div>
+            <p class="av3-muted">Profil dan persyaratan pengajuan historis tetap dipertahankan.</p></div>
+            @include('service-master.method-fields')
 </section><section id="service-step-2" data-premium-panel="information" class="av3-stage"><h2><span class="av3-step-number">2</span> Bagian Penanggung Jawab</h2>                <flux:select name="division_id" label="Penanggung jawab">
                     <option value="">LPKA / tingkat lembaga</option>
                     @foreach ($divisions as $division)
                         <option value="{{ $division->id }}" @selected(old('division_id', $service->division_id) == $division->id)>{{ $division->code }} — {{ $division->name }}{{ $division->is_active ? '' : ' (nonaktif)' }}</option>
                     @endforeach
                 </flux:select><p class="av3-muted">Bagian menentukan lingkup Kepala Bagian; penugasan ini tidak mengubah kewenangan historis.</p></section>
-            @if($showProposalLpj)
-            <section class="av3-panel space-y-4" aria-label="Kebijakan Proposal dan LPJ" data-premium-panel="settings">
-                <h2 class="text-lg font-semibold">Proposal Kegiatan → LPJ</h2>
-                <p class="av3-muted">Aktifkan hanya untuk layanan Proposal Kegiatan. Berlaku untuk pengajuan baru; pengajuan historis tidak berubah. Tanggal selesai aktual diverifikasi Admin sebelum tenggat mulai ditampilkan.</p>
-                <flux:select name="proposal_lpj_enabled" label="Tindak lanjut LPJ"><option value="0" @selected(!old('proposal_lpj_enabled', $service->proposal_lpj_enabled))>Tidak diaktifkan</option><option value="1" @selected(old('proposal_lpj_enabled', $service->proposal_lpj_enabled))>Aktif untuk proposal baru</option></flux:select>
-                <flux:select name="lpj_service_type_id" label="Layanan LPJ tujuan"><option value="">Pilih layanan LPJ yang siap</option>@foreach ($lpjTargets as $lpjTarget)<option value="{{ $lpjTarget->id }}" @selected(old('lpj_service_type_id', $service->lpj_service_type_id) == $lpjTarget->id)>{{ $lpjTarget->name }}</option>@endforeach</flux:select>
-                <flux:input type="number" name="lpj_deadline_days" label="Tenggat setelah kegiatan selesai (hari kalender)" min="1" max="365" :value="old('lpj_deadline_days', $service->lpj_deadline_days ?? 7)" required />
-                <p class="av3-muted">Batas pukul 23.59 WIB. LPJ terlambat tetap dapat dikirim. LPJ tujuan harus memakai bagian yang sama, satu PDF wajib maksimal 20 MB, dan workflow yang sudah dikonfigurasi.</p>
-            </section>
-            @endif
             <flux:button type="submit" variant="primary">Simpan informasi</flux:button>
         </form>
         @if ($service->exists)
-            @include('service-master.proposal-routing-settings')
             @include('service-master.photo-form')
-
             <section id="service-step-3" data-premium-panel="requirements" class="av3-stage space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3"><h2><span class="av3-step-number">3</span> Persyaratan Dokumen</h2><flux:button :href="route('services.requirements.create', $service)" size="sm">Tambah persyaratan</flux:button></div>
                 <div class="min-w-0">
@@ -76,7 +57,7 @@
                     </table></x-dashboard-table>
                 </div>
             </section>
-            <section id="service-step-4" data-premium-panel="workflow" class="av3-stage space-y-4">
+            <section id="service-step-4" data-premium-panel="workflow" data-service-internal-only class="av3-stage space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3"><h2><span class="av3-step-number">4</span> Alur Persetujuan</h2><flux:button :href="route('services.workflow.create', $service)" size="sm">Tambah tahap</flux:button></div>
                 <flux:text>Urutan peninjauan dapat berbeda untuk setiap layanan. Kepala Bagian ditentukan berdasarkan bagian layanan.</flux:text>
                 @if(!$service->acceptsInternalSubmissions())

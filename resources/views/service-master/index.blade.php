@@ -8,7 +8,7 @@
         <x-admin-metric label="Perlu Konfigurasi" :value="$summary['configuration']" icon="adjustments-horizontal" tone="amber" />
         <x-admin-metric label="Nonaktif / Diarsipkan" :value="$summary['inactive']" icon="pause-circle" tone="gray" />
     </dl>
-    <details class="premium-create-menu"><summary>Konfigurasi profil khusus</summary><div>@foreach(['lpj' => 'LPJ lanjutan proposal', 'sk' => 'SK ORMAWA', 'correspondence' => 'Kirim Surat'] as $key => $label)<a href="{{ route('services.profiles.create', $key) }}">{{ $label }}</a>@endforeach</div></details>
+    <details class="premium-create-menu"><summary>Konfigurasi profil khusus</summary><div>@foreach(['sk' => 'SK ORMAWA', 'correspondence' => 'Kirim Surat'] as $key => $label)<a href="{{ route('services.profiles.create', $key) }}">{{ $label }}</a>@endforeach</div></details>
     <form class="av3-filters v4-filter-panel" method="GET" action="{{ route('services.index') }}">
         <div><label for="service-q">Nama atau kode layanan</label><input id="service-q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="150" placeholder="Cari layanan…"></div>
         <div><label for="service-division">Bagian</label><select id="service-division" name="division_id"><option value="">Semua bagian</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)($filters['division_id'] ?? '') === (string)$division->id)>{{ $division->code }}</option>@endforeach</select></div>

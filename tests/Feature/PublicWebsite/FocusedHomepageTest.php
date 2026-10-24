@@ -18,14 +18,14 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2028, 2, 27)->setTime(12, 0));
 });
 
-test('focused homepage has only the four core sections and keeps inner catalogue destinations', function () {
+test('focused homepage adds the achievement highlight while keeping core sections and inner catalogue destinations', function () {
     $service = ServiceType::factory()->create(['name' => 'Catalogue only service']);
     $ormawa = Ormawa::factory()->create(['name' => 'Directory only organization', 'is_active' => true]);
-    $response = $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="hero-heading"', 'greeting-empty-heading', 'id="news-heading"', 'id="agenda-heading"'], false)
+    $response = $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="hero-heading"', 'greeting-empty-heading', 'id="home-achievements-heading"', 'id="news-heading"', 'id="agenda-heading"'], false)
         ->assertDontSee('Catalogue only service')->assertDontSee('Directory only organization')->assertDontSee('home-overview')->assertDontSee('home-division-grid')->assertDontSee('home-highlights-grid');
     $document = new DOMDocument;
     $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-    expect((new DOMXPath($document))->query('//div[contains(@class,"home-focused")]//section')->length)->toBe(4);
+    expect((new DOMXPath($document))->query('//div[contains(@class,"home-focused")]//section')->length)->toBe(5);
     $this->get(route('public.service', $service->slug))->assertOk();
     $this->get(route('public.ormawa', $ormawa->slug))->assertOk();
 });

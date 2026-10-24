@@ -41,7 +41,8 @@ class ChangeServiceLifecycleAction
                 default => ['is_active' => true, 'archived_at' => null],
             });
             if ($operation === 'reactivate' && ! app(ServiceIntakeAvailability::class)->ready($locked)) {
-                throw ValidationException::withMessages(['service' => 'Lengkapi bagian, jalur, persyaratan dan workflow sebelum reaktivasi.']);
+                $issues = app(ServiceIntakeAvailability::class)->missing($locked);
+                throw ValidationException::withMessages(['service' => $issues ?: ['Periksa status layanan dan bagian penanggung jawab.']]);
             }
             $locked->save();
         });

@@ -1,5 +1,7 @@
 # Prestasi Mandiri — Register PMB
 
+> Historical baseline. The later [points, academic-year and verification enhancement](PRESTASI_POINTS_LEADERBOARD.md) supersedes PMB-only verification, team-read restrictions and the absence of scoring/leaderboard features below. Earlier test results remain a record of that implementation.
+
 Implemented on `qa/v1`, preserving the existing dirty working tree. This is the separately requested achievement register, not a Proposal/LPJ submission or another approval chain. No commit, push, merge, authentication change, role, permission, package, reset or historical approval modification is included.
 
 ## Recording and authorization

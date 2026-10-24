@@ -2,14 +2,11 @@
 
 namespace App\Actions\Submissions;
 
-use App\Models\ServiceType;
 use App\Models\SubmissionContactSetting;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
-use App\Services\Submissions\ProposalV5;
 use App\Services\Submissions\SubmissionWhatsApp;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -20,20 +17,7 @@ class SaveSubmissionSettingsAction
     {
         DB::transaction(function () use ($actor, $data): void {
             $actor = $actor->fresh();
-            abort_unless($actor instanceof User && app(ProposalV5::class)->administrator($actor) && $actor->can('manage-settings'), 403);
-            if (($data['operation'] ?? null) === 'proposal') {
-                $service = ServiceType::whereKey($data['service_type_id'])->lockForUpdate()->firstOrFail();
-                Gate::forUser($actor)->authorize('update', $service);
-                abort_unless($service->code === 'PROP', 403);
-                $service->forceFill(['proposal_v5_enabled' => (bool) $data['enabled'], 'proposal_direct_allowed' => (bool) $data['direct'], 'proposal_division_allowed' => (bool) $data['division']]);
-                if ($data['enabled']) {
-                    app(ProposalV5::class)->assertConfiguration($service);
-                }
-                $service->save();
-                app(AuditRecorder::class)->record('PROPOSAL_V5_CONFIGURED', $actor, $service, $service->division_id);
-
-                return;
-            }
+            abort_unless($actor instanceof User && SubmissionContactSetting::canManage($actor), 403);
             $data = Validator::make($data, [
                 'operation' => ['required', 'in:contact'], 'recipient_name' => ['required', 'string', 'max:150'],
                 'phone' => ['required', 'string', 'max:40'], 'default_message' => ['required', 'string', 'max:1000'],
