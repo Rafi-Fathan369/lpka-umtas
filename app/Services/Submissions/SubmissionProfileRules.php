@@ -67,6 +67,7 @@ class SubmissionProfileRules
 
     public function validateSending(Submission $submission): void
     {
+        app(SubmissionLetterTypes::class)->metadata($submission->requires_letter_type, ['letter_type' => $submission->letter_type?->value], true);
         $data = $submission->only(['activity_date', 'ormawa_id', 'submitter_type', 'submitter_label']);
         $data['activity_date'] = $submission->activity_date?->format('Y-m-d');
         if ($submission->form_profile === ServiceFormProfile::ORMAWA_SK) {

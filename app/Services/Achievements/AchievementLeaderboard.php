@@ -13,6 +13,23 @@ use stdClass;
 
 class AchievementLeaderboard
 {
+    /** Internal authorized projection of the existing ranking, independent of list pagination.
+     * @return list<array{name: string, points_cents: int, position: int}>
+     */
+    public function dashboardTop(User $actor, AchievementAcademicYear $period): array
+    {
+        Gate::forUser($actor)->authorize('viewAny', Achievement::class);
+        abort_unless(in_array(app(AchievementAccess::class)->role($actor), ['admin', 'pmb', 'head'], true), 403);
+
+        $rows = [];
+        foreach ($this->ranked($period)->orderByDesc('total_cents')->orderBy('user_id')->limit(5)->get() as $row) {
+            $rows[] = ['name' => is_string($row->name) && trim($row->name) !== '' ? $row->name : 'Mahasiswa',
+                'points_cents' => (int) $row->total_cents, 'position' => (int) $row->position];
+        }
+
+        return $rows;
+    }
+
     public function ranked(AchievementAcademicYear $period, ?string $program = null): Builder
     {
         return DB::query()->fromSub($this->accountTotals($period, $program), 'totals')->select('totals.*')->selectRaw('RANK() OVER (ORDER BY total_cents DESC) AS position');

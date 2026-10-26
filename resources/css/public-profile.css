@@ -2,8 +2,9 @@
 .public-site .profile-page { background: #fff; overflow-wrap: anywhere; }
 .public-site .profile-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--lpka-navy-dark); color: #fff; }
 .public-site .profile-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: repeating-linear-gradient(120deg, transparent 0 110px, rgb(255 255 255 / 4%) 111px 112px, transparent 113px 220px); pointer-events: none; }
-.public-site .profile-hero.has-photo::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(5 27 53 / 94%), rgb(5 27 53 / 75%) 60%, rgb(5 27 53 / 65%)); }
-.public-site .profile-hero-photo { position: absolute; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.public-site .profile-hero.has-photo::before { display: none; }
+.public-site .profile-hero.has-photo::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(5 27 53 / 86%), rgb(5 27 53 / 75%) 60%, rgb(5 27 53 / 63%)); pointer-events: none; }
+.public-site .profile-hero-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .public-site .profile-hero-inner { padding-top: 24px; padding-bottom: 44px; }
 .public-site .profile-hero .public-breadcrumb { color: #d4dfeb; margin-bottom: 28px; }
 .public-site .profile-hero .public-breadcrumb a { color: #fff; }

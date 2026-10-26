@@ -1,10 +1,37 @@
-<x-layouts::app title="Persuratan — Surat Masuk">
-<div class="dashboard-page mx-auto max-w-7xl space-y-6"><x-dashboard-heading class="text-2xl font-semibold">Persuratan — Surat Masuk</x-dashboard-heading>@include('service-master.feedback')
-<form method="GET" class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-<div><label for="letter-q" class="mb-2 block text-sm">Cari pengirim / perihal / tracking</label><input id="letter-q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="255" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2"></div>
-<div><label for="letter-status" class="mb-2 block text-sm">Status</label><select id="letter-status" name="status" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900"><option value="">Semua</option>@foreach(['SUBMITTED' => 'Diterima', 'IN_REVIEW' => 'Dalam proses', 'COMPLETED' => 'Selesai', 'REJECTED' => 'Ditolak', 'REVISION_REQUIRED' => 'Perlu perbaikan'] as $key => $label)<option value="{{ $key }}" @selected(($filters['status'] ?? '') === $key)>{{ $label }}</option>@endforeach</select></div>
-<div><label for="letter-category" class="mb-2 block text-sm">Kategori</label><select id="letter-category" name="category" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900"><option value="">Semua</option>@foreach(\App\Enums\LetterCategory::cases() as $category)<option value="{{ $category->value }}" @selected(($filters['category'] ?? '') === $category->value)>{{ $category->label() }}</option>@endforeach</select></div>
-@foreach(['from' => 'Dari tanggal', 'to' => 'Sampai tanggal'] as $name => $label)<div><label for="letter-{{ $name }}" class="mb-2 block text-sm">{{ $label }}</label><input id="letter-{{ $name }}" type="date" name="{{ $name }}" value="{{ $filters[$name] ?? '' }}" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2"></div>@endforeach
-<div class="self-end"><flux:button type="submit">Terapkan</flux:button></div></form>
-<div class="min-w-0"><x-dashboard-table mobile="records" label="Daftar surat masuk"><table role="table" class="w-full text-left text-sm"><thead role="rowgroup"><tr role="row" class="border-b border-zinc-300">@foreach(['Tracking', 'Pengirim / organisasi', 'Perihal', 'Diterima', 'Kategori', 'Status / disposisi'] as $label)<th role="columnheader" scope="col" class="px-3 py-3">{{ $label }}</th>@endforeach</tr></thead><tbody role="rowgroup">@forelse($submissions as $submission)<tr role="row" class="border-b border-zinc-200"><td role="cell" class="px-3 py-4"><a class="underline" href="{{ route('correspondence.show', $submission->letterDetail) }}">{{ $submission->tracking_code }}</a></td><td role="cell" class="px-3"><span class="dashboard-record-label" aria-hidden="true">Pengirim / organisasi</span>{{ $submission->guest_name }}<br><span class="text-zinc-500">{{ $submission->letterDetail->organization_name }}</span></td><td role="cell" class="px-3"><span class="dashboard-record-label" aria-hidden="true">Perihal</span>{{ $submission->title }}</td><td role="cell" class="whitespace-nowrap px-3"><span class="dashboard-record-label" aria-hidden="true">Diterima</span>{{ $submission->getAttribute('submitted_at')?->format('d/m/Y H:i') }}</td><td role="cell" class="px-3"><span class="dashboard-record-label" aria-hidden="true">Kategori</span>{{ $submission->letterDetail->category?->label() ?? 'Belum diklasifikasikan' }}</td><td role="cell" class="px-3"><span class="dashboard-record-label" aria-hidden="true">Status / disposisi</span>{{ $submission->letterDetail->publicStatus() }}<br>{{ $submission->letterDetail->currentDisposition?->recipient?->name }}<br>{{ $submission->letterDetail->currentDisposition?->division?->name }}</td></tr>@empty<tr role="row"><td role="cell" colspan="6" class="py-6">Tidak ada surat sesuai filter.</td></tr>@endforelse</tbody></table></x-dashboard-table></div>{{ $submissions->links() }}</div>
+<x-layouts::app title="Persuratan">
+    <div class="dashboard-page av3-page mx-auto max-w-7xl space-y-6">
+        <header>
+            <x-dashboard-heading>Persuratan</x-dashboard-heading>
+            <p class="mt-2 text-sm text-zinc-600">Periksa pengajuan surat dan pantau prosesnya dari satu halaman.</p>
+        </header>
+        @include('service-master.feedback')
+        <nav class="submission-hub-tabs" aria-label="Jenis persuratan">
+            <a href="{{ route('correspondence.index') }}" @if($tab === 'requests') aria-current="page" @endif wire:navigate>Pengajuan Surat</a>
+            <a href="{{ route('correspondence.index', ['tab' => 'incoming']) }}" @if($tab === 'incoming') aria-current="page" @endif wire:navigate>Surat Masuk &amp; Disposisi</a>
+        </nav>
+        @if($tab === 'requests')
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-zinc-600">Surat yang diajukan mahasiswa. Buka pengajuan untuk melihat PDF dan tahap pemeriksaannya.</p>
+                @foreach($configuredServices as $configured)
+                    @can('update', $configured)<a class="av3-link" href="{{ route('services.edit', $configured) }}">Atur layanan {{ $configured->name }}</a>@endcan
+                @endforeach
+                @if($configuredServices->isEmpty())
+                    @can('viewAny', \App\Models\ServiceType::class)<a class="av3-link" href="{{ route('services.index') }}">Kelola layanan surat</a>@endcan
+                @endif
+            </div>
+            <form method="GET" action="{{ route('correspondence.index') }}" class="av3-filters v4-filter-panel">
+                <input type="hidden" name="tab" value="requests">
+                <div><label for="request-q">Judul, pemohon, atau nomor</label><input id="request-q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="255"></div>
+                <div><label for="request-type">Jenis surat</label><select id="request-type" name="letter_type"><option value="">Semua jenis</option>@foreach(\App\Enums\SubmissionLetterType::cases() as $type)<option value="{{ $type->value }}" @selected(($filters['letter_type'] ?? '') === $type->value)>{{ $type->label() }}</option>@endforeach</select></div>
+                <div><label for="request-status">Status</label><select id="request-status" name="status"><option value="">Semua status</option>@foreach(['SUBMITTED'=>'Baru', 'IN_REVIEW'=>'Dalam pemeriksaan', 'REVISED'=>'Revisi dikirim', 'REVISION_REQUIRED'=>'Menunggu revisi', 'APPROVED'=>'Disetujui', 'COMPLETED'=>'Selesai', 'REJECTED'=>'Ditolak'] as $value=>$label)<option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>@endforeach</select></div>
+                <div><label for="request-scope">Tampilkan</label><select id="request-scope" name="scope"><option value="all" @selected(($filters['scope'] ?? 'all') === 'all')>Semua surat</option><option value="queue" @selected(($filters['scope'] ?? '') === 'queue')>Menunggu saya</option></select></div>
+                <button class="av3-button" type="submit">Terapkan</button><a class="av3-link" href="{{ route('correspondence.index') }}">Reset</a>
+            </form>
+            <x-submission-records :submissions="$submissions" label="Daftar pengajuan surat" :show-applicant="true" :show-division="true" :show-stage="true" empty-message="Belum ada pengajuan surat sesuai pilihan ini." />
+        @else
+            <p class="text-sm text-zinc-600">Surat masuk untuk verifikasi penerimaan dan disposisi. Kepala Bagian dan Kepala LPKA melihat surat yang didisposisikan kepada mereka.</p>
+            @include('correspondence.incoming')
+        @endif
+        {{ $submissions->links() }}
+    </div>
 </x-layouts::app>

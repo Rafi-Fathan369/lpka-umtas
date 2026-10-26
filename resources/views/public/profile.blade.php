@@ -5,11 +5,14 @@
 @php
     $profileContent = \App\Services\PublicWebsite\PublicProfileContent::class;
     $bannerAvailable = $page->slug === 'tentang-lpka' && app(\App\Services\PublicWebsite\PublicMedia::class)->path($page->banner_image) !== null;
+    $heroBanner = $page->slug === 'tentang-lpka'
+        ? ($bannerAvailable ? ['url' => route('public.image', ['profile', $page->slug]), 'alt' => $page->banner_alt, 'x' => (int) $page->banner_x, 'y' => (int) $page->banner_y] : null)
+        : app(\App\Services\PublicWebsite\PublicSiteQuery::class)->pageBanner($site);
     $profileLinks = ['tentang-lpka' => 'Tentang LPKA', 'struktur-organisasi' => 'Struktur Organisasi', 'tugas-fungsi' => 'Tugas & Fungsi'];
 @endphp
 <div class="profile-page" data-profile-page>
-    <section class="profile-hero {{ $bannerAvailable ? 'has-photo' : '' }}" aria-labelledby="page-heading">
-        @if($bannerAvailable)<img class="profile-hero-photo" src="{{ route('public.image', ['profile', $page->slug]) }}" alt="{{ $page->banner_alt }}" fetchpriority="high" style="object-position:{{ (int) $page->banner_x }}% {{ (int) $page->banner_y }}%">@endif
+    <section class="profile-hero {{ $heroBanner ? 'has-photo' : '' }}" aria-labelledby="page-heading">
+        @if($heroBanner)<img class="profile-hero-photo" src="{{ $heroBanner['url'] }}" alt="{{ $heroBanner['alt'] }}" width="1600" height="900" fetchpriority="high" decoding="async" style="object-position:{{ $heroBanner['x'] }}% {{ $heroBanner['y'] }}%">@endif
         <div class="public-container profile-hero-inner" data-profile-reveal>
             <nav aria-label="Jejak navigasi" class="public-breadcrumb"><ol><li><a href="{{ route('home') }}">Beranda</a></li><li>Profil</li><li><span aria-current="page">{{ $page->title }}</span></li></ol></nav>
             <div class="profile-hero-grid">

@@ -31,6 +31,7 @@ use LogicException;
  * @property bool $allow_guest
  * @property bool $is_confidential
  * @property bool $is_active
+ * @property bool $collect_letter_type
  * @property bool $requires_complete_profile
  * @property string|null $photo_path
  * @property string|null $photo_alt
@@ -48,17 +49,20 @@ use LogicException;
  * @property int|null $lpj_service_type_id
  * @property int $lpj_deadline_days
  */
-#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'is_public', 'archived_at', 'submission_method', 'external_url', 'external_cta_label', 'form_profile', 'proposal_lpj_enabled', 'lpj_service_type_id', 'lpj_deadline_days', 'requires_complete_profile'])]
+#[Fillable(['division_id', 'code', 'name', 'slug', 'description', 'allow_guest', 'is_confidential', 'is_active', 'is_public', 'archived_at', 'submission_method', 'external_url', 'external_cta_label', 'form_profile', 'proposal_lpj_enabled', 'lpj_service_type_id', 'lpj_deadline_days', 'requires_complete_profile', 'collect_letter_type'])]
 class ServiceType extends Model
 {
     /** @use HasFactory<ServiceTypeFactory> */
     use HasFactory, LogsServiceConfigurationChanges;
 
-    protected $attributes = ['allow_guest' => false, 'is_confidential' => false, 'is_active' => true, 'is_public' => true, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value, 'form_profile' => ServiceFormProfile::STANDARD->value];
+    protected $attributes = ['collect_letter_type' => false, 'allow_guest' => false, 'is_confidential' => false, 'is_active' => true, 'is_public' => true, 'submission_method' => ServiceSubmissionMethod::INTERNAL->value, 'form_profile' => ServiceFormProfile::STANDARD->value];
 
     protected static function booted(): void
     {
         static::saving(function (ServiceType $service): void {
+            if ($service->collect_letter_type && ($service->form_profile !== ServiceFormProfile::STANDARD || ! $service->acceptsInternalSubmissions())) {
+                throw ValidationException::withMessages(['collect_letter_type' => 'Pilihan jenis surat hanya untuk formulir pengajuan umum internal.']);
+            }
             if ($service->archived_at !== null && $service->is_active) {
                 throw ValidationException::withMessages(['is_active' => 'Pulihkan arsip melalui tindakan reaktivasi setelah konfigurasi valid.']);
             }
@@ -100,7 +104,7 @@ class ServiceType extends Model
 
     protected function casts(): array
     {
-        return ['requires_complete_profile' => 'boolean', 'proposal_lpj_enabled' => 'boolean', 'lpj_service_type_id' => 'integer', 'lpj_deadline_days' => 'integer', 'division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'immutable_datetime', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
+        return ['collect_letter_type' => 'boolean', 'requires_complete_profile' => 'boolean', 'proposal_lpj_enabled' => 'boolean', 'lpj_service_type_id' => 'integer', 'lpj_deadline_days' => 'integer', 'division_id' => 'integer', 'allow_guest' => 'boolean', 'is_confidential' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'archived_at' => 'immutable_datetime', 'submission_method' => ServiceSubmissionMethod::class, 'form_profile' => ServiceFormProfile::class];
     }
 
     /** @return BelongsTo<Division, $this> */

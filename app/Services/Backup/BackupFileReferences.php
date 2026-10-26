@@ -36,6 +36,12 @@ class BackupFileReferences
             $report[$domain] = ['referenced' => 0, 'missing' => 0, 'invalid' => 0, 'size_mismatch' => 0, 'unreferenced' => 0];
         }
         $sources = self::SOURCES;
+        if ($connection->getSchemaBuilder()->hasTable('signing_assets')) {
+            $sources['signing_assets'] = ['submissions', ['file_path'], 'file_size'];
+        }
+        if ($connection->getSchemaBuilder()->hasTable('submission_document_endorsements')) {
+            $sources['submission_document_endorsements'] = ['submissions', ['file_path', 'signature_path', 'stamp_path'], null];
+        }
         if ($connection->getSchemaBuilder()->hasTable('achievements') || $connection->getSchemaBuilder()->hasTable('achievement_files')) {
             $sources['achievement_files'] = ['submissions', ['file_path'], 'file_size'];
         }

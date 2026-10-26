@@ -1,8 +1,8 @@
 @extends('public.layout')
 @section('title', 'Kontak')
 @section('content')
+<x-public-page-banner :site="$site" title="Kontak LPKA UMTAS" eyebrow="Informasi kelembagaan" :description="$site?->institution_name ?? 'Lembaga Pengembangan Kemahasiswaan dan Alumni'" />
 <div class="public-container public-page-shell">
-    <x-public-page-heading title="Kontak LPKA UMTAS" eyebrow="Informasi kelembagaan" :description="$site?->institution_name ?? 'Lembaga Pengembangan Kemahasiswaan dan Alumni'" />
     <p class="public-meta">Universitas Muhammadiyah Tasikmalaya</p>
     <dl class="public-details public-contact">
         @if($site?->address)<div><dt>Alamat</dt><dd>{{ $site->address }}</dd></div>@endif

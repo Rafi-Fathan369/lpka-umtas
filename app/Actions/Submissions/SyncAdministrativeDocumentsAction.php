@@ -22,7 +22,11 @@ class SyncAdministrativeDocumentsAction
             if ($submission->status !== 'COMPLETED') {
                 return;
             }
-            if ($submission->form_profile === ServiceFormProfile::LPJ) {
+            if ($submission->form_profile === ServiceFormProfile::STANDARD) {
+                foreach ($submission->files()->where('is_current', true)->get() as $file) {
+                    $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::PENGAJUAN, $submission->getAttribute('completed_at')->format('Y-m-d'));
+                }
+            } elseif ($submission->form_profile === ServiceFormProfile::LPJ) {
                 foreach ($submission->files()->where('is_current', true)->get() as $file) {
                     $this->index($submission, $actor, ['submission_file_id' => $file->id], AdministrativeDocumentKind::LPJ, ($submission->activity_date ?? $submission->getAttribute('completed_at'))->format('Y-m-d'));
                 }

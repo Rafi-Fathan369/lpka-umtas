@@ -96,6 +96,9 @@ class AdvanceSubmissionWorkflowAction
                 }
             }
 
+            // Invalidate forms opened before any reviewer decision, including a revision round.
+            $submission->forceFill(['review_epoch' => (int) $submission->getAttribute('review_epoch') + 1])->save();
+
             return $submission->fresh(['currentWorkflowStep']);
         });
     }

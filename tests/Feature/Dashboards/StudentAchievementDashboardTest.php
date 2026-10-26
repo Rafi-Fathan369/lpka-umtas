@@ -53,14 +53,16 @@ it('welcomes an authenticated student with four real empty metrics and only achi
     $this->assertAuthenticatedAs($student);
     $response = $this->get(route('dashboard'))->assertOk()->assertSee('Perjalanan Prestasimu')->assertSee($student->name)
         ->assertSee('Belum ada prestasi tercatat. Mulai dokumentasikan pencapaianmu.')->assertSee('Peringkat belum tersedia.');
-    foreach (['Ringkasan pengajuan layanan Anda.', 'Pengajuan dan dokumen milik Anda', 'Buat Pengajuan', 'Pengajuan Saya', 'Total pengajuan', 'Sedang diproses', 'Layanan dan tindak lanjut', 'Riwayat pengajuan', 'Monitoring LPJ'] as $old) {
+    foreach (['Ringkasan pengajuan layanan Anda.', 'Pengajuan dan dokumen milik Anda', 'Buat Pengajuan', 'Total pengajuan', 'Sedang diproses', 'Layanan dan tindak lanjut', 'Riwayat pengajuan', 'Monitoring LPJ'] as $old) {
         $response->assertDontSee($old);
     }
     $dom = studentDashboardDom($response->getContent());
+    expect($dom->query('//main')->item(0)->textContent)->not->toContain('Pengajuan Saya');
+    expect($dom->query('//header//a[@href="'.route('notifications.index').'"]')->length)->toBe(1);
     expect($dom->query('//dl[@aria-label="Ringkasan prestasi"]/div')->length)->toBe(4)
         ->and($dom->query('//h1')->length)->toBe(1)
         ->and($dom->query('//*[@id="student-corrections"]')->length)->toBe(0);
-    foreach (['dashboard', 'achievements.index', 'student-services.index', 'notifications.index', 'ai.assistant', 'profile.edit'] as $route) {
+    foreach (['dashboard', 'achievements.index', 'student-services.index', 'ai.assistant', 'profile.edit'] as $route) {
         expect($dom->query('//*[@aria-label="Menu mahasiswa"]//a[@href="'.route($route).'"]')->length)->toBe(1);
     }
     expect($dom->query('//*[@data-flux-sidebar]//a[@data-website-return]')->length)->toBe(1);

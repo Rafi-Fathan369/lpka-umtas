@@ -30,7 +30,8 @@ class AdministrativeDocumentEntryPolicy
         $isLetter = $entry->kind === AdministrativeDocumentKind::SURAT_MASUK && $entry->submission->isLetter() && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
         $isLpj = $entry->kind === AdministrativeDocumentKind::LPJ && $entry->submission->form_profile === ServiceFormProfile::LPJ && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
         $isProposal = $entry->kind === AdministrativeDocumentKind::PROPOSAL && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
-        if (! $isSk && ! $isLetter && ! $isLpj && ! $isProposal) {
+        $isOrdinary = $entry->kind === AdministrativeDocumentKind::PENGAJUAN && $entry->submission->form_profile === ServiceFormProfile::STANDARD && $entry->submission_file_id !== null && $entry->submission_output_file_id === null;
+        if (! $isSk && ! $isLetter && ! $isLpj && ! $isProposal && ! $isOrdinary) {
             return false;
         }
         $file = $entry->sourceFile ?? $entry->outputFile;

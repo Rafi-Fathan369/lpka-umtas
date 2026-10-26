@@ -50,7 +50,7 @@ class SubmissionWorkflowController extends Controller
         abort_unless($actor instanceof User, 403);
         $action->execute($submission, $actor, $request->validated('notes'));
 
-        return to_route('workflow.queue')->with('status', 'Verifikasi administrasi berhasil dicatat.');
+        return to_route('submissions.show', $submission)->with('status', 'Verifikasi administrasi berhasil dicatat.');
     }
 
     public function decide(ReviewSubmissionRequest $request, Submission $submission, ApproveSubmissionStepAction $approve, RequestSubmissionRevisionAction $revise, RejectSubmissionAction $reject): RedirectResponse
@@ -65,6 +65,6 @@ class SubmissionWorkflowController extends Controller
             default => abort(422, 'Keputusan tidak didukung.'),
         };
 
-        return to_route('workflow.queue')->with('status', 'Keputusan tahap berhasil dicatat.');
+        return to_route('submissions.show', $submission)->with('status', 'Keputusan tahap berhasil dicatat.');
     }
 }

@@ -12,16 +12,22 @@
 @import './whatsapp-contact.css';
 @import './public-refinement.css';
 @import './home-focused.css';
+@import './home-greeting.css';
+@import './public-greeting.css';
 @import './dashboard.css';
 @import './account.css';
 @import './admin-v3.css';
 @import './management-v4.css';
 @import './admin-navigation.css';
+@import './workspace-navigation.css';
+@import './administrative-archive.css';
 @import './premium-admin.css';
 @import './achievements.css';
 @import './public-division-editorial.css';
 @import './student-achievements.css';
 @import './service-methods.css';
+@import './dashboard-analytics.css';
+@import './document-review.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

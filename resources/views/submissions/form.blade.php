@@ -19,6 +19,7 @@
             <div class="profile-intake-identity"><strong>Identitas dari profil Anda</strong><p>{{ auth()->user()->name }} · {{ auth()->user()->nim ?: 'NIM belum diisi' }} · {{ auth()->user()->study_program ?: 'Prodi belum diisi' }}</p><p>{{ auth()->user()->email }} · {{ auth()->user()->phone ?: 'WhatsApp belum diisi' }}</p><a href="{{ route('profile.edit') }}">Perbarui profil</a></div>
         @endif
         <flux:input name="title" label="Judul pengajuan (wajib)" :value="old('title')" required maxlength="255" />
+        @include('submissions.letter-type-field', ['requiresLetterType' => $service->collect_letter_type])
         @include('submissions.profile-fields', ['profile' => $service->form_profile])
         <flux:textarea name="description" label="Deskripsi" rows="4" maxlength="10000">{{ old('description') }}</flux:textarea>
         <section class="space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h3 class="font-semibold">Persyaratan dokumen</h3>

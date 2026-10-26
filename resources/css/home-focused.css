@@ -1,25 +1,26 @@
-/* Four editorial homepage sections; no service/division/organization catalogue. */
+/* Concise homepage; full catalogues and rankings stay on their existing inner pages. */
 .public-site .home-focused { background: #fff; }
 .public-site .home-focused .home-hero-inner { min-height: 420px; padding-block: 60px; }
 .public-site .home-focused .home-hero-copy { width: 62%; max-width: 680px; }
 .public-site .home-focused .home-hero h1 { font-size: clamp(36px, 4.2vw, 57px); line-height: 1.13; }
 .public-site .home-focused .home-hero-description { max-width: 530px; font-size: 15px; line-height: 1.85; }
 .public-site .home-focused .home-hero-tagline { display: none; }
-.public-site .home-welcome-band { padding-block: 64px 36px; }
-.public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: 'portrait intro' 'portrait quote'; gap: 0 48px; padding: 36px; background: #faf8f3; border: 1px solid #e7e1d5; border-radius: 12px; }
-.public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'quote'; }
-.public-site .home-focused .home-greeting-intro { grid-area: intro; align-self: end; }
-.public-site .home-focused .home-greeting h2 { font-size: clamp(27px, 3vw, 37px); font-weight: 500; margin-block: 4px 16px; }
+.public-site .home-focused :where(section, article, figure, nav, div) { min-width: 0; }
+.public-site .home-welcome-band { padding-block: 48px 28px; }
+.public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); grid-template-areas: none; align-items: center; gap: 36px; padding: 32px; background: #faf8f3; border: 1px solid #e7e1d5; border-radius: 10px; }
+.public-site .home-focused .home-greeting.home-greeting--text { grid-template-columns: minmax(0, 1fr); }
+.public-site .home-focused .home-greeting-body { min-width: 0; }
+.public-site .home-focused .home-greeting-intro { grid-area: auto; align-self: auto; }
+.public-site .home-focused .home-greeting h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 500; margin-block: 4px 16px; }
 .public-site .home-focused .home-greeting-name { font-size: 16px; margin-bottom: 6px; }
-.public-site .home-focused .home-greeting-intro .home-muted { font-size: 12px; }
-.public-site .home-focused .home-greeting-portrait { grid-area: portrait; margin: 0; align-self: start; max-width: none; border: 1px solid #e0dbd0; border-radius: 8px; }
-.public-site .home-focused .home-greeting-photo { width: 100%; aspect-ratio: 4/5; object-fit: cover; }
-.public-site .home-focused .home-greeting-statement { grid-area: quote; align-self: start; padding: 14px 0 0; border: 0; background: transparent; }
-.public-site .home-focused .home-quote-mark { font-size: 36px; height: 26px; }
-.public-site .home-focused .home-greeting-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 720px; font: 400 19px/1.7 Georgia, serif; white-space: normal; }
+.public-site .home-focused .home-greeting-intro .home-muted { font-size: 14px; }
+.public-site .home-focused .home-greeting-portrait { grid-area: auto; margin: 0; width: 100%; max-width: 220px; align-self: start; border: 1px solid #e0dbd0; border-radius: 8px; }
+.public-site .home-focused .home-greeting-photo { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: center top; }
+.public-site .home-focused .home-greeting-statement { grid-area: auto; padding: 16px 0 0; border: 0; background: transparent; }
+.public-site .home-focused .home-greeting-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; max-block-size: 5.25em; max-width: 65ch; font: 400 16px/1.75 var(--font-sans); color: #435771; white-space: normal; }
 .public-site .home-greeting-readmore { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 16px; font-size: 13px; font-weight: 600; color: #0b2d59; }
 .public-site .home-greeting-readmore svg { width: 17px; }
-.public-site .home-news-band { padding-block: 32px 68px; }
+.public-site .home-news-band { padding-block: 24px 48px; }
 .public-site .home-focused .home-section-heading { align-items: end; gap: 16px; margin-bottom: 28px; }
 .public-site .home-focused .home-section-heading h2 { font-size: clamp(28px, 3vw, 38px); font-weight: 500; }
 .public-site .home-focused .home-more-link { margin: 0; font-size: 13px; }
@@ -27,13 +28,20 @@
 .public-site .home-focused .home-news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .public-site .home-focused .home-news-item { display: flex; flex-direction: column; border: 1px solid #e1e6ed; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color 180ms; }
 .public-site .home-focused .home-news-item:hover { border-color: #a7b8cb; }
-.public-site .home-focused .home-news-item > a { display: block; overflow: hidden; }
+.public-site .home-focused .home-news-item > a { display: block; overflow: hidden; min-width: 0; }
 .public-site .home-focused .home-news-photo { aspect-ratio: 16/10; width: 100%; height: auto; min-height: 0; object-fit: cover; }
 .public-site .home-focused .home-news-copy { padding: 22px; }
 .public-site .home-focused .home-news-copy h3 { font-size: 22px; font-weight: 500; line-height: 1.4; margin-top: 10px; }
-.public-site .home-news-excerpt { font-size: 13px; line-height: 1.85; color: #647184; margin-top: 12px; }
+.public-site .home-news-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.75; color: #586a80; margin-top: 12px; }
 .public-site .home-focused .home-news-category { margin-top: 16px; color: #896b26; font-size: 11px; }
-.public-site .home-calendar-band { background: #f3f6fa; border-top: 1px solid #e1e7ef; padding-block: 56px 64px; }
+.public-site .home-calendar-band { background: #f3f6fa; border-top: 1px solid #e1e7ef; padding-block: 40px 48px; }
+.public-site .home-achievement-band { padding-block: 0 48px; }
+.public-site .home-focused .home-achievement-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 32px; border: 1px solid #dce4ee; border-left: 3px solid #b28b39; border-radius: 8px; background: #fff; }
+.public-site .home-achievement-copy { min-width: 0; }
+.public-site .home-achievement-copy h2 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.3; font-weight: 500; }
+.public-site .home-achievement-copy p { margin-top: 8px; max-width: 55ch; color: #586a80; font-size: 14px; line-height: 1.75; }
+.public-site .home-achievement-link .home-more-link { flex-shrink: 1; gap: 12px; color: #0b2d59; white-space: normal; font-size: 14px; font-weight: 600; }
+.public-site .home-achievement-link .home-more-link svg { width: 20px; height: 20px; flex-shrink: 0; }
 .public-site .home-focused .home-agenda { background: transparent; border: 0; border-radius: 0; padding: 0; }
 .public-site .home-agenda-layout { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.5fr); gap: 32px; align-items: start; }
 .public-site .home-mini-calendar { min-width: 0; background: #0b2d59; color: #fff; border: 1px solid #0b2d59; border-radius: 12px; padding: 26px; }
@@ -72,18 +80,16 @@
     .public-site .home-focused .home-news-copy h3 { font-size: 20px; }
     .public-site .home-focused .home-agenda-list > li:not(.home-empty) { padding: 18px; gap: 14px; }
     .public-site .home-focused .home-agenda-arrow { width: 28px; }
+    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 28px; }
 }
 @media (max-width: 760px) {
     .public-site .home-focused .home-hero-copy { width: 100%; }
     .public-site .home-focused .home-hero-inner { min-height: 0; padding-block: 44px; }
     .public-site .home-welcome-band { padding-block: 36px 24px; }
-    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: 130px minmax(0, 1fr); grid-template-areas: 'portrait intro' 'quote quote'; padding: 24px; gap: 22px; }
-    .public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'quote'; }
-    .public-site .home-focused .home-greeting-intro { align-self: center; }
+    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 150px) minmax(0, 1fr); padding: 24px; gap: 24px; }
     .public-site .home-focused .home-greeting h2 { font-size: 25px; margin-bottom: 12px; }
     .public-site .home-focused .home-greeting-name { font-size: 14px; }
-    .public-site .home-focused .home-greeting-statement { padding: 0; }
-    .public-site .home-focused .home-greeting-excerpt { font-size: 18px; }
+    .public-site .home-focused .home-greeting-statement { padding-top: 12px; }
     .public-site .home-news-band { padding-block: 24px 40px; }
     .public-site .home-focused .home-news-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .public-site .home-focused .home-news-item { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
@@ -96,8 +102,6 @@
     .public-site .greeting-detail-layout aside { max-width: 250px; }
 }
 @media (max-width: 420px) {
-    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: 94px minmax(0, 1fr); padding: 20px; gap: 20px 16px; }
-    .public-site .home-focused .home-greeting:not(:has(.home-greeting-portrait)) { grid-template-columns: minmax(0, 1fr); }
     .public-site .home-focused .home-greeting h2 { font-size: 23px; }
     .public-site .home-focused .home-news-item { display: flex; }
     .public-site .home-focused .home-news-photo { height: auto; aspect-ratio: 16/10; }
@@ -107,6 +111,21 @@
     .public-site .home-focused .home-agenda-date { width: 56px; min-height: 64px; }
     .public-site .home-focused .home-agenda-info { flex-basis: calc(100% - 74px); }
     .public-site .home-focused .home-agenda-arrow { margin-left: auto; min-height: 32px; }
+}
+@media (max-width: 640px) {
+    .public-site .home-focused .home-greeting, .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; }
+    .public-site .home-focused .home-greeting-portrait { width: min(100%, 160px); max-width: 100%; }
+    .public-site .home-focused .home-section-heading { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 20px; }
+    .public-site .home-focused .home-achievement-link { flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px 20px; }
+    .public-site .home-achievement-band { padding-bottom: 32px; }
+    .public-site .home-achievement-link .home-more-link { width: 100%; justify-content: space-between; }
+    .public-site .home-focused .home-agenda-list > li:not(.home-empty) { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; padding: 16px; }
+    .public-site .home-focused .home-agenda-date { width: 56px; min-height: 64px; }
+    .public-site .home-focused .home-agenda-arrow { grid-column: 2; justify-self: end; margin: 0; min-width: 44px; min-height: 44px; }
+    .public-site .home-focused .home-agenda-info { flex-basis: auto; }
+    .public-site:has(.home-focused) .public-whatsapp { width: 46px; height: 46px; min-height: 46px; padding: 0; display: grid; place-items: center; }
+    .public-site:has(.home-focused) .public-whatsapp > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .public-site .home-focused a { scroll-margin-block: 24px 90px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .public-site .home-focused * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

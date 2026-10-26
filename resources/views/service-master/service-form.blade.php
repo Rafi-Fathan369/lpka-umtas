@@ -26,6 +26,10 @@
             </flux:select>
             <p class="av3-muted">Profil dan persyaratan pengajuan historis tetap dipertahankan.</p></div>
             @include('service-master.method-fields')
+            @if($service->form_profile === \App\Enums\ServiceFormProfile::STANDARD && $service->acceptsInternalSubmissions())
+                <input type="hidden" name="collect_letter_type" value="0">
+                <label class="flex items-center gap-3 text-sm"><input type="checkbox" name="collect_letter_type" value="1" @checked(old('collect_letter_type', $service->collect_letter_type))> Tampilkan pilihan jenis surat pada pengajuan baru</label>
+            @endif
 </section><section id="service-step-2" data-premium-panel="information" class="av3-stage"><h2><span class="av3-step-number">2</span> Bagian Penanggung Jawab</h2>                <flux:select name="division_id" label="Penanggung jawab">
                     <option value="">LPKA / tingkat lembaga</option>
                     @foreach ($divisions as $division)

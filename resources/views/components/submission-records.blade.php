@@ -14,11 +14,12 @@
                 <tr role="row" class="border-b border-zinc-200 dark:border-zinc-700">
                     <td role="cell">
                         <a href="{{ route('submissions.show', $submission) }}" class="font-medium underline underline-offset-4">{{ $submission->title }}</a>
+                        @if($submission->letter_type)<p class="mt-1 text-xs text-zinc-500">{{ $submission->letter_type->label() }}</p>@endif
                         <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $submission->tracking_code }}</p>@if($showApplicant)<p class="av3-muted">Pemohon: {{ $submission->submitter_label ?: ($submission->user?->name ?: $submission->guest_name) }}</p>@endif
                     </td>
                     <td role="cell"><span class="dashboard-record-label" aria-hidden="true">Layanan</span>{{ $submission->serviceType->name }}</td>
                     @if($showDivision)<td role="cell"><span class="dashboard-record-label" aria-hidden="true">Bagian</span>{{ $submission->division?->name ?? 'LPKA / tingkat lembaga' }}</td>@endif
-                    @if($showStage)<td role="cell"><span class="dashboard-record-label" aria-hidden="true">Tahap</span>{{ $submission->currentWorkflowStep?->name ?? 'Tahap belum ditentukan' }}</td>@endif
+                    @if($showStage)<td role="cell"><span class="dashboard-record-label" aria-hidden="true">Tahap</span>{{ $submission->currentWorkflowStep?->name ?? match($submission->status) {'COMPLETED' => 'Proses selesai', 'APPROVED' => 'Persetujuan selesai', 'REJECTED' => 'Pengajuan ditolak', default => 'Tahap belum ditentukan'} }}</td>@endif
                     <td role="cell"><span class="dashboard-record-label" aria-hidden="true">Status</span><x-submission-status :status="$submission->status" /></td>
                     <td role="cell" class="whitespace-nowrap"><span class="dashboard-record-label" aria-hidden="true">{{ $dateLabel }}</span>@if($submission->{$dateField})<time datetime="{{ $submission->{$dateField}->toIso8601String() }}">{{ $submission->{$dateField}->format('d/m/Y') }}</time>@else Belum dikirim @endif</td>
                 </tr>

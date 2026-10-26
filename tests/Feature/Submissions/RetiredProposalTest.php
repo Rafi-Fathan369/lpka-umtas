@@ -83,9 +83,10 @@ test('historical proposal detail and private files are restored only to authoriz
         ->and(Storage::disk('submissions')->get($file->file_path))->toBe('historical bytes');
 });
 test('all four dashboards retain authorized internal operations and the student achievement overview', function (string $role) {
+    $this->legacy->update(['submitted_at' => now()]);
     $service = ServiceType::factory()->create(['division_id' => $this->proposal->division_id]);
     $ordinary = Submission::factory()->create(['service_type_id' => $service->id, 'division_id' => $service->division_id,
-        'user_id' => $this->student->id, 'status' => 'SUBMITTED', 'title' => 'Ordinary active service']);
+        'user_id' => $this->student->id, 'status' => 'SUBMITTED', 'submitted_at' => now(), 'title' => 'Ordinary active service']);
     $actor = $role === 'mahasiswa' ? $this->student : User::factory()->create(['division_id' => $service->division_id])->assignRole($role);
     $page = $this->actingAs($actor)->get(route('dashboard'))->assertOk()
         ->assertDontSee('Monitoring Proposal')->assertDontSee('Proposal & LPJ kegiatan');
@@ -94,8 +95,8 @@ test('all four dashboards retain authorized internal operations and the student 
         expect($page->viewData('studentDashboard')['stats']['total'])->toBe(0)
             ->and($this->student->submissions()->count())->toBe(2);
     } else {
-        expect($page->viewData('metrics')['total'])->toBe(2)
-            ->and($page->viewData('recentSubmissions')->pluck('id')->all())->toBe([$ordinary->id, $this->legacy->id]);
+        expect(collect($page->viewData('analytics')['cards'])->firstWhere('id', 'total')['value'])->toBe(2)
+            ->and(array_column($page->viewData('analytics')['recent'], 'url'))->toBe([route('submissions.show', $ordinary), route('submissions.show', $this->legacy)]);
     }
 })->with(['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka']);
 

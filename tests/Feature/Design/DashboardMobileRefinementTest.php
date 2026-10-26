@@ -48,30 +48,16 @@ test('all four roles share labelled mobile records and preserve actual values an
 
         return;
     }
-    expect($recent)->not->toBeNull()
-        ->and($dom->query('ancestor::*[contains(@class,"dashboard-table--records")]', $recent)->length)->toBe(1)
-        ->and($dom->query('.//tbody/tr/td/a[@href="'.route('submissions.show', $submission).'"]', $recent)->length)->toBe(1)
-        ->and($dom->query('.//tbody//time[@datetime="'.$submission->submitted_at->toIso8601String().'"]', $recent)->length)->toBe(1)
-        ->and($dom->query('.//tbody//span[@class="dashboard-record-label"]', $recent)->length)->toBeGreaterThan(0)
-        ->and($dom->query('.//script', $recent)->length)->toBe(0);
-    $metrics = $response->viewData('metrics');
-    expect(trim($dom->query('//dl[@aria-label="Ringkasan pengajuan"]/div[1]/dd')->item(0)->textContent))->toBe(number_format($metrics['total'], 0, ',', '.'));
-    if ($role === 'mahasiswa') {
-        expect($dom->query('//table[@aria-label="Antrean tindakan Anda"]')->length)->toBe(0)
-            ->and($dom->query('.//th[normalize-space(.)="Tahap"]', $recent)->length)->toBe(0);
-        $this->get(route('submissions.index'))->assertOk()->assertSee($submission->tracking_code)->assertDontSee($foreign->tracking_code);
-    } else {
-        $queue = $dom->query('//table[@aria-label="Antrean tindakan Anda"]')->item(0);
-        expect($queue)->not->toBeNull()
-            ->and($dom->query('.//tbody/tr/td/a[@href="'.route('submissions.show', $submission).'"]', $queue)->length)->toBe(1)
-            ->and($dom->query('.//tbody//time', $queue)->length)->toBe(1)
-            ->and($dom->query('.//tbody/tr/td[@role="cell"]', $queue)->length)->toBe(5);
-        $this->get(route('workflow.queue'))->assertOk()->assertSee($step->name)->assertSee($submission->tracking_code)->assertDontSee($foreign->tracking_code);
-    }
-    foreach ($dom->query('//a[contains(@class,"dashboard-shortcut")]') as $link) {
-        expect($dom->query('.//strong', $link)->length)->toBe(1)
-            ->and($dom->query('.//*[contains(@class,"dashboard-shortcut-arrow")][@aria-hidden="true"]', $link)->length)->toBe(1);
-    }
+    expect($recent)->toBeNull()
+        ->and($dom->query('//*[@data-analytics-dashboard]')->length)->toBe(1)
+        ->and($dom->query('//dl[@aria-label="Ringkasan pengajuan"]/div')->length)->toBe(6)
+        ->and($dom->query('//*[@data-analytics-content]//a[@href="'.route('submissions.show', $submission).'"]')->length)->toBeGreaterThan(0)
+        ->and($dom->query('//canvas[@data-analytics-chart][@aria-label][@role="img"]')->length)->toBeGreaterThan(0)
+        ->and($dom->query('//details[contains(@class,"analytics-data")]//table')->length)->toBeGreaterThan(0);
+    $total = collect($response->viewData('analytics')['cards'])->firstWhere('id', 'total')['value'];
+    expect(trim($dom->query('//dl[@aria-label="Ringkasan pengajuan"]/div[1]/dd')->item(0)->textContent))->toBe(number_format($total, 0, ',', '.'));
+    $response->assertDontSee('<script>contoh</script>', false);
+    $this->get(route('workflow.queue'))->assertOk()->assertSee($step->name)->assertSee($submission->tracking_code)->assertDontSee($foreign->tracking_code);
     $this->get(route('submissions.show', $foreign))->assertForbidden();
 })->with(['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka']);
 
@@ -87,7 +73,7 @@ test('common operational lists keep table semantics and readable empty records',
     expect($dom->query('ancestor::*[@aria-label="'.$label.' — gulir horizontal"]', $table)->length)->toBe(1);
 })->with([
     ['services.index', 'Daftar layanan'],
-    ['correspondence.index', 'Daftar surat masuk'],
+    ['correspondence.index', 'Daftar pengajuan surat'],
     ['internal-tasks.index', 'Daftar penugasan internal'],
     ['report-archives.index', 'Daftar arsip laporan'],
     ['agendas.index', 'Daftar agenda'],

@@ -35,9 +35,9 @@ function designPhoto(string $name): string
     return Storage::disk('public_media')->putFileAs('media', UploadedFile::fake()->image($name, 600, 400), $name);
 }
 
-test('Design V1 renders the approved semantic order and truthful empty states without service shortcuts', function () {
+test('homepage refinement keeps institutional navigation and greeting before public updates', function () {
     $response = $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['public-utility', 'public-header', 'id="hero-heading"', 'id="greeting-empty-heading"', 'id="news-heading"', 'id="agenda-heading"', 'public-footer'], false)
+        ->assertSeeInOrder(['public-utility', 'public-header', 'id="hero-heading"', 'id="greeting-empty-heading"', 'id="news-heading"', 'id="agenda-heading"', 'id="home-achievements-heading"', 'public-footer'], false)
         ->assertSee('Belum ada agenda publik yang akan datang.')
         ->assertSee('Belum ada berita yang dipublikasikan.')
         ->assertDontSee('id="ormawa-heading"', false)

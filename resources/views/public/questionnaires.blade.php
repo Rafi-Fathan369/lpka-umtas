@@ -2,8 +2,8 @@
 @section('title', 'Kuesioner')
 @section('description', 'Kuesioner aktif LPKA Universitas Muhammadiyah Tasikmalaya.')
 @section('content')
+<x-public-page-banner :site="$site" title="Kuesioner" eyebrow="Masukan & evaluasi layanan" description="Pilih kuesioner yang tersedia. Kuesioner dengan akses akun memerlukan login." />
 <div class="public-container public-page-shell">
-    <x-public-page-heading title="Kuesioner" eyebrow="Masukan & evaluasi layanan" description="Pilih kuesioner yang tersedia. Kuesioner dengan akses akun memerlukan login." />
     <h2 class="sr-only">Kuesioner tersedia</h2>
     <div class="public-list-grid">
         @forelse($questionnaires as $questionnaire)

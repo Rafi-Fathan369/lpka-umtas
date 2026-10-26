@@ -16,7 +16,7 @@ use App\Models\SubmissionApproval;
 use App\Models\SubmissionFile;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
-use App\Services\Dashboards\DashboardQuery;
+use App\Services\Dashboards\AdminOverviewQuery;
 use App\Services\Users\UserRetention;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -36,9 +36,9 @@ test('management v4 displays true service totals and responsive profile entry po
     $admin = mv4Admin();
     ServiceType::factory()->count(2)->create();
     ServiceType::factory()->create(['is_active' => false]);
-    $data = app(DashboardQuery::class)->forUser($admin);
-    expect($data['adminOverview']['total_services'])->toBe(3)->and($data['adminOverview']['active_services'])->toBe(2);
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Total layanan');
+    $data = app(AdminOverviewQuery::class)->execute($admin);
+    expect($data['total_services'])->toBe(3)->and($data['active_services'])->toBe(2);
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Total pengajuan')->assertSee('Distribusi status');
     $this->get(route('services.index'))->assertOk()->assertSee('Konfigurasi profil khusus')->assertDontSee('v4-profile-card', false)->assertSee('Hapus layanan')->assertSee('Akses pengajuan')->assertDontSee('Konfigurasi awal LPJ, SK dan Kirim Surat');
 });
 
@@ -247,7 +247,10 @@ test('workflow queue filters remain inside division and confidentiality boundari
     $foreign = Submission::factory()->create(['title' => 'Foreign private queue', 'current_workflow_step_id' => $step->id, 'status' => 'IN_REVIEW']);
     $this->actingAs($head)->get(route('workflow.queue', ['status' => 'IN_REVIEW', 'q' => 'Target']))->assertOk()->assertSee($own->title)->assertDontSee($foreign->title);
     $this->get(route('workflow.queue', ['q' => '%']))->assertOk()->assertDontSee($own->title);
-    $this->get(route('workflow.queue', ['status' => 'COMPLETED']))->assertSessionHasErrors('status');
+    $this->get(route('workflow.queue', ['status' => 'COMPLETED']))->assertOk()->assertDontSee($own->title);
+    $completed = Submission::factory()->create(['title' => 'Completed own division', 'service_type_id' => $service->id, 'division_id' => $division->id, 'status' => 'COMPLETED', 'current_workflow_step_id' => null]);
+    $this->get(route('workflow.queue', ['scope' => 'all', 'status' => 'COMPLETED']))->assertOk()->assertSee($completed->title)->assertDontSee($own->title)->assertDontSee('Foreign queue');
+    $this->get(route('workflow.queue', ['status' => 'DRAFT']))->assertSessionHasErrors('status');
 });
 
 test('new management operations deny guests and stale revoked administrators', function () {

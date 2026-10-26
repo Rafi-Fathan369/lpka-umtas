@@ -87,8 +87,11 @@ it('shows real top three and a full guest ranking from both admin and PMB verifi
         $names[] = $student->name;
         publicBoardRecord($student, $index % 2 ? $pmb : $admin, ['level_id' => AchievementOption::where('group', 'level')->where('code', $level)->value('id')]);
     }
-    $home = $this->get(route('home'))->assertOk()->assertSeeInOrder([$names[0], $names[1], $names[2]])->assertDontSee($names[3])->assertSee('400')->assertSee($period->name);
-    expect(publicBoardDom($home->getContent())->query('//section[contains(@class,"home-achievements")]//li[contains(@class,"public-achievement-place")]')->length)->toBe(3);
+    $home = $this->get(route('home'))->assertOk()->assertSee('Lihat Prestasi Mahasiswa')->assertDontSee($period->name);
+    foreach ($names as $name) {
+        $home->assertDontSee($name);
+    }
+    expect(publicBoardDom($home->getContent())->query('//section[contains(@class,"home-achievements")]//li[contains(@class,"public-achievement-place")]')->length)->toBe(0);
     $this->get(publicPmbUrl())->assertOk()->assertSee($names[3])->assertSee('Program Studi')->assertSee('4')->assertDontSee('PRIVATE-CERTIFICATE')->assertDontSee('PRIVATE-ACHIEVEMENT-NOTE');
     $this->get(route('achievements.index'))->assertRedirect(route('login'));
 });
@@ -100,7 +103,12 @@ it('does not reuse authenticated student-name publication as public consent and 
     $student->forceFill(['name' => 'PRIVATE-STUDENT-NAME', 'study_program' => 'PRIVATE-PROGRAM'])->save();
     publicBoardRecord($student, $admin);
     foreach ([route('home'), publicPmbUrl()] as $url) {
-        $this->get($url)->assertOk()->assertSee('Peserta Peringkat 1')->assertDontSee($student->name)->assertDontSee($student->nim)->assertDontSee($student->email)->assertDontSee('PRIVATE-PROGRAM')->assertDontSee('PRIVATE-CERTIFICATE')->assertDontSee('PRIVATE-ACHIEVEMENT-NOTE');
+        $response = $this->get($url)->assertOk()->assertDontSee($student->name)->assertDontSee($student->nim)->assertDontSee($student->email)->assertDontSee('PRIVATE-PROGRAM')->assertDontSee('PRIVATE-CERTIFICATE')->assertDontSee('PRIVATE-ACHIEVEMENT-NOTE');
+        if ($url === route('home')) {
+            $response->assertDontSee('Peserta Peringkat 1')->assertSee('Lihat Prestasi Mahasiswa');
+        } else {
+            $response->assertSee('Peserta Peringkat 1');
+        }
     }
     $projection = app(AchievementLeaderboard::class)->forPublic();
     expect(array_keys($projection['top'][0]))->toBe(['name', 'study_program', 'points_cents', 'achievements', 'position'])->and($projection['top'][0]['study_program'])->toBeNull()
@@ -167,7 +175,7 @@ it('prepares the board when a policy is unapproved while still labelling real ve
     $data = app(AchievementLeaderboard::class)->forPublic();
     expect($data['ready'])->toBeFalse()->and($data['top'])->toBe([])->and($data['rows'])->toBeNull()->and($data['stats']['total'])->toBe(1);
     $this->get(publicPmbUrl())->assertOk()->assertSee('Pemeringkatan belum tersedia.');
-    $this->get(route('home'))->assertOk()->assertSee('Pemeringkatan belum tersedia.');
+    $this->get(route('home'))->assertOk()->assertSee('Lihat Prestasi Mahasiswa')->assertDontSee('Pemeringkatan belum tersedia.');
 });
 
 it('refreshes public points immediately after reopening archiving reverification and policy recalculation without stale cache', function () {
@@ -270,8 +278,8 @@ it('adapts the shared showcase to real participant counts and omits a duplicate 
     }
     foreach ([publicPmbUrl(), route('home')] as $url) {
         $dom = publicBoardDom($this->get($url)->assertOk()->getContent());
-        expect($dom->query('//ol[contains(@class,"public-achievement-podium")]/li')->length)->toBe(min(3, $count));
-        expect($dom->query('//ol[contains(@class,"has-'.min(3, $count).'")]')->length)->toBe(1);
+        expect($dom->query('//ol[contains(@class,"public-achievement-podium")]/li')->length)->toBe($url === route('home') ? 0 : min(3, $count));
+        expect($dom->query('//ol[contains(@class,"has-'.min(3, $count).'")]')->length)->toBe($url === route('home') ? 0 : 1);
         expect($dom->query('//div[contains(@class,"public-achievement-table")]')->length)->toBe($count > 3 && $url === publicPmbUrl() ? 1 : 0);
     }
 })->with([1, 2, 3, 4]);

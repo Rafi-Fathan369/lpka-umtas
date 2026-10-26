@@ -3,8 +3,10 @@
 namespace App\Services\Submissions;
 
 use App\Models\ServiceType;
+use App\Models\Submission;
 use App\Models\SubmissionContactSetting;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 class SubmissionWhatsApp
 {
@@ -34,6 +36,33 @@ class SubmissionWhatsApp
                 $message .= "\nLayanan: ".preg_replace('/[\r\n\x00-\x1F\x7F]+/u', ' ', $service->name);
             }
         }
+
+        return $this->link($contact->getAttribute('phone'), $message);
+    }
+
+    public function forSubmission(User $actor, Submission $submission): ?string
+    {
+        if (! Gate::forUser($actor)->allows('view', $submission) || $submission->confidential()) {
+            return null;
+        }
+        $contact = $this->activeContact();
+        if (! $contact) {
+            return null;
+        }
+        if ($actor->hasRole('mahasiswa')) {
+            if ($submission->status === 'DRAFT' && ! $submission->files()->exists()) {
+                return null;
+            }
+            $message = "Assalamu'alaikum Admin LPKA UMTAS, saya sudah mengunggah dokumen pengajuan melalui website.\nNama: ".$actor->name;
+        } else {
+            $decision = $submission->approvals()->where('approver_id', $actor->id)->latest('id')->first();
+            if (! $actor->hasAnyRole(['super_admin', 'kepala_bagian', 'kepala_lpka']) || ! $decision) {
+                return null;
+            }
+            $label = ['approved' => 'Disetujui pada tahap saya', 'revision_requested' => 'Perlu revisi', 'rejected' => 'Ditolak'][$decision->decision] ?? 'Diperiksa';
+            $message = "Assalamu'alaikum Admin LPKA UMTAS, saya sudah memeriksa pengajuan.\nKeputusan: ".$label;
+        }
+        $message .= "\nLayanan: ".$submission->serviceType->name."\nNomor pengajuan: ".$submission->tracking_code."\nSilakan periksa detail di website LPKA untuk tindak lanjut. Terima kasih.";
 
         return $this->link($contact->getAttribute('phone'), $message);
     }

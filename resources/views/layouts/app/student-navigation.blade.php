@@ -1,8 +1,18 @@
-<flux:sidebar.nav aria-label="Menu mahasiswa">
-    @can('viewDashboard', \App\Models\User::class)<flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" :aria-current="request()->routeIs('dashboard') ? 'page' : null" wire:navigate>Dashboard</flux:sidebar.item>@endcan
-    @can('viewAny', \App\Models\Achievement::class)<flux:sidebar.item icon="trophy" :href="route('achievements.index')" :current="request()->routeIs('achievements.*')" :aria-current="request()->routeIs('achievements.*') ? 'page' : null" wire:navigate>Prestasi Mandiri</flux:sidebar.item>@endcan
-    @can('viewStudentServices', \App\Models\User::class)<flux:sidebar.item icon="squares-2x2" :href="route('student-services.index')" :current="request()->routeIs('student-services.*', 'submissions.*')" :aria-current="request()->routeIs('student-services.*', 'submissions.*') ? 'page' : null" wire:navigate>Layanan LPKA</flux:sidebar.item>@endcan
-    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" :aria-current="request()->routeIs('notifications.*') ? 'page' : null" wire:navigate>Notifikasi @if($unreadCount)<span class="ms-auto text-xs">({{ $unreadCount }})</span>@endif</flux:sidebar.item>
-    @can('useAi')<flux:sidebar.item icon="chat-bubble-left-right" :href="route('ai.assistant')" :current="request()->routeIs('ai.assistant')" :aria-current="request()->routeIs('ai.assistant') ? 'page' : null" wire:navigate>Bantuan AI</flux:sidebar.item>@endcan
-    <flux:sidebar.item icon="user" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" :aria-current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit') ? 'page' : null" wire:navigate>Pengaturan Akun</flux:sidebar.item>
-</flux:sidebar.nav>
+@php
+    $applicationsActive = request()->routeIs('submissions.*') || (request()->routeIs('student-services.index') && request('tab') === 'applications');
+    $catalogueActive = request()->routeIs('student-services.*') && !$applicationsActive;
+@endphp
+<nav class="workspace-sidebar-nav admin-sidebar-nav" aria-label="Menu mahasiswa" data-workspace-navigation>
+    <div class="workspace-nav-section">
+        <p class="workspace-nav-label">Ruang mahasiswa</p>
+        @can('viewDashboard', \App\Models\User::class)<a class="admin-nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif wire:navigate><x-sidebar-icon name="home"/><span>Dashboard</span></a>@endcan
+        @can('viewStudentServices', \App\Models\User::class)<a class="admin-nav-link" href="{{ route('student-services.index') }}" @if($catalogueActive) aria-current="page" @endif wire:navigate><x-sidebar-icon name="grid"/><span>Layanan LPKA</span></a>@endcan
+        @can('viewAny', \App\Models\Submission::class)<a class="admin-nav-link" href="{{ route('student-services.index', ['tab' => 'applications']) }}" @if($applicationsActive) aria-current="page" @endif wire:navigate><x-sidebar-icon name="files"/><span>Pengajuan Saya</span></a>@endcan
+        @can('viewAny', \App\Models\Achievement::class)<a class="admin-nav-link" href="{{ route('achievements.index') }}" @if(request()->routeIs('achievements.*')) aria-current="page" @endif wire:navigate><x-sidebar-icon name="trophy"/><span>Prestasi Mandiri</span></a>@endcan
+    </div>
+    <div class="workspace-nav-section">
+        <p class="workspace-nav-label">Akun & Bantuan</p>
+        @can('useAi')<a class="admin-nav-link" href="{{ route('ai.assistant') }}" @if(request()->routeIs('ai.assistant')) aria-current="page" @endif wire:navigate><x-sidebar-icon name="comment"/><span>Bantuan AI</span></a>@endcan
+        <a class="admin-nav-link" href="{{ route('profile.edit') }}" @if(request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')) aria-current="page" @endif wire:navigate><x-sidebar-icon name="user"/><span>Pengaturan Akun</span></a>
+    </div>
+</nav>

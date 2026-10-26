@@ -32,7 +32,7 @@ it('retains the achievement overview with exactly two hero actions and the order
     foreach ($links as $link) {
         $urls[] = $link->getAttribute('href');
     }
-    expect($urls)->toBe(array_map(fn ($name) => route($name), ['dashboard', 'achievements.index', 'student-services.index', 'notifications.index', 'ai.assistant', 'profile.edit']));
+    expect($urls)->toBe([route('dashboard'), route('student-services.index'), route('student-services.index', ['tab' => 'applications']), route('achievements.index'), route('ai.assistant'), route('profile.edit')]);
     $this->get(route('student-services.index'))->assertOk();
     $this->get(route('achievements.create'))->assertOk();
     $this->get(route('achievements.index'))->assertOk();

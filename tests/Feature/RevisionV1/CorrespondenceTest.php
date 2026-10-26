@@ -236,11 +236,11 @@ test('staff inbox detail PDF and former generic routes enforce current recipient
     [$letter] = r5Letter();
     $root = $letter->submission;
     $file = $root->files->sole();
-    $this->get(route('correspondence.index'))->assertRedirect(route('login'));
+    $this->get(route('correspondence.index', ['tab' => 'incoming']))->assertRedirect(route('login'));
     $student = User::factory()->create()->assignRole('mahasiswa')->givePermissionTo('view-submission', 'verify-submission');
-    $this->actingAs($student)->get(route('correspondence.index'))->assertForbidden();
+    $this->actingAs($student)->get(route('correspondence.index', ['tab' => 'incoming']))->assertForbidden();
     $this->get(route('submissions.files.download', $file))->assertForbidden();
-    $this->actingAs($this->admin)->get(route('correspondence.index'))->assertOk()->assertSee($root->tracking_code);
+    $this->actingAs($this->admin)->get(route('correspondence.index', ['tab' => 'incoming']))->assertOk()->assertSee($root->tracking_code);
     $this->get(route('correspondence.show', $letter))->assertOk()->assertSee('Perihal privat');
     $this->get(route('submissions.files.download', $file))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     $this->get(route('submissions.show', $root))->assertRedirect(route('correspondence.show', $letter));
@@ -254,7 +254,7 @@ test('staff inbox detail PDF and former generic routes enforce current recipient
     foreach ([route('correspondence.show', $letter), route('submissions.show', $root), route('submissions.history', $root), route('submissions.files.download', $file)] as $url) {
         $this->get($url)->assertForbidden();
     }
-    $this->get(route('correspondence.index'))->assertOk()->assertDontSee($root->tracking_code);
+    $this->get(route('correspondence.index', ['tab' => 'incoming']))->assertOk()->assertDontSee($root->tracking_code);
     expect(app(SubmissionAccessQuery::class)->visibleTo($this->head)->pluck('id')->all())->not->toContain($root->id);
     $this->actingAs($other)->get(route('correspondence.show', $letter))->assertOk()->assertSee('Catatan penerima baru')->assertDontSee('Disposisi privat');
     $this->actingAs($this->admin)->get(route('correspondence.show', $letter))->assertOk()->assertSee('Disposisi privat')->assertSee('Catatan penerima baru');
@@ -459,10 +459,10 @@ test('correspondence filters paginate escape wildcard input and never widen scop
     for ($i = 0; $i < 22; $i++) {
         r5Letter(['subject' => 'Paged '.$i]);
     }
-    $this->actingAs($this->admin)->get(route('correspondence.index'))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 22 && $rows->count() === 20);
-    $this->get(route('correspondence.index', ['q' => '%']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 0);
-    $this->get(route('correspondence.index', ['from' => '2026-10-08', 'to' => '2026-10-08', 'status' => 'SUBMITTED']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 22);
-    $this->actingAs($this->head)->get(route('correspondence.index', ['q' => 'Paged']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 0);
+    $this->actingAs($this->admin)->get(route('correspondence.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 22 && $rows->count() === 20);
+    $this->get(route('correspondence.index', ['tab' => 'incoming', 'q' => '%']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 0);
+    $this->get(route('correspondence.index', ['tab' => 'incoming', 'from' => '2026-10-08', 'to' => '2026-10-08', 'status' => 'SUBMITTED']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 22);
+    $this->actingAs($this->head)->get(route('correspondence.index', ['tab' => 'incoming', 'q' => 'Paged']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 0);
 });
 
 test('namespace path tampering is rejected even for an authorized administrator', function () {
@@ -525,7 +525,7 @@ test('inactive or mixed administrator cannot gain inbox permissions from generic
 })->with(['inactive', 'student', 'head', 'permission', 'unverified']);
 
 test('invalid internal category dates and negative pagination fail validation', function (array $filters, string $field) {
-    $this->actingAs($this->admin)->getJson(route('correspondence.index', $filters))->assertUnprocessable()->assertJsonValidationErrors($field);
+    $this->actingAs($this->admin)->getJson(route('correspondence.index', $filters + ['tab' => 'incoming']))->assertUnprocessable()->assertJsonValidationErrors($field);
 })->with([[['category' => 'UNKNOWN'], 'category'], [['status' => 'CUSTOM'], 'status'], [['from' => '2026-02-29'], 'from'], [['from' => '2026-10-08', 'to' => '2026-10-07'], 'to'], [['page' => 0], 'page']]);
 
 test('audit metadata is non identifying and preserved immutable history includes every human action', function () {
@@ -569,7 +569,7 @@ test('correspondence list avoids per record relationship queries', function () {
             $queries[] = $query->sql;
         }
     });
-    $this->actingAs($this->head->fresh())->get(route('correspondence.index'))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 21 && $rows->count() === 20);
+    $this->actingAs($this->head->fresh())->get(route('correspondence.index', ['tab' => 'incoming']))->assertOk()->assertViewHas('submissions', fn ($rows) => $rows->total() === 21 && $rows->count() === 20);
     expect(count($queries))->toBeLessThanOrEqual(5);
 });
 

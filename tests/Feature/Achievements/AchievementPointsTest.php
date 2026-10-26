@@ -295,6 +295,8 @@ it('shows duplicate warnings without deletion and keeps student warnings scoped 
 });
 
 it('renders personal-only metrics and role dashboards without reviving proposal or LPJ links', function () {
+    $admin = achievementActor('super_admin');
+    pointYear($admin, pointPolicy($admin));
     $owner = achievementActor('mahasiswa');
     $other = achievementActor('mahasiswa');
     datedAchievement($owner, ['competition' => 'Prestasi Saya Saja']);
@@ -302,7 +304,12 @@ it('renders personal-only metrics and role dashboards without reviving proposal 
     $this->actingAs($owner)->get(route('achievements.index', ['tab' => 'analytics']))->assertOk()->assertSee('Ringkasan Prestasi Saya')->assertSee('Total Prestasi Saya')->assertDontSee('Privat Mahasiswa Lain')->assertDontSee('Mahasiswa unik');
     foreach (['super_admin', 'kepala_bagian', 'kepala_lpka'] as $role) {
         $actor = achievementActor($role);
-        $this->actingAs($actor)->get(route('dashboard'))->assertOk()->assertSee('Prestasi Menunggu Verifikasi')->assertSee('Privat Mahasiswa Lain');
+        $response = $this->actingAs($actor)->get(route('dashboard'))->assertOk()->assertSee('Prestasi berdasarkan tingkatan');
+        if ($role === 'kepala_lpka') {
+            $response->assertDontSee('Prestasi Menunggu Verifikasi')->assertDontSee('Privat Mahasiswa Lain');
+        } else {
+            $response->assertSee('Prestasi Menunggu Verifikasi')->assertSee('Privat Mahasiswa Lain');
+        }
     }
 });
 

@@ -1,0 +1,20 @@
+/* Compact role navigation shares the existing Flux shell and mobile drawer. */
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) { padding: .75rem; gap: .5rem; scrollbar-width: thin; scrollbar-color: #587494 #0b2d59; }
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) > * { flex-shrink: 0; }
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) .dashboard-brand { gap: .65rem; }
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) .dashboard-brand img { width: 3rem; height: 3rem; }
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) .dashboard-brand strong { font-family: var(--font-sans); font-size: 1rem; letter-spacing: 0; }
+.dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) .dashboard-context { margin: 0 .5rem .25rem; padding: .5rem 0 .75rem; }
+.workspace-sidebar-nav { gap: .65rem; }
+.workspace-nav-section { display: grid; gap: .2rem; min-width: 0; }
+.workspace-nav-label { padding: .6rem .75rem .2rem; color: #b8cbe1; font-size: .65rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.workspace-sidebar-nav .admin-nav-link { padding: .65rem .75rem; min-height: 44px; font-size: .875rem; }
+.workspace-sidebar-nav .admin-nav-link > svg { flex-shrink: 0; }
+.workspace-account-link { margin-top: .3rem; }
+.workspace-sidebar-footer { margin: .5rem .5rem 0; padding-top: .75rem; border-top: 1px solid #365578; }
+.dashboard-app [data-flux-sidebar] .workspace-sidebar-footer .website-return-link { min-height: 44px; padding: .5rem .25rem; border: 0; border-radius: 6px; font-size: .8125rem; font-weight: 500; color: #d5e2f2; }
+.dashboard-notification-bell[aria-current="page"] { background: rgb(100 140 180 / 14%); box-shadow: inset 0 -2px #ddaf32; }
+@media (max-width: 1023px) {
+    .dashboard-app [data-flux-sidebar]:has([data-workspace-navigation]) { width: min(17rem, calc(100vw - 1.5rem)); }
+    .workspace-sidebar-nav .admin-nav-link { min-height: 46px; }
+}

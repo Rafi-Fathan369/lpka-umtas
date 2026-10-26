@@ -18,10 +18,9 @@
                     <strong>{{ $navigationRoleLabel }}</strong>
                     @if($navigationRole === 'kepala_bagian')<p>{{ auth()->user()->division?->name }}</p>@else<p>Ruang kerja LPKA UMTAS</p>@endif
                 </div>
-                @if(!in_array($navigationRole, ['super_admin', 'mahasiswa'], true))<div class="px-3"><x-website-return-link /></div>@endif
                 @include('layouts.app.navigation')
                 <flux:spacer />
-                @if($navigationRole === 'mahasiswa')<div class="student-sidebar-return px-3"><x-website-return-link /></div>@endif
+                @if($navigationRole !== 'super_admin')<div class="workspace-sidebar-footer {{ $navigationRole === 'mahasiswa' ? 'student-sidebar-return' : '' }}"><x-website-return-link /></div>@endif
                 @if($navigationRole === 'super_admin')
                     <div class="admin-sidebar-footer"><button type="button" class="premium-sidebar-toggle hidden lg:flex" data-premium-collapse aria-expanded="true" aria-label="Ciutkan sidebar"><x-sidebar-icon name="chevron"/><span>Ciutkan sidebar</span></button><a href="{{ route('home') }}" class="admin-nav-link" data-website-return><x-sidebar-icon name="external"/><span>Kembali ke Website</span></a></div>
                 @endif
@@ -32,7 +31,7 @@
                     <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Buka navigasi dashboard" aria-controls="dashboard-sidebar" aria-expanded="false" />
                     <div class="dashboard-header-title"><a class="dashboard-header-identity" href="{{ route('dashboard') }}" wire:navigate>LPKA UMTAS</a><strong>{{ $title ?? 'Dashboard' }}</strong><span>LPKA UMTAS · {{ $navigationRoleLabel }}</span></div>
                     <flux:spacer />
-                    <a href="{{ route('notifications.index') }}" class="dashboard-notification-bell" aria-label="Notifikasi{{ $unreadCount ? ', '.$unreadCount.' belum dibaca' : '' }}" wire:navigate><x-sidebar-icon name="bell"/>@if($unreadCount)<span class="dashboard-notification-count" aria-hidden="true">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>@endif</a>
+                    <a href="{{ route('notifications.index') }}" class="dashboard-notification-bell" aria-label="Notifikasi{{ $unreadCount ? ', '.$unreadCount.' belum dibaca' : '' }}" @if(request()->routeIs('notifications.*')) aria-current="page" @endif wire:navigate><x-sidebar-icon name="bell"/>@if($unreadCount)<span class="dashboard-notification-count" aria-hidden="true">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>@endif</a>
                     <div class="dashboard-mobile-account lg:hidden">
                         <flux:dropdown position="bottom" align="end">
                             <flux:profile :initials="auth()->user()->initials()" :chevron="false" aria-label="Menu akun" />

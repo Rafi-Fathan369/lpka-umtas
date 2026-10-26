@@ -25,7 +25,7 @@
 .dashboard-shell > [data-flux-sidebar] {
     grid-area: auto; grid-column: 1; grid-row: 1;
     position: sticky; top: 0; align-self: start;
-    height: 100dvh; max-height: 100dvh; overflow-y: auto; overscroll-behavior-y: contain;
+    height: 100dvh; max-height: 100dvh; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain;
     translate: none;
 }
 .dashboard-shell > [data-flux-sidebar-backdrop] { z-index: 19; }
@@ -117,7 +117,7 @@
 .dashboard-page summary { min-height: 44px; padding-block: .5rem; cursor: pointer; }
 .dashboard-page details[open] > summary { margin-bottom: 1rem; }
 .dashboard-page nav[aria-label] > a { display: inline-flex; align-items: center; min-height: 44px; }
-.dashboard-page nav[aria-label] > a[aria-current=page] { color: var(--workspace-blue); border-bottom: 2px solid #ddaf32; font-weight: 600; }
+.dashboard-page nav[aria-label]:not(.submission-hub-tabs) > a[aria-current=page] { color: var(--workspace-blue); border-bottom: 2px solid #ddaf32; font-weight: 600; }
 .dashboard-app [data-flux-menu] { max-width: min(24rem, calc(100vw - 2rem)); }
 .dashboard-app [data-flux-menu] [data-flux-menu-item], .dashboard-topbar [data-flux-profile], .dashboard-topbar [data-flux-sidebar-toggle] { min-height: 44px; }
 .dashboard-app [data-flux-modal] { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }

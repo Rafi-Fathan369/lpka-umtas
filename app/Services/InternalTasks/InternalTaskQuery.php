@@ -60,6 +60,14 @@ class InternalTaskQuery
         if (! empty($filters['title'])) {
             $query->whereHas('task', fn (Builder $q) => $q->whereRaw("title LIKE ? ESCAPE '!'", [$this->pattern($filters['title'])]));
         }
+        if (! empty($filters['q'])) {
+            $pattern = $this->pattern($filters['q']);
+            $query->whereHas('task', fn (Builder $task) => $task->whereRaw("title LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("destination_office LIKE ? ESCAPE '!'", [$pattern]));
+        }
+        if (($filters['status'] ?? '') === 'APPROVED') {
+            $query->whereRaw('1=0');
+        }
 
         return $query->with(['task.issuer:id,name', 'task.assignee:id,name', 'approvedFile'])->latest('id')->paginate(20, ['*'], 'outgoing_page')->withQueryString();
     }

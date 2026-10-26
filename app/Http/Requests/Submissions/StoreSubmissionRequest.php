@@ -6,6 +6,7 @@ use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Submissions\RequirementUploadValidator;
+use App\Services\Submissions\SubmissionLetterTypes;
 use App\Services\Submissions\SubmissionProfileRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -26,6 +27,8 @@ class StoreSubmissionRequest extends FormRequest
     {
         $guest = $this->routeIs('guest-submissions.store');
         $rules = [
+            'letter_type' => ['nullable', 'string', 'max:30'],
+            'requires_letter_type' => ['prohibited'],
             'service_type_id' => ['required', 'integer', Rule::exists('service_types', 'id')],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
@@ -63,6 +66,7 @@ class StoreSubmissionRequest extends FormRequest
                 return;
             }
             try {
+                app(SubmissionLetterTypes::class)->metadata($service->collect_letter_type, $this->only('letter_type'), $this->routeIs('guest-submissions.store') || $this->input('intent') === 'submit');
                 app(SubmissionProfileRules::class)->metadata($service->form_profile, $this->validatedMetadata(), $this->user() instanceof User ? $this->user() : null, $this->input('intent') === 'submit');
                 app(RequirementUploadValidator::class)->validate($service, $this->uploads(), $this->routeIs('guest-submissions.store') || $this->input('intent') === 'submit');
             } catch (ValidationException $e) {
@@ -91,6 +95,6 @@ class StoreSubmissionRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['required' => ':attribute wajib diisi.', 'prohibited' => ':attribute tidak dapat ditentukan melalui formulir ini.', 'email' => 'Alamat email tidak valid.', 'max' => ':attribute maksimal :max karakter.', 'files.*.file' => 'Dokumen harus berupa berkas yang valid.'];
+        return ['required' => ':attribute wajib diisi.', 'prohibited' => ':attribute tidak dapat ditentukan melalui formulir ini.', 'email' => 'Alamat email tidak valid.', 'max' => ':attribute maksimal :max karakter.', 'files.*.file' => 'Dokumen harus berupa berkas yang valid.', 'files.*.uploaded' => 'Dokumen gagal diunggah ke server. Pilih ulang berkas dan coba lagi. Jika tetap gagal, hubungi Admin LPKA.'];
     }
 }

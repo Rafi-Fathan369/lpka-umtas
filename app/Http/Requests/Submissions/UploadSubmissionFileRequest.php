@@ -23,6 +23,6 @@ class UploadSubmissionFileRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['required' => ':attribute wajib diisi.', 'file.file' => 'Dokumen harus berupa berkas yang valid.'];
+        return ['required' => ':attribute wajib diisi.', 'file.file' => 'Dokumen harus berupa berkas yang valid.', 'file.uploaded' => 'Dokumen gagal diunggah ke server. Pilih ulang berkas dan coba lagi. Jika tetap gagal, hubungi Admin LPKA.'];
     }
 }

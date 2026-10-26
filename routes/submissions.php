@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdministrativeArchive\AdministrativeArchiveController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Submissions\DocumentReviewController;
 use App\Http\Controllers\Submissions\GuestSubmissionController;
 use App\Http\Controllers\Submissions\SubmissionController;
 use App\Http\Controllers\Submissions\SubmissionCoordinationController;
@@ -25,6 +26,11 @@ Route::middleware(['auth', 'verified', PrivateSubmissionResponse::class])->prefi
     Route::get('/', [SubmissionController::class, 'index'])->name('index');
     Route::get('/buat', [SubmissionController::class, 'create'])->name('create');
     Route::post('/', [SubmissionController::class, 'store'])->middleware('throttle:submission-write')->name('store');
+    Route::get('/salinan/{endorsement}', [DocumentReviewController::class, 'download'])->name('endorsed.download');
+    Route::get('/{submission}/pemeriksaan-pdf/{file}', [DocumentReviewController::class, 'show'])->name('document-review');
+    Route::get('/{submission}/pemeriksaan-pdf/{file}/sumber', [DocumentReviewController::class, 'source'])->name('document-review.source');
+    Route::post('/{submission}/pemeriksaan-pdf/{file}', [DocumentReviewController::class, 'store'])->middleware('throttle:workflow-decision')->name('document-review.store');
+    Route::post('/{submission}/pemeriksaan-pdf/{file}/pengesahan', [DocumentReviewController::class, 'endorse'])->middleware('throttle:workflow-decision')->name('document-review.endorse');
     Route::get('/dokumen/{file}', [SubmissionFileController::class, 'download'])->name('files.download');
     Route::get('/dokumen-terbit/{output}', [SubmissionOutputController::class, 'download'])->name('outputs.download');
     Route::put('/dokumen-terbit/{output}/rilis', [SubmissionOutputController::class, 'release'])->middleware('throttle:submission-write')->name('outputs.release');

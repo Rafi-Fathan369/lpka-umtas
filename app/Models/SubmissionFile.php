@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -46,5 +47,11 @@ class SubmissionFile extends Model
     public function serviceRequirement(): BelongsTo
     {
         return $this->belongsTo(ServiceRequirement::class);
+    }
+
+    /** @return HasOne<SubmissionDocumentEndorsement, $this> */
+    public function latestEndorsement(): HasOne
+    {
+        return $this->hasOne(SubmissionDocumentEndorsement::class)->latestOfMany();
     }
 }

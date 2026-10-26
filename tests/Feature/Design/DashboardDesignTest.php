@@ -56,7 +56,7 @@ test('dashboard chrome provides official branding semantic content and authorize
             ->and($dom->query($menus.'[@href="'.route('workflow.queue').'"]')->length)->toBe(0);
         $response->assertSee('Perjalanan Prestasimu')->assertSee('Prestasi Terbaru')->assertDontSee('Layanan dan tindak lanjut')->assertDontSee('Riwayat pengajuan');
     } else {
-        $response->assertSee($role === 'super_admin' ? 'Kelola Prestasi Mahasiswa' : 'Ruang kerja operasional');
+        $response->assertSee('data-analytics-dashboard', false)->assertSee('Distribusi status')->assertSee('Perlu tindakan');
         if ($role !== 'super_admin') {
             expect($dom->query($menus.'[@href="'.route('services.index').'"]')->length)->toBe(0)
                 ->and($dom->query($menus.'[@href="'.route('public-content.index', 'news').'"]')->length)->toBe(0);

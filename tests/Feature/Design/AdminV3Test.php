@@ -12,7 +12,7 @@ use App\Models\Submission;
 use App\Models\SubmissionFile;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
-use App\Services\Dashboards\DashboardQuery;
+use App\Services\Dashboards\AdminOverviewQuery;
 use App\Services\ServiceMaster\ServiceManagementQuery;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -40,12 +40,12 @@ test('admin overview uses real totals readiness and own tasks without broadening
     $service = ServiceType::factory()->create();
     ServiceWorkflowStep::factory()->for($service)->create();
     Submission::factory()->create(['service_type_id' => $service->id, 'division_id' => $service->division_id, 'status' => 'COMPLETED']);
-    $data = app(DashboardQuery::class)->forUser($admin);
-    expect($data['adminOverview']['active_services'])->toBe(1)->and($data['adminOverview']['users'])->toBe(User::count());
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('PERLU TINDAKAN')->assertSee('Pengguna terdaftar')->assertSee('Menunggu pemeriksaan Anda');
+    $data = app(AdminOverviewQuery::class)->execute($admin);
+    expect($data['active_services'])->toBe(1)->and($data['users'])->toBe(User::count());
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Perlu tindakan')->assertSee('Total pengajuan')->assertDontSee('Pengguna terdaftar');
     $admin->roles->first()->revokePermissionTo(['manage-users', 'manage-services']);
-    $data = app(DashboardQuery::class)->forUser($admin->fresh());
-    expect($data['adminOverview']['active_services'])->toBeNull()->and($data['adminOverview']['users'])->toBeNull();
+    $data = app(AdminOverviewQuery::class)->execute($admin->fresh());
+    expect($data['active_services'])->toBeNull()->and($data['users'])->toBeNull();
 });
 
 test('service summary and filters follow existing readiness and preserve stored configuration', function () {

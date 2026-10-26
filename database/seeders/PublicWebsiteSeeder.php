@@ -19,6 +19,8 @@ class PublicWebsiteSeeder extends Seeder
         PublicSiteSetting::firstOrCreate(['key' => 'institution'], [
             'institution_name' => 'Lembaga Pengembangan Kemahasiswaan dan Alumni',
             'short_description' => 'Layanan pengajuan, pembinaan kemahasiswaan, kewirausahaan, konseling, dan alumni Universitas Muhammadiyah Tasikmalaya.',
+            'greeting_position' => 'Kepala Lembaga Pengembangan Kemahasiswaan dan Alumni (LPKA)',
+            'greeting_content' => trim(file_get_contents(__DIR__.'/content/sambutan-kepala-lpka.txt')),
         ]);
         $pages = [
             'tentang-lpka' => ['Tentang LPKA', 'Lembaga Pengembangan Kemahasiswaan dan Alumni (LPKA) merupakan lembaga di Universitas Muhammadiyah Tasikmalaya. Informasi layanan dikelompokkan dalam Bagian Penalaran, Minat dan Bakat; Kewirausahaan dan Inkubator Bisnis; serta Konseling dan Alumni.'],

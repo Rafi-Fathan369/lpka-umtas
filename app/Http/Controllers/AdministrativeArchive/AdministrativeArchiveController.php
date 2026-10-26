@@ -24,11 +24,15 @@ class AdministrativeArchiveController extends Controller
         abort_unless($actor instanceof User, 403);
 
         $filters = $request->validated();
+        $canSubmissions = Gate::allows('viewAny', AdministrativeDocumentEntry::class);
+        $canOutgoing = Gate::allows('viewAny', InternalTask::class);
+        $tab = $filters['tab'] ?? (($filters['kind'] ?? '') === 'SURAT_KELUAR' || ! $canSubmissions ? 'outgoing' : 'submissions');
+        abort_unless($tab === 'outgoing' ? $canOutgoing : $canSubmissions, 403);
         $data = Gate::allows('viewAny', AdministrativeDocumentEntry::class) ? $query->execute($actor, $filters)
             : ['entries' => new LengthAwarePaginator([], 0, 20), 'ormawas' => collect(), 'divisions' => collect(), 'filters' => $filters];
         $data['outgoing'] = Gate::allows('viewAny', InternalTask::class) ? app(InternalTaskQuery::class)->outgoing($actor, $filters) : null;
 
-        return view('administrative-archive.index', $data);
+        return view('administrative-archive.index', $data + compact('tab', 'canSubmissions', 'canOutgoing'));
     }
 
     public function update(SaveArchiveEntryRequest $request, AdministrativeDocumentEntry $entry, SetAdministrativeEntryActiveAction $action): RedirectResponse

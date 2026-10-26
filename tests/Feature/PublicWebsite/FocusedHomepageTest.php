@@ -10,6 +10,7 @@ use App\Services\PublicWebsite\HomepageCalendar;
 use Database\Seeders\DivisionSeeder;
 use Database\Seeders\PublicWebsiteSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -18,14 +19,19 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2028, 2, 27)->setTime(12, 0));
 });
 
-test('focused homepage adds the achievement highlight while keeping core sections and inner catalogue destinations', function () {
+test('focused homepage puts the greeting after the hero and omits the quick access strip', function () {
     $service = ServiceType::factory()->create(['name' => 'Catalogue only service']);
     $ormawa = Ormawa::factory()->create(['name' => 'Directory only organization', 'is_active' => true]);
-    $response = $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="hero-heading"', 'greeting-empty-heading', 'id="home-achievements-heading"', 'id="news-heading"', 'id="agenda-heading"'], false)
+    $response = $this->get(route('home'))->assertOk()->assertSeeInOrder(['id="hero-heading"', 'greeting-empty-heading', 'id="news-heading"', 'id="agenda-heading"', 'id="home-achievements-heading"'], false)
+        ->assertDontSee('home-quick-access')->assertDontSee('Akses cepat mahasiswa')->assertDontSee('Katalog dan formulir layanan')
         ->assertDontSee('Catalogue only service')->assertDontSee('Directory only organization')->assertDontSee('home-overview')->assertDontSee('home-division-grid')->assertDontSee('home-highlights-grid');
     $document = new DOMDocument;
     $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-    expect((new DOMXPath($document))->query('//div[contains(@class,"home-focused")]//section')->length)->toBe(5);
+    $dom = new DOMXPath($document);
+    expect($dom->query('//div[contains(@class,"home-focused")]//section')->length)->toBe(5);
+    foreach (['public.services', 'public.faq', 'public.contact'] as $route) {
+        $this->get(route($route))->assertOk();
+    }
     $this->get(route('public.service', $service->slug))->assertOk();
     $this->get(route('public.ormawa', $ormawa->slug))->assertOk();
 });
@@ -35,12 +41,41 @@ test('greeting is a short excerpt with an authorized-by-publication full inner p
     $photo = Storage::disk('public_media')->putFileAs('media', UploadedFile::fake()->image('head.jpg'), 'head.jpg');
     $body = str_repeat('Sambutan resmi mahasiswa dan alumni. ', 20).'PENUTUP-SAMBUTAN <script>unsafe()</script>';
     $setting->update(['greeting_name' => 'Nama resmi Kepala', 'greeting_position' => 'Kepala LPKA', 'greeting_content' => $body, 'greeting_is_active' => true, 'greeting_photo' => $photo, 'greeting_photo_alt' => 'Foto resmi']);
-    $this->get(route('home'))->assertOk()->assertSee('Nama resmi Kepala')->assertSee('Foto resmi')->assertSee(route('public.greeting'), false)
+    $response = $this->get(route('home'))->assertOk()->assertSee('Nama resmi Kepala')->assertSee('Foto resmi')->assertSee(route('public.greeting'), false)->assertSee('Baca Selengkapnya')
         ->assertDontSee('PENUTUP-SAMBUTAN')->assertDontSee('home-greeting-full');
+    $document = new DOMDocument;
+    $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $dom = new DOMXPath($document);
+    $prefix = '//section[contains(@class,"home-greeting--with-photo")]';
+    expect($dom->query($prefix.'/figure[contains(@class,"home-greeting-portrait")]/img')->length)->toBe(1)
+        ->and($dom->query($prefix.'/div[contains(@class,"home-greeting-body")]//h2')->length)->toBe(1)
+        ->and($dom->query($prefix.'/div[contains(@class,"home-greeting-body")]//p[contains(@class,"home-greeting-name")]')->item(0)->textContent)->toBe('Nama resmi Kepala')
+        ->and($dom->query($prefix.'//figure//p')->length)->toBe(0);
     $this->get(route('public.greeting'))->assertOk()->assertSee('PENUTUP-SAMBUTAN')->assertSee('&lt;script&gt;', false)->assertDontSee('<script>unsafe()', false)->assertSee(route('home'), false);
     $setting->update(['greeting_is_active' => false]);
     $this->get(route('public.greeting'))->assertNotFound();
     $this->get(route('home'))->assertOk()->assertDontSee('Nama resmi Kepala')->assertDontSee(route('public.greeting'), false);
+});
+
+test('published greeting without a usable photograph keeps a text layout and original escaped CMS identity', function () {
+    $setting = PublicSiteSetting::where('key', 'institution')->sole();
+    $setting->update(['greeting_name' => str_repeat('Nama Pejabat ', 10).'<script>bad()</script>', 'greeting_position' => 'Kepala LPKA UMTAS', 'greeting_content' => 'Sambutan resmi yang dipublikasikan.', 'greeting_is_active' => true, 'greeting_photo' => 'media/missing.jpg', 'greeting_photo_alt' => 'Foto resmi Kepala']);
+    $before = $setting->fresh()->getAttributes();
+    $this->get(route('home'))->assertOk()->assertSee('home-greeting--text')->assertSee('Nama Pejabat')->assertSee('&lt;script&gt;bad()&lt;/script&gt;', false)
+        ->assertDontSee('<script>bad()</script>', false)->assertDontSee('home-greeting-portrait')->assertDontSee('/gambar/greeting/', false)->assertSee('Sambutan resmi yang dipublikasikan.');
+    expect($setting->fresh()->getAttributes())->toBe($before);
+});
+
+test('homepage achievement teaser does not query or project rankings while retaining the existing public destination', function () {
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $response = $this->get(route('home'))->assertOk()->assertSee('Lihat Prestasi Mahasiswa')->assertDontSee('public-achievement-podium')->assertDontSee('name="academic_year_id"', false)->assertDontSee('Semester Ganjil');
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+    expect($response->viewData('publicAchievements'))->toBe(['visible' => true]);
+    foreach ($queries as $query) {
+        expect(strtolower($query['query']))->not->toContain('rank()', 'achievement_scores', 'achievement_participants');
+    }
 });
 
 test('news previews include only three published real thumbnails dates and escaped summaries with deterministic ties', function () {

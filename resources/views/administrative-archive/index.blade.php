@@ -1,35 +1,36 @@
 <x-layouts::app title="Arsip Administrasi">
-    <div class="dashboard-page av3-page mx-auto max-w-6xl space-y-6">
-        <header class="v4-archive-intro"><flux:icon.archive-box class="size-8" /><div><x-dashboard-heading>Arsip administrasi</x-dashboard-heading><p class="mt-2 text-sm">SK resmi dan dokumen persuratan dari pengajuan. Setiap baris merujuk versi berkas asli yang disimpan privat.</p></div></header>
+    <div class="dashboard-page av3-page archive-workspace mx-auto max-w-7xl space-y-6">
+        <header><x-dashboard-heading>Arsip Administrasi</x-dashboard-heading><p class="mt-2 text-sm">Temukan dokumen pengajuan, salinan bertanda tangan, dan surat keluar.</p></header>
         @include('service-master.feedback')
-        <form method="GET" class="v4-filter-panel grid gap-3 border-y border-zinc-200 py-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-zinc-700">
-            <flux:select name="kind" label="Jenis dokumen"><option value="">Semua jenis</option>@foreach (\App\Enums\AdministrativeDocumentKind::cases() as $kind)<option value="{{ $kind->value }}" @selected(($filters['kind'] ?? '') === $kind->value)>{{ $kind->label() }}</option>@endforeach</flux:select>
-            <flux:input name="year" type="number" label="Tahun dokumen" min="1900" max="9999" :value="$filters['year'] ?? ''" />
-            <flux:select name="division_id" label="Bagian pengajuan"><option value="">Semua dalam akses</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected(($filters['division_id'] ?? '') == $division->id)>{{ $division->code }} — {{ $division->name }}</option>@endforeach</flux:select>
-            <flux:select name="ormawa_id" label="ORMAWA"><option value="">Semua ORMAWA</option>@foreach ($ormawas as $ormawa)<option value="{{ $ormawa->id }}" @selected(($filters['ormawa_id'] ?? '') == $ormawa->id)>{{ $ormawa->name }}</option>@endforeach</flux:select>
-            <flux:input name="title" label="Judul / kegiatan" maxlength="100" :value="$filters['title'] ?? ''" />
-            <flux:input name="submitter" label="Nama pengaju" maxlength="100" :value="$filters['submitter'] ?? ''" />
-            <flux:select name="status" label="Status pengajuan"><option value="">Semua yang diarsipkan</option><option value="APPROVED" @selected(($filters['status'] ?? '') === 'APPROVED')>Proposal disetujui</option><option value="COMPLETED" @selected(($filters['status'] ?? '') === 'COMPLETED')>Selesai</option></flux:select>
-            <flux:select name="is_active" label="Status indeks"><option value="1" @selected(($filters['is_active'] ?? '1') == '1')>Aktif</option><option value="0" @selected(($filters['is_active'] ?? '1') == '0')>Nonaktif</option></flux:select>
-            <div class="flex items-end gap-3"><flux:button type="submit">Terapkan</flux:button><a class="text-sm underline" href="{{ route('administrative-archive.index') }}">Reset</a></div>
+        <nav class="submission-hub-tabs" aria-label="Jenis arsip">
+            @if($canSubmissions)<a href="{{ route('administrative-archive.index') }}" @if($tab === 'submissions') aria-current="page" @endif wire:navigate>Arsip Pengajuan</a>@endif
+            @if($canOutgoing)<a href="{{ route('administrative-archive.index', ['tab' => 'outgoing']) }}" @if($tab === 'outgoing') aria-current="page" @endif wire:navigate>Surat Keluar</a>@endif
+        </nav>
+        <form method="GET" action="{{ route('administrative-archive.index') }}" class="archive-filters" data-archive-tab="{{ $tab }}">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <div class="archive-filter-main">
+                <div class="archive-search"><flux:input name="q" :label="$tab === 'outgoing' ? 'Cari surat atau tujuan' : 'Cari judul, nama, atau nomor'" maxlength="100" :value="$filters['q'] ?? ($filters['title'] ?? '')" /></div>
+                @if($tab === 'submissions')<flux:select name="kind" label="Jenis dokumen"><option value="">Semua jenis</option>@foreach(\App\Enums\AdministrativeDocumentKind::cases() as $kind)@if($kind !== \App\Enums\AdministrativeDocumentKind::SURAT_KELUAR)<option value="{{ $kind->value }}" @selected(($filters['kind'] ?? '') === $kind->value)>{{ $kind->label() }}</option>@endif@endforeach</flux:select>@endif
+                <flux:input name="year" type="number" label="Tahun" min="1900" max="9999" :value="$filters['year'] ?? ''" />
+                <div class="archive-filter-actions"><flux:button type="submit" variant="primary">Cari arsip</flux:button><a class="av3-link" href="{{ route('administrative-archive.index', ['tab' => $tab]) }}">Reset</a></div>
+            </div>
+            @if($tab === 'submissions')
+                <details class="archive-more-filters" @if(collect($filters)->only(['division_id', 'ormawa_id', 'submitter', 'status'])->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty() || (isset($filters['is_active']) && !$filters['is_active'])) open @endif>
+                    <summary>Filter lainnya</summary>
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <flux:select name="division_id" label="Bagian"><option value="">Semua dalam akses</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected(($filters['division_id'] ?? '') == $division->id)>{{ $division->code }} ? {{ $division->name }}</option>@endforeach</flux:select>
+                        <flux:select name="ormawa_id" label="ORMAWA"><option value="">Semua ORMAWA</option>@foreach($ormawas as $ormawa)<option value="{{ $ormawa->id }}" @selected(($filters['ormawa_id'] ?? '') == $ormawa->id)>{{ $ormawa->name }}</option>@endforeach</flux:select>
+                        <flux:input name="submitter" label="Pemohon" maxlength="100" :value="$filters['submitter'] ?? ''" />
+                        <flux:select name="status" label="Status pengajuan"><option value="">Semua yang diarsipkan</option><option value="APPROVED" @selected(($filters['status'] ?? '') === 'APPROVED')>Disetujui</option><option value="COMPLETED" @selected(($filters['status'] ?? '') === 'COMPLETED')>Selesai</option></flux:select>
+                        <flux:select name="is_active" label="Tampilkan arsip"><option value="1" @selected(($filters['is_active'] ?? '1') == '1')>Aktif</option><option value="0" @selected(($filters['is_active'] ?? '1') == '0')>Disembunyikan</option></flux:select>
+                    </div>
+                </details>
+            @endif
         </form>
-        @include('administrative-archive.outgoing')
-        <p class="av3-muted">Filter bagian berlaku untuk arsip pengajuan. Surat keluar dari penugasan tidak memiliki bagian dan hanya terlihat oleh pemberi serta penerima tugas yang berwenang.</p>
-        <div class="min-w-0"><x-dashboard-table label="Arsip dokumen administratif"><table class="av3-table w-full text-left text-sm">
-            <thead><tr class="border-b"><th scope="col" class="py-3 pe-4">Dokumen / tanggal</th><th scope="col" class="pe-4">Kegiatan / pengaju</th><th scope="col" class="pe-4">Bagian / ORMAWA</th><th scope="col" class="pe-4">Versi</th><th scope="col">Tindakan</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">@forelse ($entries as $entry)
-                @php($file = $entry->sourceFile ?? $entry->outputFile)
-                <tr><td class="py-3 pe-4"><span class="v4-service-icon"><flux:icon.document-text class="size-5" /></span>{{ $entry->kind->label() }}<p>{{ $entry->document_date->format('d/m/Y') }}</p>@if ($entry->outputFile)<p>{{ $entry->outputFile->document_number }}</p>@endif</td>
-                    <td class="pe-4">{{ $entry->submission->title }}<p>{{ $entry->submission->submitter_label }}</p><p>@include('submissions.status', ['status' => $entry->submission->status])</p>
-                    </td>
-                    <td class="pe-4">{{ $entry->submission->division?->name ?? 'LPKA / tingkat lembaga' }}<p>{{ $entry->submission->ormawa?->name ?? 'Tanpa ORMAWA' }}</p></td>
-                    <td class="pe-4">{{ $file->version }} ({{ $file->is_current ? 'terkini' : 'sebelumnya' }})</td>
-                    <td class="space-y-2 py-3"><a class="av3-button av3-button-soft" href="{{ route('administrative-archive.download', $entry) }}">Unduh versi ini</a><a class="block underline" href="{{ route('submissions.show', $entry->submission) }}">Pengajuan sumber</a>
-                        @can('update', $entry)<form method="POST" action="{{ route('administrative-archive.update', $entry) }}" data-confirm-message="Ubah status indeks arsip administratif ini?" onsubmit="return confirm('Ubah status indeks arsip administratif ini?')">@csrf @method('PUT')<input type="hidden" name="is_active" value="{{ $entry->is_active ? '0' : '1' }}"><button type="submit" class="underline">{{ $entry->is_active ? 'Nonaktifkan indeks' : 'Aktifkan indeks' }}</button></form>@endcan
-                    </td>
-                </tr>@empty<tr><td colspan="5"><x-management-empty title="Tidak ada arsip yang sesuai" description="Pilih tahun, jenis dokumen atau kata pencarian lain. Dokumen historis tetap tersimpan privat." /></td></tr>@endforelse
-            </tbody>
-        </table></x-dashboard-table></div>
-        {{ $entries->links() }}
+        @if($tab === 'outgoing')
+            @include('administrative-archive.outgoing')
+        @else
+            @include('administrative-archive.entries')
+        @endif
     </div>
 </x-layouts::app>

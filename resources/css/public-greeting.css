@@ -1,0 +1,37 @@
+.public-site .greeting-editorial { max-width: 1180px; }
+.public-site .greeting-editorial .public-page-heading { margin-bottom: 28px; }
+.public-site .greeting-feature { position: relative; display: grid; align-items: center; min-height: 250px; padding: clamp(30px, 5vw, 64px); overflow: hidden; border-top: 3px solid var(--lpka-gold); background: var(--lpka-navy); color: #fff; }
+.public-site .greeting-feature--with-photo { grid-template-columns: minmax(0, 1fr) minmax(180px, 260px); gap: clamp(24px, 5vw, 64px); }
+.public-site .greeting-feature-copy { min-width: 0; max-width: 720px; }
+.public-site .greeting-feature-institution { margin-bottom: 22px; color: #d6e1ee; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.public-site .greeting-feature-motto { max-width: 20ch; font: 500 clamp(27px, 3.8vw, 43px)/1.24 Georgia, 'Times New Roman', serif; text-wrap: balance; }
+.public-site .greeting-feature-credo { margin-top: 30px; padding-left: 17px; border-left: 2px solid var(--lpka-gold); color: #f1d28b; font-size: clamp(15px, 1.7vw, 18px); font-weight: 500; line-height: 1.5; }
+.public-site .greeting-feature-portrait { justify-self: end; width: 100%; max-width: 260px; margin: -24px 0; }
+.public-site .greeting-feature-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: center top; border: 1px solid #d9e2ec; border-radius: 8px; }
+.public-site .greeting-reading { max-width: 780px; margin: 0 auto; padding-block: clamp(38px, 6vw, 70px) 38px; overflow-wrap: break-word; }
+.public-site .greeting-reading > p { margin: 0 0 24px; color: var(--lpka-text); font-size: 16px; line-height: 1.88; white-space: pre-line; }
+.public-site .greeting-reading > .greeting-salutation { margin-bottom: 14px; color: var(--lpka-navy); font-size: 17px; font-weight: 600; }
+.public-site .greeting-reading > .greeting-opening { margin-bottom: 32px; color: var(--lpka-navy); font: 500 clamp(20px, 2.2vw, 25px)/1.55 Georgia, 'Times New Roman', serif; }
+.public-site .greeting-services { margin: 12px 0 34px; padding: 0; border-block: 1px solid var(--lpka-border); list-style: none; }
+.public-site .greeting-services li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 18px; align-items: baseline; padding: 20px 0; color: var(--lpka-text); font-size: 16px; line-height: 1.75; }
+.public-site .greeting-services li + li { border-top: 1px solid var(--lpka-border); }
+.public-site .greeting-service-number { color: var(--lpka-gold-ink); font: 500 24px/1 Georgia, 'Times New Roman', serif; }
+.public-site .greeting-signature { margin-top: 36px; padding-top: 27px; border-top: 1px solid var(--lpka-border); }
+.public-site .greeting-signature-context { max-width: 550px; margin-bottom: 18px; color: var(--lpka-muted); font-size: 13px; line-height: 1.7; white-space: pre-line; }
+.public-site .greeting-signature-name { color: var(--lpka-navy); font: 600 21px/1.4 Georgia, 'Times New Roman', serif; }
+.public-site .greeting-signature-role { margin-top: 4px; color: var(--lpka-muted); font-size: 13px; line-height: 1.6; }
+.public-site .greeting-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--lpka-blue); font-size: 13px; font-weight: 600; }
+.public-site .greeting-back svg { width: 16px; height: 16px; transform: rotate(180deg); }
+@media (max-width: 700px) {
+    .public-site .greeting-feature--with-photo { grid-template-columns: minmax(0, 1fr) 135px; gap: 20px; }
+    .public-site .greeting-feature { min-height: 0; padding: 28px; }
+    .public-site .greeting-feature-portrait { margin: 0; }
+    .public-site .greeting-feature-institution { margin-bottom: 14px; font-size: 10px; }
+    .public-site .greeting-feature-credo { margin-top: 18px; }
+}
+@media (max-width: 520px) {
+    .public-site .greeting-feature--with-photo { grid-template-columns: minmax(0, 1fr); }
+    .public-site .greeting-feature-portrait { justify-self: start; width: 140px; }
+    .public-site .greeting-reading > p { font-size: 15px; }
+    .public-site .greeting-services li { grid-template-columns: 35px minmax(0, 1fr); gap: 12px; font-size: 15px; }
+}

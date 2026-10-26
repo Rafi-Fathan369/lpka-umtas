@@ -17,7 +17,7 @@ class WorkflowQueueRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['q' => ['nullable', 'string', 'max:150'], 'status' => ['nullable', Rule::in(['SUBMITTED', 'IN_REVIEW', 'REVISED'])], 'scope' => ['nullable', Rule::in(['all', 'queue'])],
+        return ['q' => ['nullable', 'string', 'max:150'], 'status' => ['nullable', Rule::in(['SUBMITTED', 'IN_REVIEW', 'REVISED', 'REVISION_REQUIRED', 'APPROVED', 'COMPLETED', 'REJECTED'])], 'scope' => ['nullable', Rule::in(['all', 'queue'])],
             'page' => ['nullable', 'integer', 'between:1,100000']];
     }
 }

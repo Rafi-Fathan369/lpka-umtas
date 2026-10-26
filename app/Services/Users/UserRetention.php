@@ -16,6 +16,8 @@ class UserRetention
         'achievement_histories' => ['actor_id'],
         'submission_review_drafts' => ['reviewer_id'],
         'submission_reviews' => ['reviewer_id'],
+        'submission_document_endorsements' => ['signer_id'],
+        'signing_assets' => ['user_id'],
         'submission_admin_follow_ups' => ['handled_by'],
         'submission_contact_settings' => ['updated_by'],
         'proposal_follow_ups' => ['confirmed_by', 'verified_by'],

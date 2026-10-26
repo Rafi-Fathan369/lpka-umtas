@@ -40,6 +40,7 @@ class ServiceTypeRequest extends FormRequest
 
         // Preserve existing configuration when an older client omits the new fields.
         $this->mergeIfMissing([
+            'collect_letter_type' => $service instanceof ServiceType ? $service->collect_letter_type : false,
             'requires_complete_profile' => $service instanceof ServiceType ? $service->requires_complete_profile : false,
             'is_public' => $service instanceof ServiceType ? $service->is_public : true,
             'submission_method' => $service instanceof ServiceType ? $service->submission_method->value : ServiceSubmissionMethod::INTERNAL->value,
@@ -56,6 +57,7 @@ class ServiceTypeRequest extends FormRequest
         $id = $service instanceof ServiceType ? $service->id : null;
 
         return [
+            'collect_letter_type' => ['required', 'boolean'],
             'requires_complete_profile' => ['required', 'boolean'],
             'proposal_lpj_enabled' => ['prohibited'], 'lpj_service_type_id' => ['prohibited'], 'lpj_deadline_days' => ['prohibited'], 'proposal_v5_enabled' => ['prohibited'],
             'division_id' => ['present', 'nullable', 'integer', Rule::exists('divisions', 'id')],

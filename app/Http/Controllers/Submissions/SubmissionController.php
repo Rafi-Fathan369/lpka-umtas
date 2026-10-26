@@ -16,13 +16,17 @@ use App\Models\ServiceType;
 use App\Models\Submission;
 use App\Models\SubmissionApproval;
 use App\Models\SubmissionComment;
+use App\Models\SubmissionFile;
 use App\Models\User;
+use App\Services\Submissions\DocumentReviewPage;
+use App\Services\Submissions\SubmissionWhatsApp;
 use App\Services\Users\AccountProfile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class SubmissionController extends Controller
 {
@@ -62,6 +66,18 @@ class SubmissionController extends Controller
             return to_route('correspondence.show', $submission->letterDetail);
         }
         $submission->load(['serviceType.requirements', 'serviceType.workflowSteps', 'currentWorkflowStep', 'user:id,name,phone', 'division', 'files', 'histories', 'ormawa']);
+        $request->validate(['document_file' => ['nullable', 'integer', 'min:1']]);
+        $pdfFiles = $submission->files->where('is_current', true)->where('mime_type', 'application/pdf');
+        $pdfFile = $request->filled('document_file') ? $pdfFiles->firstWhere('id', $request->integer('document_file')) : $pdfFiles->first();
+        abort_if($request->filled('document_file') && ! $pdfFile, 404);
+        $pdfReview = null;
+        if ($pdfFile instanceof SubmissionFile) {
+            try {
+                $pdfReview = app(DocumentReviewPage::class)->data($request, $submission, $pdfFile);
+            } catch (NotFoundHttpException) {
+                // Keep metadata/history reachable when retained bytes are unavailable.
+            }
+        }
         $comments = $submission->comments();
         if (! Gate::allows('internal', [SubmissionComment::class, $submission])) {
             $comments->where('visibility', 'APPLICANT');
@@ -81,6 +97,9 @@ class SubmissionController extends Controller
         $outputs->setCollection($outputs->getCollection()->each(fn ($output) => $output->setRelation('submission', $submission))->filter(fn ($output) => Gate::allows('download', $output)));
 
         return view('submissions.show', ['submission' => $submission, 'comments' => $comments->get(), 'revisionApproval' => $revisionApproval, 'approvals' => $approvals,
+            'whatsAppUrl' => $request->user() instanceof User ? app(SubmissionWhatsApp::class)->forSubmission($request->user(), $submission) : null,
+            'endorsements' => $submission->endorsements()->with('signer:id,name')->latest('id')->get(),
+            'pdfFiles' => $pdfFiles, 'pdfReview' => $pdfReview,
             'outputs' => $outputs, 'ormawas' => Gate::allows('update', $submission) ? Ormawa::active()->ordered()->get(['id', 'name', 'category']) : collect()]);
     }
 

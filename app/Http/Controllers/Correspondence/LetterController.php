@@ -12,9 +12,11 @@ use App\Http\Requests\Correspondence\UpdateLetterRequest;
 use App\Models\Agenda;
 use App\Models\Division;
 use App\Models\LetterDetail;
+use App\Models\ServiceType;
 use App\Models\User;
 use App\Services\Correspondence\LetterAccess;
 use App\Services\Correspondence\LetterInboxQuery;
+use App\Services\Correspondence\LetterRequestQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,9 +24,16 @@ use Illuminate\Support\Facades\Gate;
 
 class LetterController extends Controller
 {
-    public function index(LetterIndexRequest $request, LetterInboxQuery $query): View
+    public function index(LetterIndexRequest $request, LetterInboxQuery $query, LetterRequestQuery $requests): View
     {
-        return view('correspondence.index', ['submissions' => $query->execute($this->actor($request), $request->validated()), 'filters' => $request->validated()]);
+        $filters = $request->validated();
+        $tab = $filters['tab'] ?? 'requests';
+        $configuredServices = Gate::allows('viewAny', ServiceType::class)
+            ? ServiceType::where('collect_letter_type', true)->with('workflowSteps')->orderBy('name')->limit(6)->get()
+            : collect();
+
+        return view('correspondence.index', ['submissions' => ($tab === 'incoming' ? $query : $requests)->execute($this->actor($request), $filters),
+            'filters' => $filters, 'tab' => $tab, 'configuredServices' => $configuredServices]);
     }
 
     public function show(Request $request, LetterDetail $letter): View

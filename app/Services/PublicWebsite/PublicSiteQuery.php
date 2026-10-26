@@ -2,10 +2,12 @@
 
 namespace App\Services\PublicWebsite;
 
+use App\Models\AchievementAcademicYear;
 use App\Models\Agenda;
 use App\Models\Division;
 use App\Models\OrganizationMember;
 use App\Models\Ormawa;
+use App\Models\Page;
 use App\Models\Post;
 use App\Models\PublicSiteSetting;
 use App\Models\QuickLink;
@@ -100,6 +102,30 @@ class PublicSiteQuery
         ];
     }
 
+    /** @return array{url: string, alt: string, x: int, y: int}|null */
+    public function pageBanner(?PublicSiteSetting $site): ?array
+    {
+        $about = Page::published()->where('slug', 'tentang-lpka')
+            ->first(['slug', 'banner_image', 'banner_alt', 'banner_x', 'banner_y']);
+        $media = app(PublicMedia::class);
+
+        if ($about && $media->path($about->banner_image) !== null) {
+            return [
+                'url' => route('public.image', ['profile', $about->slug]),
+                'alt' => $about->banner_alt ?: 'Dokumentasi LPKA UMTAS',
+                'x' => max(0, min(100, (int) ($about->banner_x ?? 50))),
+                'y' => max(0, min(100, (int) ($about->banner_y ?? 50))),
+            ];
+        }
+
+        if ($site && $media->path($site->hero_image) !== null) {
+            return ['url' => route('public.image', ['hero', 'institution']),
+                'alt' => $site->hero_alt ?: 'Dokumentasi LPKA UMTAS', 'x' => 50, 'y' => 50];
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
     public function homepage(): array
     {
@@ -109,7 +135,8 @@ class PublicSiteQuery
         return [
             'agendas' => $agendas,
             'achievementPmbSlug' => $pmb?->slug,
-            'publicAchievements' => $pmb ? app(AchievementLeaderboard::class)->forPublic(preview: true) : null,
+            // The homepage needs only publication visibility for its link, never participant identities or scores.
+            'publicAchievements' => $pmb ? ['visible' => AchievementAcademicYear::where('is_active', true)->first(['public_publication'])->public_publication ?? true] : null,
             'homeCalendar' => app(HomepageCalendar::class)->present($agendas),
             'posts' => Post::published()->with('category:id,name')->latest('published_at')->orderByDesc('id')->limit(3)->get(['id', 'category_id', 'title', 'slug', 'excerpt', 'thumbnail', 'thumbnail_alt', 'published_at']),
         ];

@@ -29,6 +29,17 @@ function dashboardStep(ServiceType $service, string $role, int $order = 1): Serv
     return $service->workflowSteps()->create(['role_key' => $role, 'step_order' => $order, 'name' => 'Tahap '.$order, 'is_required' => true]);
 }
 
+function dashboardMetricData($response): array
+{
+    $data = $response->viewData('analytics');
+    $totals = $data['totals'];
+
+    return ['total' => array_sum($totals), 'submitted' => $totals['SUBMITTED'] ?? 0,
+        'in_review' => ($totals['IN_REVIEW'] ?? 0) + ($totals['REVISED'] ?? 0),
+        'revision_required' => $totals['REVISION_REQUIRED'] ?? 0, 'completed' => $totals['COMPLETED'] ?? 0,
+        'rejected' => $totals['REJECTED'] ?? 0, 'queue' => collect($data['cards'])->firstWhere('id', 'queue')['value']];
+}
+
 test('mahasiswa overview retires submission UI without deleting historical records or notifications', function () {
     $student = dashboardUser('mahasiswa');
     $other = dashboardUser('mahasiswa');
@@ -46,7 +57,7 @@ test('mahasiswa overview retires submission UI without deleting historical recor
     $student->notify(new SubmissionWorkflowNotification('review', $foreign->id, 'IN_REVIEW', 'Notifikasi lama di luar akses'));
 
     $response = $this->actingAs($student)->get(route('dashboard'))->assertOk()
-        ->assertSee('Dashboard Mahasiswa')->assertSee('Perjalanan Prestasimu')->assertDontSee('Buat Pengajuan')->assertDontSee('Pengajuan Saya')
+        ->assertSee('Dashboard Mahasiswa')->assertSee('Perjalanan Prestasimu')->assertDontSee('Buat Pengajuan')->assertSee('Pengajuan Saya')
         ->assertDontSee('Rahasia mahasiswa lain')->assertDontSee('Catatan internal yang dilarang')
         ->assertDontSee('Notifikasi pengguna lain')->assertDontSee('Notifikasi lama di luar akses');
     expect($response->viewData('studentDashboard')['stats'])->toMatchArray(['total' => 0, 'pending' => 0, 'verified' => 0])
@@ -75,11 +86,9 @@ test('super admin sees institution totals including guests and non identifying c
     $response = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Dashboard Super Admin')
         ->assertDontSee('Judul konseling rahasia')->assertDontSee('Isi rahasia')->assertDontSee('Pemohon rahasia')
         ->assertDontSee($secret->tracking_code)->assertDontSee('Catatan rahasia');
-    expect($response->viewData('metrics'))->toMatchArray(['total' => 6, 'submitted' => 2, 'in_review' => 1, 'revision_required' => 1, 'completed' => 1, 'rejected' => 1, 'queue' => 1])
-        ->and($response->viewData('divisionCounts')->sum('total'))->toBe(6)
-        ->and($response->viewData('serviceCounts')->sum('total'))->toBe(6)
-        ->and($response->viewData('recentSubmissions')->total())->toBe(5)
-        ->and($response->viewData('activity')->total())->toBe(0);
+    expect(dashboardMetricData($response))->toMatchArray(['total' => 6, 'submitted' => 2, 'in_review' => 1, 'revision_required' => 1, 'completed' => 1, 'rejected' => 1, 'queue' => 1])
+        ->and($response->viewData('analytics')['recent'])->toHaveCount(4)
+        ->and($response->viewData('analytics')['actions'])->toHaveCount(1);
 });
 
 test('institution dashboards protect snapshot confidentiality and current service confidentiality', function (string $role) {
@@ -97,9 +106,9 @@ test('institution dashboards protect snapshot confidentiality and current servic
     $response = $this->actingAs($user)->get(route('dashboard'))->assertOk()
         ->assertDontSee('Rahasia dari snapshot')->assertDontSee('Rahasia dari konfigurasi')
         ->assertDontSee($secretSnapshot->tracking_code)->assertDontSee($secretCurrent->tracking_code);
-    expect($response->viewData('metrics')['total'])->toBe(2)
-        ->and($response->viewData('recentSubmissions')->total())->toBe(0)
-        ->and($response->viewData('activity')->total())->toBe(0);
+    expect(dashboardMetricData($response)['total'])->toBe(2)
+        ->and($response->viewData('analytics')['recent'])->toBe([])
+        ->and($response->viewData('analytics')['actions'])->toBe([]);
     $this->get(route('submissions.show', $secretSnapshot))->assertForbidden();
     $this->get(route('submissions.show', $secretCurrent))->assertForbidden();
 })->with(['super_admin', 'kepala_lpka']);
@@ -122,12 +131,12 @@ test('kepala bagian dashboard never leaves its division even with filters or ext
     $foreign->histories()->create(['action' => 'SUBMITTED']);
     $own->histories()->create(['action' => 'SUBMITTED']);
 
-    $response = $this->actingAs($head)->get(route('dashboard', ['division_id' => $otherDivision->id]))->assertOk()
+    $this->actingAs($head)->get(route('dashboard', ['division_id' => $otherDivision->id]))->assertSessionHasErrors('division_id');
+    $response = $this->get(route('dashboard'))->assertOk()
         ->assertSee($own->title)->assertDontSee('Bagian di luar akses')->assertDontSee('Layanan di luar akses')->assertDontSee('Pengajuan bagian lain');
-    expect($response->viewData('metrics'))->toMatchArray(['total' => 4, 'queue' => 1, 'revision_required' => 1, 'completed' => 1, 'rejected' => 1])
-        ->and($response->viewData('serviceCounts')->sum('total'))->toBe(4)
-        ->and($response->viewData('activity')->total())->toBe(1);
-    $this->get(route('dashboard', ['service_type_id' => $foreignService->id]))->assertViewHas('recentSubmissions', fn ($rows) => $rows->total() === 0);
+    expect(dashboardMetricData($response))->toMatchArray(['total' => 4, 'queue' => 1, 'revision_required' => 1, 'completed' => 1, 'rejected' => 1])
+        ->and($response->viewData('analytics')['recent'])->toHaveCount(4);
+    $this->get(route('dashboard', ['service_type_id' => $foreignService->id]))->assertViewHas('analytics', fn ($data) => $data['recent'] === []);
     $this->get(route('submissions.show', $foreign))->assertForbidden();
 });
 
@@ -139,8 +148,8 @@ test('division aggregates preserve submission ownership when a service is reassi
     $service->update(['division_id' => Division::factory()->create()->id]);
 
     $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertSee($submission->title);
-    expect($response->viewData('metrics')['total'])->toBe(1)
-        ->and($response->viewData('serviceCounts')->sum('total'))->toBe(1);
+    expect(dashboardMetricData($response)['total'])->toBe(1)
+        ->and($response->viewData('analytics')['recent'])->toHaveCount(1);
 });
 
 test('kepala lpka pending approvals count only the active configured kepala lpka step', function () {
@@ -156,14 +165,14 @@ test('kepala lpka pending approvals count only the active configured kepala lpka
     $headOnlyService = ServiceType::factory()->create();
     dashboardSubmission($headOnlyService, 'IN_REVIEW', null, dashboardStep($headOnlyService, 'kepala_bagian'));
 
-    $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertSee('Menunggu persetujuan');
-    expect($response->viewData('metrics'))->toMatchArray(['total' => 6, 'queue' => 2, 'in_review' => 4, 'revision_required' => 1, 'completed' => 1])
-        ->and($response->viewData('queue')->total())->toBe(2)
-        ->and($response->viewData('queue')->pluck('id')->all())->toContain($pending->id);
+    $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertSee('Menunggu keputusan');
+    expect(dashboardMetricData($response))->toMatchArray(['total' => 6, 'queue' => 2, 'in_review' => 4, 'revision_required' => 1, 'completed' => 1])
+        ->and($response->viewData('analytics')['actions'])->toHaveCount(2)
+        ->and(array_column($response->viewData('analytics')['actions'], 'url'))->toContain(route('submissions.show', $pending));
     $this->get(route('workflow.queue'))->assertViewHas('submissions', fn ($rows) => $rows->total() === 2);
 });
 
-test('recent workflow activity is authorized and excludes notes and confidential identities', function () {
+test('recent analytic records are authorized and exclude history notes and confidential identities', function () {
     $admin = dashboardUser('super_admin');
     $public = dashboardSubmission(ServiceType::factory()->create());
     $public->histories()->create(['action' => 'APPROVED', 'notes' => 'Note tidak untuk dashboard']);
@@ -173,7 +182,7 @@ test('recent workflow activity is authorized and excludes notes and confidential
 
     $response = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee($public->title)
         ->assertDontSee('Identitas sensitif')->assertDontSee('Note tidak untuk dashboard');
-    expect($response->viewData('activity')->total())->toBe(1);
+    expect($response->viewData('analytics')['recent'])->toHaveCount(1);
 });
 
 test('kepala lpka monthly trend has six filled months and uses submitted dates', function () {
@@ -185,8 +194,8 @@ test('kepala lpka monthly trend has six filled months and uses submitted dates',
     dashboardSubmission(ServiceType::factory()->create(['is_confidential' => true]))->update(['submitted_at' => '2026-10-02 12:00:00']);
     dashboardSubmission($service)->update(['submitted_at' => '2026-04-30 12:00:00']);
 
-    $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertSee('Tren pengajuan enam bulan terakhir');
-    expect(array_column($response->viewData('monthlyTrend'), 'total'))->toBe([1, 0, 0, 0, 0, 2]);
+    $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertSee('Tren pengajuan bulanan');
+    expect($response->viewData('analytics')['charts'][0]['series'][0]['values'])->toBe([1, 0, 0, 0, 0, 2]);
 });
 
 test('legacy dashboard parameters cannot reintroduce submission rows or alter achievement totals', function () {
@@ -217,7 +226,7 @@ test('mixed roles cannot expand a division head or mahasiswa dashboard scope', f
     $head = dashboardUser('kepala_bagian', Division::factory()->create())->assignRole('super_admin');
     $outside = dashboardSubmission(ServiceType::factory()->create());
     $response = $this->actingAs($head)->get(route('dashboard'))->assertOk()->assertDontSee($outside->title);
-    expect($response->viewData('role'))->toBe('kepala_bagian')->and($response->viewData('metrics')['total'])->toBe(0);
+    expect($response->viewData('role'))->toBe('kepala_bagian')->and(dashboardMetricData($response)['total'])->toBe(0);
     $student = dashboardUser('mahasiswa')->assignRole('super_admin');
     $response = $this->actingAs($student)->get(route('dashboard'))->assertOk()->assertDontSee($outside->title);
     expect($response->viewData('role'))->toBe('mahasiswa')->and($response->viewData('studentDashboard')['available'])->toBeFalse();
