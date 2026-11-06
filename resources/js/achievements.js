@@ -99,6 +99,7 @@ export function initializeAchievements() {
                 if (typeof payload.html !== 'string') throw new Error('html');
                 results.innerHTML = payload.html;
                 history.replaceState({}, '', url);
+                document.dispatchEvent(new CustomEvent('achievements:filters-applied'));
                 animate(previous);
             } catch (error) {
                 if (error.name !== 'AbortError' && root.isConnected) window.location.assign(url);

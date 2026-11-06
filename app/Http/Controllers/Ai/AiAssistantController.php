@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\Gate;
 
 class AiAssistantController extends Controller
 {
+    public function panel(): View
+    {
+        return view('ai.panel');
+    }
+
     public function publicIndex(): View
     {
         return view('ai.public', app(PublicSiteQuery::class)->navigation());

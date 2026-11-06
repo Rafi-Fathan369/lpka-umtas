@@ -28,6 +28,7 @@
 @import './service-methods.css';
 @import './dashboard-analytics.css';
 @import './document-review.css';
+@import './ai-assistant.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

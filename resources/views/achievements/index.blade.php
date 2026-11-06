@@ -21,4 +21,9 @@
     @endif
     <div data-ach-results aria-live="polite">@include('achievements.results')</div>
 </div>
+@if($tab === 'analytics')
+    @can('analyze', \App\Models\Achievement::class)
+        @include('ai.widget', ['panelUrl' => route('ai.achievements.panel'), 'fallbackUrl' => route('ai.achievements.page', $filters), 'followFilters' => true, 'widgetTitle' => 'Asisten Prestasi', 'widgetSubtitle' => 'Analisis sesuai filter & hak akses', 'launcherLabel' => 'Analisis AI', 'launcherSubtitle' => 'Statistik prestasi'])
+    @endcan
+@endif
 </x-layouts::app>

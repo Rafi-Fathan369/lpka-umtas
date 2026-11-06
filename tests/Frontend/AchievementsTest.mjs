@@ -82,7 +82,7 @@ function setup({ reduced = true, form = false } = {}) {
     const number = new Element(); number.dataset.achCount = '7'; number.textContent = '7';
     root.queries.set('[data-ach-count]', [number]);
     globalThis.window = { matchMedia: () => ({ matches: reduced }) };
-    globalThis.document = { querySelectorAll: () => [root] };
+    globalThis.document = { querySelectorAll: () => [root], events: [], dispatchEvent(event) { this.events.push(event.type); return true; } };
     const frames = [];
     globalThis.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
     globalThis.cancelAnimationFrame = () => {};
@@ -228,6 +228,7 @@ test('pagination requests the authorized filtered page and replaces only the res
     assert.equal(requested.options.credentials, 'same-origin');
     assert.equal(results.innerHTML, '<section>filtered records</section>');
     assert.equal(replaced, href);
+    assert.ok(document.events.includes('achievements:filters-applied'));
     assert.equal(loading.hidden, true);
     assert.equal(results.attributes.has('aria-busy'), false);
 });

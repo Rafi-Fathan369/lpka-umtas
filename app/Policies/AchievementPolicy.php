@@ -15,6 +15,11 @@ class AchievementPolicy
         return $this->access->role($user) !== null;
     }
 
+    public function analyze(User $user): bool
+    {
+        return $this->viewAny($user) && $user->can('useAi');
+    }
+
     public function view(User $user, Achievement $achievement): bool
     {
         $role = $this->access->role($user);

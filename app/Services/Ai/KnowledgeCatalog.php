@@ -35,6 +35,12 @@ class KnowledgeCatalog
         return $this->query($type)->orderBy('id')->paginate(20)->withQueryString();
     }
 
+    /** @return list<int> */
+    public function starterIds(string $type): array
+    {
+        return array_values($this->query($type)->orderBy('id')->limit(25)->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
     public function resolve(string $type, int $id): ?KnowledgeDocument
     {
         if (! in_array($type, self::TYPES, true)) {

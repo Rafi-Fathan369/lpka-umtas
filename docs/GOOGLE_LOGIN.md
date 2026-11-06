@@ -16,7 +16,7 @@ SESSION_SECURE_COOKIE=false
 SESSION_SAME_SITE=lax
 ```
 
-Use **http://localhost:8000/login** and **http://localhost:8000/register** for this configuration. Starting on `lpka-umtas.test` or `127.0.0.1` and returning to `localhost` uses different host cookies and will fail state validation. Configure one consistent HTTPS domain/callback and secure cookies separately for deployment; the local HTTP settings are not production settings.
+Use **http://localhost:8000/login** and **http://localhost:8000/register** for this configuration. The Google start route now redirects a different host, such as `lpka-umtas.test` or `127.0.0.1`, to the configured callback origin before creating OAuth state or PKCE proof. Starting OAuth and receiving its callback on different hosts uses different cookies and fails state validation. Configure one consistent HTTPS domain/callback and secure cookies separately for deployment; the local HTTP settings are not production settings.
 
 `php artisan optimize:clear` was executed. `.env` remains ignored and untracked. A hidden local PHP 8.4 development server serves `public/` on loopback port 8000; CLI OPcache is disabled for that server because the Windows environment encountered an “Unable to create file mapping” startup error. No user process or existing web server was stopped; only the newly started unsuccessful helper was replaced.
 
@@ -124,3 +124,23 @@ After a server interruption, reopen `/login` and start Google sign-in again inst
 3. Existing local email: still guest after OAuth, local password/2FA, password confirmation, explicit linking consent, then subsequent Google login. Declining/expiring consent creates no mapping.
 4. Existing confirmed 2FA: valid code/recovery required; inactive/deleted/invalid-division accounts denied. Email/password remains usable. The login page offers Google and email/password only; the passkey login control was removed at the operator's request on 21 October. Existing stored passkeys and account-security settings were not deleted.
 5. Review Google button and link consent on desktop/mobile, keyboard focus and reduced motion.
+
+### Local origin repair — 26 October 2026
+
+The active site used `http://lpka-umtas.test`, while the configured callback remained `http://localhost:8000/auth/google/callback`. Nothing was listening on port 8000. The browser therefore either returned to an unavailable server or returned without the host-only cookie containing the OAuth transaction.
+
+`GoogleOAuth::startUrl()` now derives the trusted origin from the configured callback. `GoogleAuthController::redirect()` redirects to that origin **before** invoking Socialite. It retains the route intent: guest login restarts at `/auth/google`, while authenticated linking restarts at `/settings/google/connect` and passes through the destination's authentication and password-confirmation middleware. No user ID, authorization code, state, PKCE verifier, password confirmation or query-supplied redirect destination is forwarded between origins. Relative callbacks, non-HTTP(S) schemes and URLs containing user credentials are rejected. Existing callback validation, linking consent, roles, account restrictions and two-factor authentication are unchanged.
+
+The loopback development server was started using the existing runtime:
+
+```powershell
+php -d opcache.enable_cli=0 artisan serve --host=127.0.0.1 --port=8000 --tries=1 --no-reload
+```
+
+Keep that server running while using the localhost callback. Restart it after stopping the terminal/session; this repair does not install an operating-system service or alter Google Console registration. No credential, environment file, user record, migration, seeder, role or permission was changed.
+
+Live checks: Herd start **302** to the localhost start route; localhost login **200**; Socialite start **302** to `accounts.google.com` with the exact configured callback, session state, PKCE **S256** and `no-referrer`; Google sign-in identifier page **200**. A deliberately invalid nonuser authorization code returned **400 / invalid_grant**, rather than `invalid_client`; the probe printed only an allowlisted error code/status. This is a configuration diagnostic, not proof of a completed personal Google login. Account selection, consent and arrival at the profile/dashboard still require the user's fresh sign-in.
+
+Seven origin regression cases were added to `GoogleAuthenticationTest.php`: Herd and numeric-loopback entry, authenticated linking, HTTPS/nondefault-port callbacks, query parameter isolation, credential-bearing callback URLs, non-web schemes and relative callbacks. The Google authentication selection passed **43 tests / 391 assertions**. No existing assertion was removed or bypassed.
+
+Final Auth, Settings and account-design regression selection: **134 tests / 1,201 assertions passed** using isolated compiled views. One pre-existing account-navigation assertion expected two links for every role despite the already-installed Kepala LPKA signing tab. It now compares the exact authorized route list for each role, preserving the existing signing-access rules. Pint and `git diff --check` passed. PHPStan passed on both changed application classes with zero errors; its initial worker exceeded the local 128 MB limit, so the successful run used the command's `--memory-limit=512M` option without editing runtime configuration.

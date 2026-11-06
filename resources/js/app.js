@@ -13,8 +13,12 @@ import { initializeServiceMethods } from './service-methods';
 import { initializeAchievements } from './achievements';
 import { initializePublicAchievements } from './public-achievements';
 import { initializeHomeGreeting } from './home-greeting';
+import { initializeAiAssistant } from './ai-assistant';
+import { initializeAiWidget } from './ai-widget';
 
 function initializePage() {
+    initializeAiAssistant();
+    initializeAiWidget();
     if (document.querySelector('[data-pdf-review]')) {
         import('./document-review').then(module => module.initializeDocumentReview()).catch(() => {
             const status = document.querySelector('[data-pdf-status]');

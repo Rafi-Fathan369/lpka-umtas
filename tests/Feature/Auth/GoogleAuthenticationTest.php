@@ -75,6 +75,45 @@ test('real Socialite redirect and token exchange use state PKCE configured callb
     expect(session()->has('state'))->toBeFalse()->and(session()->has('code_verifier'))->toBeFalse();
 });
 
+test('a Herd or loopback alias starts Google on the callback origin before creating an OAuth transaction', function (string $origin) {
+    googleRemote();
+    $this->get($origin.'/auth/google?next=https://untrusted.example&state=untrusted')
+        ->assertRedirect('http://localhost:8000/auth/google')->assertHeader('Referrer-Policy', 'no-referrer');
+    expect(session()->has('google.oauth'))->toBeFalse()
+        ->and(session()->has('state'))->toBeFalse()->and(session()->has('code_verifier'))->toBeFalse();
+    $this->assertGuest();
+
+    $start = $this->get('http://localhost:8000/auth/google')->assertRedirect();
+    parse_str(parse_url($start->headers->get('Location'), PHP_URL_QUERY), $params);
+    expect(parse_url($start->headers->get('Location'), PHP_URL_HOST))->toBe('accounts.google.com')
+        ->and($params['redirect_uri'])->toBe('http://localhost:8000/auth/google/callback')
+        ->and($params['state'])->not->toBe('untrusted');
+    googleCallback($this, $params['state'])->assertRedirect(route('profile.edit'));
+    $this->assertAuthenticated();
+})->with(['http://lpka-umtas.test', 'http://127.0.0.1:8000']);
+
+test('account linking on another origin restarts on the authenticated route without transferring proofs', function () {
+    $user = User::factory()->create(['email' => 'google-student@example.com'])->assignRole('mahasiswa');
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+        ->get('http://lpka-umtas.test/settings/google/connect')
+        ->assertRedirect('http://localhost:8000/settings/google/connect');
+    expect(session()->has('google.oauth'))->toBeFalse()->and(session()->has('state'))->toBeFalse()
+        ->and(ExternalIdentity::count())->toBe(0);
+});
+
+test('an HTTPS canonical callback preserves its trusted host and port and ignores redirect parameters', function () {
+    config(['services.google.redirect' => 'https://lpka.example.edu:8443/auth/google/callback']);
+    $this->get('http://lpka-umtas.test/auth/google?redirect_uri=https://untrusted.example/callback')
+        ->assertRedirect('https://lpka.example.edu:8443/auth/google');
+    expect(session()->has('google.oauth'))->toBeFalse()->and(session()->has('state'))->toBeFalse();
+});
+
+test('callback origins containing user credentials or a non-web scheme never become redirects', function (string $callback) {
+    config(['services.google.redirect' => $callback]);
+    $this->get('http://lpka-umtas.test/auth/google')->assertRedirect(route('login'))->assertSessionHasErrors('google');
+    expect(session()->has('google.oauth'))->toBeFalse()->and(session()->has('state'))->toBeFalse();
+})->with(['https://user:password@example.test/auth/google/callback', 'javascript:alert(1)', '/auth/google/callback']);
+
 test('new verified Google identity registers only a student and never persists provider tokens', function () {
     googleRemote(['role' => 'super_admin', 'division_id' => 42]);
     googleCallback($this, googleStart($this))->assertRedirect(route('profile.edit'));

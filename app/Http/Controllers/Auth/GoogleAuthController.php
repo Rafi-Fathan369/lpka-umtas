@@ -28,6 +28,13 @@ class GoogleAuthController extends Controller
             return $this->failure($request);
         }
         try {
+            $startUrl = $google->startUrl($request);
+            if ($request->url() !== $startUrl) {
+                // Do not copy an identity, password confirmation or OAuth proof
+                // between hosts. The destination runs its own web middleware.
+                return redirect()->away($startUrl);
+            }
+
             $response = $google->provider()->redirect();
             $request->session()->put('google.oauth', ['actor_id' => $request->user()?->getAuthIdentifier(), 'expires_at' => now()->addMinutes(10)->timestamp]);
 

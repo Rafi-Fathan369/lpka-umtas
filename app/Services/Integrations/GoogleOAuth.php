@@ -5,6 +5,7 @@ namespace App\Services\Integrations;
 use App\DTOs\Integrations\GoogleIdentity;
 use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -34,6 +35,27 @@ class GoogleOAuth
     {
         return filled(config('services.google.client_id')) && filled(config('services.google.client_secret'))
             && filled(config('services.google.redirect'));
+    }
+
+    public function startUrl(Request $request): string
+    {
+        $callback = parse_url((string) config('services.google.redirect'));
+        if (! is_array($callback) || ! isset($callback['scheme'], $callback['host'])
+            || ! in_array(strtolower($callback['scheme']), ['http', 'https'], true)
+            || isset($callback['user']) || isset($callback['pass'])) {
+            throw new RuntimeException('Google callback must use an absolute HTTP or HTTPS URL.');
+        }
+
+        $scheme = strtolower($callback['scheme']);
+        $origin = $scheme.'://'.strtolower($callback['host']);
+        $port = $callback['port'] ?? ($scheme === 'https' ? 443 : 80);
+        if ($port !== ($scheme === 'https' ? 443 : 80)) {
+            $origin .= ':'.$port;
+        }
+
+        // Start and finish OAuth on the same origin so the session cookie, state
+        // and PKCE proof belong to the browser that receives the callback.
+        return $origin.route($request->routeIs('google.connect') ? 'google.connect' : 'google.redirect', absolute: false);
     }
 
     public function provider(): GoogleProvider

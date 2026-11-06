@@ -23,10 +23,10 @@
         </details>
     </li>
     <li>
-        <details class="public-dropdown" @if(request()->routeIs('public.services', 'public.service', 'public.guide', 'public.faq', 'guest-submissions.*', 'public.letters.*')) data-active @endif>
+        <details class="public-dropdown" @if(request()->routeIs('public.services', 'public.service', 'public.guide', 'public.faq', 'guest-submissions.*', 'public.letters.*', 'ai.public*')) data-active @endif>
             <summary>Layanan</summary>
             <ul class="public-dropdown-list">
-                @foreach(['public.services' => 'Ajukan Layanan', 'guest-submissions.tracking' => 'Cek Status', 'public.guide' => 'Panduan', 'public.faq' => 'FAQ'] as $destination => $label)
+                @foreach(['public.services' => 'Ajukan Layanan', 'guest-submissions.tracking' => 'Cek Status', 'public.guide' => 'Panduan', 'public.faq' => 'FAQ', 'ai.public' => 'Asisten LPKA'] as $destination => $label)
                     <li><a href="{{ route($destination) }}" @if(request()->routeIs($destination)) aria-current="page" @endif>{{ $label }}</a></li>
                 @endforeach
             </ul>

@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? response()->json(['message' => 'Ukuran permintaan melebihi batas unggahan server. Gunakan berkas sesuai batas formulir atau hubungi LPKA.'], 413, $headers)
                 : response()->view('errors.413', [], 413, $headers);
         });
-        $exceptions->dontFlash(['receipt_secret']);
+        $exceptions->dontFlash(['receipt_secret', 'api_key']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

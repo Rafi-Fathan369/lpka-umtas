@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Gate;
 
 class AiRunner
 {
-    public const FEATURES = ['faq', 'recommendation', 'document_summary', 'document_check', 'report', 'questionnaire'];
+    public const FEATURES = ['faq', 'recommendation', 'document_summary', 'document_check', 'report', 'questionnaire', 'achievement_analysis'];
 
     public function __construct(private AiRegistry $registry, private AiBudget $budget) {}
 

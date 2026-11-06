@@ -20,6 +20,6 @@ class KnowledgeSourceRequest extends FormRequest
     public function rules(): array
     {
         return ['source_type' => ['required', Rule::in(KnowledgeCatalog::TYPES)], 'source_id' => ['required', 'integer', 'min:1'], 'is_active' => ['required', 'boolean'],
-            'content' => ['prohibited'], 'url' => ['prohibited'], 'visibility' => ['prohibited'], 'api_key' => ['prohibited']];
+            'index_now' => ['sometimes', 'boolean'], 'content' => ['prohibited'], 'url' => ['prohibited'], 'visibility' => ['prohibited'], 'api_key' => ['prohibited']];
     }
 }

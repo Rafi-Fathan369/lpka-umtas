@@ -29,7 +29,7 @@ function workspaceStudent(array $attributes = []): User
         'study_program' => 'Prodi sesuai data pemohon', 'faculty' => 'Fakultas sesuai data pemohon', 'entry_year' => 2026])->assignRole('mahasiswa');
 }
 
-test('workspace shows only profile and security tabs in light mode for each role', function (string $role) {
+test('workspace shows profile security and authorized signing tabs in light mode for each role', function (string $role) {
     $division = $role === 'kepala_bagian' ? Division::factory()->create() : null;
     $user = User::factory()->create(['division_id' => $division?->id])->assignRole($role);
     $html = $this->actingAs($user)->get(route('profile.edit'))->assertOk();
@@ -37,7 +37,15 @@ test('workspace shows only profile and security tabs in light mode for each role
     $dom = new DOMDocument;
     $dom->loadHTML($html->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//nav[@aria-label="Pengaturan akun"]//a')->length)->toBe(2);
+    $expected = [route('profile.edit'), route('security.edit')];
+    if ($role === 'kepala_lpka') {
+        $expected[] = route('signing-settings.index');
+    }
+    $actual = [];
+    foreach ($xpath->query('//nav[@aria-label="Pengaturan akun"]//a') as $link) {
+        $actual[] = $link->getAttribute('href');
+    }
+    expect($actual)->toBe($expected);
     if ($role === 'mahasiswa') {
         $html->assertSee('profile-nim')->assertSee('profile-study-program')->assertSee('profile-entry-year');
     } else {
