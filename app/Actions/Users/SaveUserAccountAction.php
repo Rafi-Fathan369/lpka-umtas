@@ -2,7 +2,9 @@
 
 namespace App\Actions\Users;
 
+use App\Models\Achievement;
 use App\Models\User;
+use App\Services\Achievements\AchievementStudentIdentity;
 use App\Services\Audit\AuditRecorder;
 use App\Services\Users\AdminAccountGuard;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +45,9 @@ class SaveUserAccountAction
                 $subject->remember_token = Str::random(60);
             }
             $subject->save();
+            if (Gate::forUser($actor)->allows('masters', Achievement::class)) {
+                app(AchievementStudentIdentity::class)->confirm($actor, $subject);
+            }
             app(AuditRecorder::class)->record('USER_PROFILE_ADMIN_UPDATED', $actor, $subject, $subject->division_id);
 
             return $subject->refresh();

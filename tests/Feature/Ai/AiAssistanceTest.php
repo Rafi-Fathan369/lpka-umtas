@@ -248,13 +248,19 @@ test('checker rejects official decisions and submitted or old versions', functio
     $this->postJson(route('ai.document', $file), ['mode' => 'document_check'])->assertForbidden();
 });
 
-test('private external processing requires an additional deployment opt in', function () {
+test('private external processing requires an additional deployment opt in', function (string $provider, string $model) {
     $student = aiActor('mahasiswa');
     $file = aiDocument($student);
-    config(['ai.enabled' => true, 'ai.provider' => 'openai', 'ai.api_key' => 'TEST KEY', 'ai.model' => 'gpt-test']);
+    config(['ai.enabled' => true, 'ai.provider' => $provider, 'ai.api_key' => 'TEST KEY', 'ai.model' => $model, 'ai.private_content_enabled' => false]);
     $this->actingAs($student)->postJson(route('ai.document', $file), ['mode' => 'document_summary'])->assertJsonPath('status', 'BLOCKED');
     Http::assertNothingSent();
-});
+})->with([['openai', 'gpt-test'], ['relink', 'auto']]);
+
+test('external questionnaire text processing remains blocked without deployment permission', function (string $provider, string $model) {
+    config(['ai.enabled' => true, 'ai.provider' => $provider, 'ai.api_key' => 'TEST KEY', 'ai.model' => $model, 'ai.private_content_enabled' => false]);
+    $this->actingAs(aiActor())->postJson(route('ai.questionnaire', aiSurvey()), ['include_text' => true])->assertOk()->assertJsonPath('status', 'BLOCKED');
+    Http::assertNothingSent();
+})->with([['openai', 'gpt-test'], ['relink', 'auto']]);
 
 test('reporting assistance reuses authorized scopes and transmits only non identifying aggregates', function (string $role) {
     $division = Division::factory()->create();

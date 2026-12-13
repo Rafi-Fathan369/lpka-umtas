@@ -9,5 +9,14 @@ final readonly class AiResult
     /** @param list<SourceReference> $sources
      * @param  list<string>  $suggestions
      */
-    public function __construct(public string $status, public string $text, public array $sources = [], public array $suggestions = []) {}
+    public function __construct(public string $status, public string $text, public array $sources = [], public array $suggestions = [], public string $kind = 'source') {}
+
+    public function notice(): string
+    {
+        if ($this->kind === 'greeting') {
+            return '';
+        }
+
+        return $this->kind === 'general' ? 'Jawaban pengetahuan umum dari AI, bukan keterangan resmi LPKA. Informasi terkini dan keputusan penting perlu diperiksa kembali.' : self::NOTICE;
+    }
 }

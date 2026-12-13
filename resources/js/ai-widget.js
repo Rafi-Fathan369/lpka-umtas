@@ -9,6 +9,7 @@ export function initializeAiWidget(doc = document, win = window) {
     const toggle = widget.querySelector('[data-ai-toggle]');
     const panel = widget.querySelector('[data-ai-panel]');
     const close = widget.querySelector('[data-ai-close]');
+    const expand = widget.querySelector('[data-ai-expand]');
     const content = widget.querySelector('[data-ai-panel-content]');
     const retry = widget.querySelector('[data-ai-panel-retry]');
     const listeners = [];
@@ -93,6 +94,12 @@ export function initializeAiWidget(doc = document, win = window) {
     listen(toggle, 'click', event => { event.preventDefault(); panel.hidden ? show() : hide(); });
     listen(toggle, 'keydown', event => { if (event.key === ' ') { event.preventDefault(); panel.hidden ? show() : hide(); } });
     listen(close, 'click', () => hide());
+    if (expand) listen(expand, 'click', () => {
+        const expanded = !widget.hasAttribute('data-expanded');
+        if (expanded) widget.setAttribute('data-expanded', ''); else widget.removeAttribute('data-expanded');
+        expand.setAttribute('aria-pressed', String(expanded));
+        expand.setAttribute('aria-label', expanded ? 'Kecilkan percakapan' : 'Perbesar percakapan');
+    });
     listen(widget.querySelector('[data-ai-retry]'), 'click', load);
     listen(doc, 'keydown', event => { if (event.key === 'Escape' && !panel.hidden) { event.preventDefault(); hide(); } });
     listen(doc, 'click', event => {

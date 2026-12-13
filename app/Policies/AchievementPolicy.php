@@ -39,7 +39,8 @@ class AchievementPolicy
     public function update(User $user, Achievement $achievement): bool
     {
         return ! $achievement->trashed() && $achievement->status === 'PENDING' && $achievement->archived_at === null && $this->create($user)
-            && ($this->access->role($user) === 'admin' || $achievement->owner_id === $user->id);
+            && ($this->access->role($user) === 'admin' || $achievement->owner_id === $user->id
+                || ($achievement->survey_imported && $achievement->participants()->where('user_id', $user->id)->exists()));
     }
 
     public function verify(User $user, Achievement $achievement): bool

@@ -1,5 +1,9 @@
 # Konfigurasi dan tanya jawab Asisten LPKA
 
+Pembaruan percakapan: tersedia mode pertanyaan umum, konteks enam pesan terakhir, dan panel yang dapat diperbesar. Lihat [Pengalaman percakapan AI](AI_CHAT_EXPERIENCE.md) untuk perilaku, privasi, batasan dan inventaris perubahan. Catatan implementasi awal di bawah tetap disimpan sebagai riwayat.
+
+Mulai 8 November 2026 tersedia pilihan Relink Gateway selain OpenAI. Lihat [Konfigurasi Relink Gateway](AI_RELINK_SETUP.md) untuk endpoint, model, aturan pergantian key, dan hasil uji. Bagian di bawah mendokumentasikan implementasi OpenAI awal; adapter OpenAI tetap menggunakan endpoint aslinya.
+
 Untuk chatbot statistik di dashboard, lihat [Asisten Analisis Prestasi](AI_ACHIEVEMENT_ANALYSIS.md). Asisten internal tersebut memakai konfigurasi API yang sama dan mengikuti hak akses serta filter modul Prestasi.
 
 Tanggal: 5 November 2026. Penambahan AI diminta langsung oleh pemilik proyek. Scope pekerjaan ini adalah konfigurasi OpenAI dari dashboard dan tanya jawab informasi publik, menggunakan modul AI existing.

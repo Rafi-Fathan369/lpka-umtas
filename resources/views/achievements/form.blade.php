@@ -1,5 +1,6 @@
 <x-layouts::app :title="$record->exists ? 'Edit Prestasi' : 'Tambah Prestasi'">
 <div class="achievement-app ach-form-page" data-achievements>
+    @if($record->survey_imported && $record->correction_required)<p class="ach-warning" role="status">Data berasal dari kuesioner dan belum lengkap. Lengkapi pilihan, bidang, penyelenggara, dan anggota tim berdasarkan bukti sebelum menyimpan. Status tetap Belum Diverifikasi.</p>@endif
     <header class="ach-page-heading"><div><p class="ach-kicker">PRESTASI MANDIRI</p><h1>{{ $record->exists ? 'Lengkapi pencapaian Anda' : 'Catat pencapaian baru' }}</h1><p>Langsung tercatat sebagai Belum Diverifikasi. Admin atau PMB memeriksa keabsahan bukti.</p></div><a class="ach-button" href="{{ route('achievements.index') }}">Kembali ke daftar</a></header>
     @include('service-master.feedback')
     @if($role === 'student' && (blank($actor->nim) || blank($actor->study_program)))<p class="ach-warning">Lengkapi NIM dan program studi di <a href="{{ route('profile.edit') }}">pengaturan akun</a> sebelum menyimpan.</p>@endif

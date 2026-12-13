@@ -3,7 +3,9 @@
 namespace App\Actions\Users;
 
 use App\Http\Requests\Users\CreateUserAccountRequest;
+use App\Models\Achievement;
 use App\Models\User;
+use App\Services\Achievements\AchievementStudentIdentity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -27,7 +29,12 @@ class CreateUserAccountAction
             $user = User::create(collect($attributes)->only(['name', 'email', 'password', 'nim', 'phone', 'is_active'])->all()
                 + ['division_id' => $attributes['role'] === 'kepala_bagian' ? ($attributes['division_id'] ?? null) : null]);
 
-            return app(AssignUserRoleAction::class)->handle($actor, $user, $attributes['role'], $user->division_id);
+            $user = app(AssignUserRoleAction::class)->handle($actor, $user, $attributes['role'], $user->division_id);
+            if (Gate::forUser($actor)->allows('masters', Achievement::class)) {
+                app(AchievementStudentIdentity::class)->confirm($actor, $user);
+            }
+
+            return $user;
         });
     }
 }

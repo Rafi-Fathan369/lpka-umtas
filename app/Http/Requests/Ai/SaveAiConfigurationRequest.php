@@ -7,6 +7,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class SaveAiConfigurationRequest extends FormRequest
 {
@@ -18,11 +19,15 @@ class SaveAiConfigurationRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $provider = $this->input('provider', app(AiRegistry::class)->driver());
+
         return [
             'is_enabled' => ['required', 'boolean'],
-            'model' => ['required', 'string', 'max:80', 'regex:'.AiRegistry::MODEL_PATTERN],
+            'provider' => ['sometimes', 'required', Rule::in(['openai', 'relink'])],
+            'model' => ['required', 'string', 'max:80', 'regex:'.($provider === 'relink' ? AiRegistry::GATEWAY_MODEL_PATTERN : AiRegistry::MODEL_PATTERN)],
             'api_key' => ['nullable', 'string', 'min:20', 'max:512', 'regex:/^[a-zA-Z0-9_\-]+$/D'],
             'prepare_sources' => ['sometimes', 'boolean'],
+            'base_url' => ['prohibited'],
         ];
     }
 
@@ -31,7 +36,7 @@ class SaveAiConfigurationRequest extends FormRequest
     {
         return [
             'model.required' => 'Pilih model AI yang digunakan.',
-            'model.regex' => 'Gunakan ID model OpenAI yang valid.',
+            'model.regex' => 'Gunakan ID model yang valid untuk provider terpilih.',
             'api_key.min' => 'API key belum lengkap.',
             'api_key.max' => 'API key terlalu panjang.',
             'api_key.regex' => 'API key tidak boleh berisi spasi atau karakter khusus lain.',

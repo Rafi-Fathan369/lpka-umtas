@@ -6,6 +6,7 @@ use App\Contracts\Ai\KnowledgeRetriever;
 use App\DTOs\Ai\AiResult;
 use App\DTOs\Ai\KnowledgeSnippet;
 use App\DTOs\Ai\SourceReference;
+use App\Http\Requests\Ai\AiPromptRequest;
 use App\Models\Answer;
 use App\Models\Questionnaire;
 use App\Models\SubmissionFile;
@@ -22,14 +23,23 @@ class AiAssistance
 {
     public function __construct(private AiRunner $runner, private AiRegistry $registry, private KnowledgeRetriever $search, private AiDataMinimizer $minimizer) {}
 
-    public function publicAnswer(?User $user, string $question, string $feature = 'faq', string $scope = ''): AiResult
+    /** @param list<array{role: string, content: string}> $history */
+    public function publicAnswer(?User $user, string $question, string $feature = 'faq', string $scope = '', array $history = []): AiResult
     {
-        abort_unless(in_array($feature, ['faq', 'recommendation'], true), 403);
+        abort_unless(in_array($feature, ['chat', 'faq', 'recommendation'], true), 403);
         if ($user) {
             Gate::forUser($user)->authorize('useAi');
         }
         Validator::make(['question' => $question], ['question' => ['required', 'string', 'max:'.AiLimits::get('prompt_chars', 1000, 2000)]])->validate();
-        $snippets = $this->search->search($question, $feature === 'recommendation');
+        Validator::make(['history' => $history], AiPromptRequest::historyRules($feature === 'chat'))->validate();
+        $greeting = $feature === 'chat' ? AiChatPrompt::greeting($question) : null;
+        if ($greeting !== null) {
+            return $this->runner->record('chat', $user, new AiResult('SUCCESS', $greeting, kind: 'greeting'));
+        }
+        $history = array_map(fn ($message) => ['role' => $message['role'], 'content' => $this->minimizer->text($message['content'])], $history);
+        $previousQuestions = array_column(array_filter($history, fn ($message) => $message['role'] === 'user'), 'content');
+        $searchQuestion = implode(' ', [$question, ...array_slice($previousQuestions, -2)]);
+        $snippets = $this->search->search($searchQuestion, $feature === 'recommendation');
         if (! $this->registry->enabled()) {
             $result = new AiResult('FALLBACK', $snippets === [] ? 'Fitur AI belum dikonfigurasi. Informasi sumber yang cocok belum tersedia.' : 'Pencarian kata kunci — AI belum dikonfigurasi. '.implode("\n\n", array_map(fn ($s) => $s->content, $snippets)),
                 array_values(array_unique(array_map(fn ($s) => $s->reference, $snippets), SORT_REGULAR)));
@@ -37,8 +47,8 @@ class AiAssistance
             return $this->runner->record($feature, $user, $result, 'DISABLED', count($snippets));
         }
 
-        $result = $this->runner->run($feature, $user, $this->minimizer->text($question), $snippets, $scope);
-        if ($result->status === 'SUCCESS' && serialize($snippets) !== serialize($this->search->search($question, $feature === 'recommendation'))) {
+        $result = $this->runner->run($feature, $user, $this->minimizer->text($question), $snippets, $scope, $history);
+        if ($result->status === 'SUCCESS' && serialize($snippets) !== serialize($this->search->search($searchQuestion, $feature === 'recommendation'))) {
             return new AiResult('UNAVAILABLE', 'Sumber telah berubah. Informasi terbaru belum tersedia; silakan ulangi pencarian.');
         }
 
@@ -58,7 +68,7 @@ class AiAssistance
         if ($submission->confidential()) {
             return $this->runner->record($mode, $user, new AiResult('BLOCKED', 'Dokumen rahasia tidak diproses AI.'), 'CONFIDENTIAL');
         }
-        if ($this->registry->driver() === 'openai' && ! config('ai.private_content_enabled')) {
+        if (in_array($this->registry->driver(), ['openai', 'relink'], true) && ! config('ai.private_content_enabled')) {
             return $this->runner->record($mode, $user, new AiResult('BLOCKED', 'Pemrosesan isi dokumen oleh provider eksternal belum diaktifkan.'), 'PRIVATE_CONTENT_DISABLED');
         }
         if (! $this->registry->enabled()) {
@@ -137,7 +147,7 @@ class AiAssistance
                 'ratings' => ($results['ratings']->get($question->id) ?? collect())->map(fn ($r) => ['value' => $r->answer_text, 'total' => (int) $r->total])->all()];
         }
         if ($includeText) {
-            if ($results['total'] < 3 || ($this->registry->driver() === 'openai' && ! config('ai.private_content_enabled'))) {
+            if ($results['total'] < 3 || (in_array($this->registry->driver(), ['openai', 'relink'], true) && ! config('ai.private_content_enabled'))) {
                 return $this->runner->record('questionnaire', $user, new AiResult('BLOCKED', 'Ringkasan teks memerlukan setidaknya tiga respons dan izin pemrosesan eksternal.'), 'PRIVATE_CONTENT_DISABLED');
             }
             $data['text_sample'] = Answer::with('response.user')->whereHas('response', fn ($q) => $q->where('questionnaire_id', $questionnaire->id))

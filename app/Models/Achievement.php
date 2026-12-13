@@ -24,6 +24,7 @@ use LogicException;
  * @property int|null $academic_year_id
  * @property string|null $award_subtype
  * @property bool $correction_required
+ * @property bool $survey_imported
  * @property-read AchievementAcademicYear|null $academicYear
  * @property bool $is_reported
  * @property CarbonImmutable|null $activity_date
@@ -49,7 +50,7 @@ class Achievement extends Model
 
     protected function casts(): array
     {
-        return ['academic_year_id' => 'integer', 'correction_required' => 'boolean', 'owner_id' => 'integer', 'entered_by' => 'integer', 'year' => 'integer', 'revision' => 'integer', 'is_reported' => 'boolean', 'activity_date' => 'immutable_date', 'certificate_date' => 'immutable_date', 'verified_at' => 'immutable_datetime', 'archived_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+        return ['survey_imported' => 'boolean', 'academic_year_id' => 'integer', 'correction_required' => 'boolean', 'owner_id' => 'integer', 'entered_by' => 'integer', 'year' => 'integer', 'revision' => 'integer', 'is_reported' => 'boolean', 'activity_date' => 'immutable_date', 'certificate_date' => 'immutable_date', 'verified_at' => 'immutable_datetime', 'archived_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<AchievementAcademicYear, $this> */

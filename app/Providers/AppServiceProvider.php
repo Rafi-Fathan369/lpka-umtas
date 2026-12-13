@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Auth\ActiveUserProvider;
 use App\Http\Middleware\ConfirmSettingsPassword;
 use App\Models\User;
+use App\Services\Achievements\AchievementStudentIdentity;
 use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicSiteQuery;
 use App\Services\Reporting\ReportAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -83,6 +85,12 @@ class AppServiceProvider extends ServiceProvider
             Log::notice('LOGIN', ['actor_id' => $event->user->getAuthIdentifier(), 'guard' => $event->guard]);
             if ($event->user instanceof User) {
                 app(AuditRecorder::class)->record('LOGIN', $event->user, $event->user);
+                app(AchievementStudentIdentity::class)->link($event->user);
+            }
+        });
+        Event::listen(Verified::class, function (Verified $event): void {
+            if ($event->user instanceof User) {
+                app(AchievementStudentIdentity::class)->link($event->user);
             }
         });
         User::created(fn (User $user) => app(AuditRecorder::class)->record('USER_CREATED', Auth::user() instanceof User ? Auth::user() : null, $user, $user->division_id));

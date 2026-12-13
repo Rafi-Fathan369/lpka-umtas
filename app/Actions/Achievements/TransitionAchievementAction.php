@@ -54,6 +54,9 @@ class TransitionAchievementAction
                     $values += ['correction_required' => true, 'revision' => $record->revision + 1];
                     break;
                 case 'verify':
+                    if ($record->survey_imported && $record->correction_required) {
+                        throw ValidationException::withMessages(['reason' => 'Data impor belum lengkap. Lengkapi dan simpan perbaikan sebelum verifikasi.']);
+                    }
                     Validator::make($record->only('certificate_url'), ['certificate_url' => ['nullable', 'string', new SafeExternalServiceUrl]])->validate();
                     if (blank($record->getAttribute('certificate_url')) && ! $record->files()->where('slot', 'certificate')->where('is_current', true)->exists()) {
                         throw ValidationException::withMessages(['certificate_url' => 'Sertifikat berupa file atau tautan wajib tersedia sebelum verifikasi.']);

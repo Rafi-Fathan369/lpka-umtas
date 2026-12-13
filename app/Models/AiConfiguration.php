@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property bool $is_enabled
  * @property string $model
+ * @property string $provider
  * @property string|null $api_key
  */
-#[Fillable(['is_enabled', 'model', 'api_key', 'updated_by'])]
+#[Fillable(['is_enabled', 'provider', 'model', 'api_key', 'updated_by'])]
 class AiConfiguration extends Model
 {
     protected $hidden = ['api_key'];

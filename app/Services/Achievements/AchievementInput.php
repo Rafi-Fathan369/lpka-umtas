@@ -66,6 +66,11 @@ class AchievementInput
             $rules[$group.'_id'] = ['required', 'integer', Rule::exists('achievement_options', 'id')->where('group', $group)->where(fn ($query) => $query->where('is_active', true)->when($achievement !== null, fn ($q) => $q->orWhere('id', $achievement->getAttribute($group.'_id'))))];
         }
         $data = Validator::make($input, $rules, ['participants.*.nim.distinct' => 'NIM anggota tidak boleh berulang dalam satu prestasi.'])->validate();
+        foreach (self::GROUPS as $group) {
+            if (AchievementOption::whereKey($data[$group.'_id'])->where('code', 'IMPORT_UNSPECIFIED')->exists()) {
+                throw ValidationException::withMessages([$group.'_id' => 'Lengkapi pilihan berdasarkan bukti prestasi sebelum menyimpan.']);
+            }
+        }
         $rank = AchievementOption::whereKey($data['rank_id'])->firstOrFail();
         if ($rank->code === 'APPRECIATION' && blank($data['award_subtype'] ?? null)) {
             throw ValidationException::withMessages(['award_subtype' => 'Tuliskan capaian asli, misalnya Juara Umum atau Penghargaan Tambahan.']);
@@ -102,7 +107,31 @@ class AchievementInput
                 }
             }
             unset($participant);
-            $data['owner_id'] = $actor->id;
+            if ($achievement?->survey_imported) {
+                if (! $achievement->participants()->where('user_id', $actor->id)->where('nim', $ownNim)->exists()) {
+                    throw ValidationException::withMessages(['participants' => 'NIM profil harus sesuai peserta yang telah ditautkan admin ke akun Anda. Hubungi admin untuk koreksi identitas.']);
+                }
+                // A member may complete a shared imported claim, but may not
+                // remove or rewrite the other participants' identities.
+                foreach ($achievement->participants as $member) {
+                    if ($member->user_id === $actor->id) {
+                        continue;
+                    }
+                    $submitted = null;
+                    foreach ($data['participants'] as $candidate) {
+                        if ($candidate['nim'] === $member->nim) {
+                            $submitted = $candidate;
+                            break;
+                        }
+                    }
+                    if (! $submitted || $submitted['name'] !== $member->name || $submitted['study_program'] !== $member->study_program) {
+                        throw ValidationException::withMessages(['participants' => 'Identitas anggota lain pada data impor harus dipertahankan. Hubungi admin untuk koreksi identitas.']);
+                    }
+                }
+                $data['owner_id'] = $achievement->owner_id;
+            } else {
+                $data['owner_id'] = $actor->id;
+            }
         } elseif (! empty($data['owner_id'])) {
             $owner = User::whereKey($data['owner_id'])->first();
             if (! $owner || ! $owner->canAccessApplication() || ! $owner->hasVerifiedEmail() || ! $owner->hasRole('mahasiswa') || $owner->roles()->count() !== 1
