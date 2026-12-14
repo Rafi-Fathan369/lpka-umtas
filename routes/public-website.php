@@ -6,7 +6,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicWebsiteController::class, 'home'])->name('home');
 Route::name('public.')->group(function (): void {
+    Route::get('/sambutan-kepala-lpka', [PublicWebsiteController::class, 'greeting'])->name('greeting');
     Route::get('/profil/{slug}', [PublicWebsiteController::class, 'profile'])->name('profile');
+    Route::get('/ormawa', [PublicWebsiteController::class, 'ormawas'])->name('ormawas');
+    Route::get('/ormawa/{slug}', [PublicWebsiteController::class, 'ormawa'])->name('ormawa');
     Route::get('/bagian/{slug}', [PublicWebsiteController::class, 'division'])->name('division');
     Route::get('/layanan', [PublicWebsiteController::class, 'services'])->name('services');
     Route::get('/layanan/panduan', [PublicWebsiteController::class, 'guide'])->name('guide');
@@ -17,6 +20,6 @@ Route::name('public.')->group(function (): void {
     Route::get('/portal', [PublicWebsiteController::class, 'portal'])->name('portal');
     Route::get('/unduhan', [PublicWebsiteController::class, 'downloads'])->name('downloads');
     Route::get('/unduhan/{slug}/file', [PublicAssetController::class, 'download'])->name('download');
-    Route::get('/media/{kind}/{identifier}', [PublicAssetController::class, 'image'])->whereIn('kind', ['hero', 'post', 'organization'])->name('image');
+    Route::get('/media/{kind}/{identifier}', [PublicAssetController::class, 'image'])->whereIn('kind', ['profile', 'service', 'services', 'hero', 'post', 'organization', 'greeting', 'structure', 'ormawa', 'division'])->name('image');
     Route::get('/kontak', [PublicWebsiteController::class, 'contact'])->name('contact');
 });

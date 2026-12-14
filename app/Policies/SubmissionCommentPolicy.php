@@ -5,11 +5,16 @@ namespace App\Policies;
 use App\Models\Submission;
 use App\Models\SubmissionComment;
 use App\Models\User;
+use App\Services\Correspondence\LetterAccess;
 
 class SubmissionCommentPolicy
 {
     public function create(User $user, Submission $submission): bool
     {
+        if ($submission->isLetter()) {
+            return app(LetterAccess::class)->manage($user) && $user->can('view', $submission);
+        }
+
         return $user->can('view', $submission);
     }
 
@@ -20,6 +25,10 @@ class SubmissionCommentPolicy
 
     public function view(User $user, SubmissionComment $comment): bool
     {
+        if ($comment->submission->isLetter()) {
+            return $this->create($user, $comment->submission);
+        }
+
         return $user->can('view', $comment->submission) && ($comment->visibility === 'APPLICANT' || $this->internal($user, $comment->submission));
     }
 

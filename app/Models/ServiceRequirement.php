@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceFormProfile;
 use App\Models\Concerns\LogsServiceConfigurationChanges;
 use Database\Factories\ServiceRequirementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
@@ -32,6 +34,24 @@ class ServiceRequirement extends Model
     public const EXTENSIONS = ['pdf', 'doc', 'docx', 'odt', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'txt', 'jpg', 'jpeg', 'png', 'zip'];
 
     protected $attributes = ['is_required' => true, 'allowed_extensions' => 'pdf', 'max_size_mb' => 10, 'sort_order' => 0];
+
+    protected static function booted(): void
+    {
+        static::saving(function (ServiceRequirement $requirement): void {
+            if (! $requirement->serviceType->acceptsInternalSubmissions() || ! in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
+                return;
+            }
+            if (! $requirement->is_required || $requirement->allowed_extensions !== ['pdf'] || (float) $requirement->max_size_mb <= 0 || (float) $requirement->max_size_mb > 20
+                || $requirement->serviceType->requirements()->where('id', '!=', $requirement->getKey() ?? 0)->exists()) {
+                throw ValidationException::withMessages(['allowed_extensions' => 'Profil ini hanya memiliki satu dokumen wajib PDF, maksimal 20 MB.']);
+            }
+        });
+        static::deleting(function (ServiceRequirement $requirement): void {
+            if (in_array($requirement->serviceType->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true) && $requirement->serviceType->submissions()->exists()) {
+                throw ValidationException::withMessages(['requirement' => 'Dokumen profil PDF yang telah digunakan harus dipertahankan.']);
+            }
+        });
+    }
 
     protected function casts(): array
     {

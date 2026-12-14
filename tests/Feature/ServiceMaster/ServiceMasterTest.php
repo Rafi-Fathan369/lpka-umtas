@@ -134,12 +134,12 @@ test('invalid division references and service flag values are rejected', functio
         ->assertUnprocessable()->assertJsonValidationErrors('allow_guest');
 });
 
-test('service type deletion is unavailable and deactivation retains configuration', function () {
+test('unused service deletion uses its authorized action and deactivation retains configuration', function () {
     $service = ServiceType::factory()->create();
     $requirement = ServiceRequirement::factory()->for($service)->create();
     $step = ServiceWorkflowStep::factory()->for($service)->create();
 
-    expect(Gate::allows('delete', $service))->toBeFalse();
+    expect(Gate::allows('delete', $service))->toBeTrue();
     $this->delete(route('services.update', $service))->assertMethodNotAllowed();
     expect(fn () => $service->delete())->toThrow(LogicException::class);
     $service->update(['is_active' => false]);

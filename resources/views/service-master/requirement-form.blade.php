@@ -1,6 +1,6 @@
 <x-layouts::app title="Persyaratan Layanan">
-    <div class="mx-auto max-w-3xl space-y-6">
-        <header><a class="text-sm underline underline-offset-4" href="{{ route('services.edit', $service) }}">{{ $service->name }}</a><flux:heading size="xl" class="mt-3">{{ $requirement->exists ? 'Edit persyaratan' : 'Tambah persyaratan' }}</flux:heading></header>
+    <div class="dashboard-page mx-auto max-w-3xl space-y-6">
+        <header><a class="text-sm underline underline-offset-4" href="{{ route('services.edit', $service) }}">{{ $service->name }}</a><x-dashboard-heading class="mt-3">{{ $requirement->exists ? 'Edit persyaratan' : 'Tambah persyaratan' }}</x-dashboard-heading></header>
         @include('service-master.feedback')
         <form method="POST" action="{{ $requirement->exists ? route('services.requirements.update', [$service, $requirement]) : route('services.requirements.store', $service) }}" class="space-y-5">
             @csrf

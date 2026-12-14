@@ -1,0 +1,18 @@
+/* Public website styles are scoped to preserve the authenticated application. */
+.public-site .public-container { @apply mx-auto max-w-7xl px-5 sm:px-8; }
+.public-site .public-section { @apply border-t border-zinc-200 py-12; }
+.public-site .public-section-heading { @apply mb-7 flex flex-wrap items-end justify-between gap-4; }
+.public-site .public-section-heading h2 { @apply text-2xl font-medium tracking-tight sm:text-3xl; }
+.public-site .public-eyebrow { @apply text-xs font-medium uppercase tracking-widest text-zinc-600; }
+.public-site .public-page-title { @apply mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl; }
+.public-site .public-button { @apply inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white px-5 py-3 text-sm font-medium; }
+.public-site .public-button-primary { @apply border-zinc-900 bg-zinc-900 text-white; }
+.public-site .public-text-link { @apply text-sm underline underline-offset-4; }
+.public-site a:hover { @apply underline underline-offset-4; }
+.public-site :is(a, button, summary, select):focus-visible { @apply outline-2 outline-offset-4 outline-zinc-800; }
+.public-site .public-skip { @apply sr-only focus:not-sr-only focus:fixed focus:left-5 focus:top-3 focus:z-50 focus:bg-white focus:px-4 focus:py-3; }
+.public-site .public-dropdown { @apply relative; }
+.public-site .public-dropdown summary { @apply cursor-pointer; }
+.public-site .public-dropdown-list { @apply absolute left-0 top-full z-30 mt-3 min-w-64 space-y-1 rounded-md border border-zinc-200 bg-white p-3 shadow-sm; }
+.public-site .public-dropdown-list a { @apply block px-2 py-2 leading-relaxed; }
+.public-site .public-mobile-nav[open] { @apply w-full; }

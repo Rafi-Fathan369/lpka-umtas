@@ -1,3 +1,4 @@
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
@@ -19,6 +20,7 @@ export default defineConfig({
             ],
         }),
         tailwindcss(),
+        {name: 'local-pdf-assets', writeBundle() {mkdirSync('public/build/pdfjs', {recursive:true});for (const part of ['cmaps','standard_fonts','wasm','iccs','LICENSE']) {const source='node_modules/pdfjs-dist/'+part;if(existsSync(source))cpSync(source,'public/build/pdfjs/'+part,{recursive:true});}}},
     ]),
     server: {
         cors: true,

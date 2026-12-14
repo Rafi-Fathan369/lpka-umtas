@@ -5,6 +5,7 @@ namespace App\Services\Submissions;
 use App\Models\Submission;
 use App\Models\User;
 use App\Policies\SubmissionPolicy;
+use App\Services\Correspondence\LetterAccess;
 use Illuminate\Database\Eloquent\Builder;
 
 class SubmissionAccessQuery
@@ -13,6 +14,15 @@ class SubmissionAccessQuery
 
     /** @return Builder<Submission> */
     public function visibleTo(User $user): Builder
+    {
+        $ordinary = $this->ordinaryVisibleTo($user)->where('form_profile', '!=', 'CORRESPONDENCE')->select('submissions.id');
+        $letters = app(LetterAccess::class)->visibleTo($user)->select('submissions.id');
+
+        return Submission::operational()->where(fn (Builder $query) => $query->whereIn('id', $ordinary)->orWhereIn('id', $letters));
+    }
+
+    /** @return Builder<Submission> */
+    private function ordinaryVisibleTo(User $user): Builder
     {
         $query = Submission::query();
         if (! $user->canAccessApplication() || ! $user->can('view-submission')) {
@@ -36,7 +46,7 @@ class SubmissionAccessQuery
     /** @return Builder<Submission> */
     public function workflowQueue(User $user): Builder
     {
-        $query = $this->visibleTo($user);
+        $query = $this->visibleTo($user)->where('form_profile', '!=', 'CORRESPONDENCE');
         $roles = $this->policy->reviewableRoleKeys($user);
         if (! $this->policy->reviewAny($user) || $roles === []) {
             return $query->whereRaw('1 = 0');

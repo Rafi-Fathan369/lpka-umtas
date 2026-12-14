@@ -6,10 +6,14 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -26,6 +30,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $division_id
  * @property string|null $nim
  * @property string|null $phone
+ * @property string|null $avatar_path
+ * @property string|null $study_program
+ * @property string|null $faculty
+ * @property int|null $entry_year
+ * @property int|null $ormawa_id
+ * @property bool $has_local_password
  * @property bool $is_active
  * @property-read Division|null $division
  * @property Carbon|null $email_verified_at
@@ -41,7 +51,9 @@ use Spatie\Permission\Traits\HasRoles;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
-    protected $attributes = ['is_active' => true];
+    use SoftDeletes;
+
+    protected $attributes = ['is_active' => true, 'has_local_password' => true];
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -60,6 +72,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         });
     }
 
+    /** Scope submission notifications to retained internal submission records.
+     * @return MorphMany<DatabaseNotification, $this>
+     */
+    public function activeNotifications(): MorphMany
+    {
+        return $this->notifications()->where(fn (Builder $query) => $query->whereNull('data->submission_id')
+            ->orWhereIn('data->submission_id', Submission::operational()->select('submissions.id')));
+    }
+
     /** @return BelongsTo<Division, $this> */
     public function division(): BelongsTo
     {
@@ -68,7 +89,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function canAccessApplication(): bool
     {
-        return $this->is_active && (! $this->hasRole('kepala_bagian') || $this->hasActiveDivision());
+        return ! $this->trashed() && $this->is_active && (! $this->hasRole('kepala_bagian') || $this->hasActiveDivision());
     }
 
     public function hasActiveDivision(): bool
@@ -124,6 +145,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'division_id' => 'integer',
             'is_active' => 'boolean',
+            'entry_year' => 'integer',
+            'has_local_password' => 'boolean',
         ];
     }
 

@@ -6,6 +6,7 @@
     'separator' => __('Or continue with email'),
 ])
 
+@if(\Laravel\Fortify\Features::canManagePasskeys() && Route::has($optionsRoute) && Route::has($submitRoute))
 @assets
 @vite('resources/js/passkeys.js')
 @endassets
@@ -48,6 +49,7 @@
         <div>
             <div class="grid gap-2">
                 <flux:button
+                    type="button"
                     variant="outline"
                     icon="finger-print"
                     class="w-full"
@@ -57,7 +59,7 @@
                     <span x-show="!loading">{{ $label }}</span>
                     <span x-show="loading" x-cloak>{{ $loadingLabel }}</span>
                 </flux:button>
-                <p x-show="error" x-text="error" x-cloak
+                <p role="alert" aria-live="polite" x-show="error" x-text="error" x-cloak
                    class="text-sm text-center text-red-600 dark:text-red-400"></p>
             </div>
 
@@ -74,3 +76,4 @@
         </div>
     </template>
 </div>
+@endif

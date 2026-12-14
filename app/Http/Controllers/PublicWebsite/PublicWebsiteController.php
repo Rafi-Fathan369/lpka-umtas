@@ -2,55 +2,92 @@
 
 namespace App\Http\Controllers\PublicWebsite;
 
+use App\Enums\OrmawaCategory;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicWebsite\PublicAchievementRequest;
+use App\Http\Requests\PublicWebsite\ServiceCatalogueRequest;
 use App\Models\Division;
 use App\Models\Download;
 use App\Models\Faq;
 use App\Models\OrganizationMember;
+use App\Models\Ormawa;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\PublicSiteSetting;
 use App\Models\QuickLink;
 use App\Models\ServiceType;
 use App\Services\PublicWebsite\PublicSiteQuery;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PublicWebsiteController extends Controller
 {
-    public function home(PublicSiteQuery $query): View
+    public function home(PublicSiteQuery $query): Response
     {
-        return view('public.home', $query->homepage());
+        return response()->view('public.home', $query->homepage())->header('Cache-Control', 'no-store');
     }
 
-    public function profile(string $slug): View
+    public function greeting(): View
     {
+        $greeting = PublicSiteSetting::where('key', 'institution')->first();
+        abort_unless($greeting?->hasPublishedGreeting(), 404);
+
+        return view('public.greeting', compact('greeting'));
+    }
+
+    public function profile(string $slug): View|RedirectResponse
+    {
+        if ($slug === 'visi-misi') {
+            return to_route('public.profile', 'tentang-lpka', 301);
+        }
         abort_unless(in_array($slug, ['tentang-lpka', 'visi-misi', 'struktur-organisasi', 'tugas-fungsi'], true), 404);
         $page = Page::published()->where('slug', $slug)->firstOrFail();
-        $members = $slug === 'struktur-organisasi' ? OrganizationMember::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()->groupBy('parent_id') : collect();
 
-        return view('public.page', compact('page', 'members'));
+        $members = collect();
+        if ($slug === 'struktur-organisasi') {
+            $members = OrganizationMember::with('division')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()->groupBy('parent_id');
+        }
+
+        return view('public.profile', compact('page', 'members'));
     }
 
-    public function division(string $slug): View
+    public function ormawas(Request $request): View
+    {
+        $category = $request->query('kategori');
+        abort_if($category !== null && (! is_string($category) || OrmawaCategory::tryFrom($category) === null), 404);
+        $query = Ormawa::active()->ordered();
+        if ($category !== null) {
+            $query->where('category', $category);
+        }
+
+        return view('public.ormawas', ['ormawas' => $query->paginate(12)->withQueryString(), 'selectedCategory' => $category]);
+    }
+
+    public function ormawa(string $slug): View
+    {
+        return view('public.ormawa', ['ormawa' => Ormawa::active()->where('slug', $slug)->firstOrFail()]);
+    }
+
+    public function division(PublicAchievementRequest $request, string $slug, PublicSiteQuery $query): View|Response
     {
         $division = Division::active()->where('slug', $slug)->firstOrFail();
 
-        return view('public.division', [
-            'division' => $division,
-            'services' => ServiceType::available()->where('division_id', $division->id)->orderBy('name')->get(['id', 'name', 'slug', 'description', 'allow_guest']),
-            'posts' => Post::published()->where('division_id', $division->id)->with('category')->latest('published_at')->paginate(6),
-        ]);
+        $data = $query->division($division, $request->validated(), $request->user());
+
+        return $division->code === 'PMB' ? response()->view('public.division', $data)->header('Cache-Control', 'no-store') : view('public.division', $data);
     }
 
-    public function services(): View
+    public function services(ServiceCatalogueRequest $request, PublicSiteQuery $query): View
     {
-        return view('public.services', ['services' => ServiceType::available()->with('division:id,name')->withCount(['requirements', 'requirements as required_documents_count' => fn ($query) => $query->where('is_required', true)])->orderBy('name')->paginate(12)]);
+        return view('public.services', $query->catalogue($request->validated()));
     }
 
     public function service(string $slug): View
     {
-        return view('public.service', ['service' => ServiceType::available()->with(['division', 'requirements'])->where('slug', $slug)->firstOrFail()]);
+        return view('public.service', ['service' => ServiceType::publiclyAvailable()->with(['division', 'requirements', 'workflowSteps'])->where('slug', $slug)->firstOrFail()]);
     }
 
     public function guide(): View

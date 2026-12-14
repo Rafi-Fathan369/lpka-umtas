@@ -6,27 +6,32 @@ use App\Contracts\Ai\AiProvider;
 use App\DTOs\Ai\AiRequest;
 use App\DTOs\Ai\AiResult;
 use App\DTOs\Ai\KnowledgeSnippet;
+use App\Http\Requests\Ai\AiPromptRequest;
 use App\Models\AiUsageLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 
 class AiRunner
 {
-    public const FEATURES = ['faq', 'recommendation', 'document_summary', 'document_check', 'report', 'questionnaire'];
+    public const FEATURES = ['chat', 'faq', 'recommendation', 'document_summary', 'document_check', 'report', 'questionnaire', 'achievement_analysis'];
 
     public function __construct(private AiRegistry $registry, private AiBudget $budget) {}
 
-    /** @param list<KnowledgeSnippet> $sources */
-    public function run(string $feature, ?User $user, string $question, array $sources, string $scope): AiResult
+    /** @param list<KnowledgeSnippet> $sources
+     * @param  list<array{role: string, content: string}>  $history
+     */
+    public function run(string $feature, ?User $user, string $question, array $sources, string $scope, array $history = []): AiResult
     {
         abort_unless(in_array($feature, self::FEATURES, true), 403);
         if ($user) {
             Gate::forUser($user)->authorize('useAi');
         }
+        Validator::make(['history' => $history], AiPromptRequest::historyRules($feature === 'chat'))->validate();
         if (! $this->registry->enabled()) {
             return $this->record($feature, $user, new AiResult('DISABLED', 'Fitur AI belum dikonfigurasi.'), 'DISABLED');
         }
-        if ($sources === []) {
+        if ($sources === [] && $feature !== 'chat') {
             return $this->record($feature, $user, new AiResult('UNAVAILABLE', 'Informasi sumber belum tersedia.'), 'NO_SOURCES');
         }
         $contextLength = array_sum(array_map(fn ($s) => mb_strlen($s->content) + mb_strlen($s->reference->title), $sources));
@@ -38,8 +43,9 @@ class AiRunner
             if (! $this->budget->reserve($user ? 'user:'.$user->id : 'public:'.$scope)) {
                 return $this->record($feature, $user, new AiResult('BLOCKED', 'Batas penggunaan AI harian tercapai.'), 'DAILY_LIMIT');
             }
-            $generation = app(AiProvider::class)->generate(new AiRequest($feature, $question, $sources, AiLimits::get('output_tokens', 800, 2000)));
-            $maxChars = AiLimits::get('output_chars', 6000, 12000);
+            $tokens = $feature === 'chat' ? AiLimits::get('chat_output_tokens', 1600, 2000) : AiLimits::get('output_tokens', 800, 2000);
+            $generation = app(AiProvider::class)->generate(new AiRequest($feature, $question, $sources, $tokens, $history));
+            $maxChars = $feature === 'chat' ? AiLimits::get('chat_output_chars', 10000, 12000) : AiLimits::get('output_chars', 6000, 12000);
             if ($generation->text === '' || ! mb_check_encoding($generation->text, 'UTF-8') || mb_strlen($generation->text) > $maxChars
                 || count($generation->suggestions) > 10 || count($generation->sourceIndices) > 8
                 || preg_match('/https?:\/\//i', $generation->text.implode(' ', $generation->suggestions))
@@ -53,7 +59,7 @@ class AiRunner
                 }
                 $references[$sources[$index]->reference->url] = $sources[$index]->reference;
             }
-            if ($references === []) {
+            if ($references === [] && $feature !== 'chat') {
                 throw new \RuntimeException('Missing AI references.');
             }
             foreach ($generation->suggestions as $suggestion) {
@@ -76,7 +82,7 @@ class AiRunner
                 $suggestions = []; // Service names/requirements are rendered from approved facts, never invented prose.
             }
 
-            return $this->record($feature, $user, new AiResult('SUCCESS', $text, array_values($references), $suggestions), null,
+            return $this->record($feature, $user, new AiResult('SUCCESS', $text, array_values($references), $suggestions, $feature === 'chat' && $references === [] ? 'general' : 'source'), null,
                 count($sources), (int) ((hrtime(true) - $start) / 1000000), $generation->inputUnits, $generation->outputUnits);
         } catch (\Throwable) {
             return $this->record($feature, $user, new AiResult('FAILED', 'Bantuan AI sementara tidak tersedia. Proses layanan tetap dapat digunakan.'), 'PROVIDER_ERROR', count($sources), (int) ((hrtime(true) - $start) / 1000000));

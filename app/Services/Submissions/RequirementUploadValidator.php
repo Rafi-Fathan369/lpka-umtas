@@ -2,8 +2,10 @@
 
 namespace App\Services\Submissions;
 
+use App\Enums\ServiceFormProfile;
 use App\Models\ServiceType;
 use App\Models\Submission;
+use App\Services\Reporting\ReportFileValidator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mime\MimeTypes;
@@ -14,6 +16,7 @@ class RequirementUploadValidator
     /** @param array<int|string, UploadedFile> $uploads */
     public function validate(ServiceType $service, array $uploads, bool $complete, ?Submission $submission = null): void
     {
+        app(SubmissionProfileRules::class)->assertLpjRequirements($service);
         $errors = [];
         $requirements = $service->requirements()->get()->keyBy('id');
         foreach ($uploads as $id => $file) {
@@ -25,6 +28,18 @@ class RequirementUploadValidator
                 continue;
             }
             $extension = strtolower($file->getClientOriginalExtension());
+            if (in_array($service->form_profile, [ServiceFormProfile::LPJ, ServiceFormProfile::CORRESPONDENCE], true)) {
+                try {
+                    if ($extension !== 'pdf') {
+                        throw ValidationException::withMessages([$key => 'Dokumen wajib berupa PDF.']);
+                    }
+                    app(ReportFileValidator::class)->validate($file);
+                } catch (ValidationException $exception) {
+                    $errors[$key] = 'Dokumen wajib berupa PDF valid, maksimal 20 MB.';
+
+                    continue;
+                }
+            }
             if (! $file->isValid() || ! in_array($extension, $requirement->allowed_extensions, true)) {
                 $errors[$key] = 'Ekstensi dokumen tidak diizinkan.';
             } elseif (! $this->validMime($file, $extension)) {

@@ -23,8 +23,8 @@ trait LogsServiceConfigurationChanges
                 'actor_id' => Auth::id(),
                 'subject_type' => $model::class,
                 'subject_id' => $model->getKey(),
-                'attributes' => $model->getAttributes(),
-                'changes' => $model->getChanges(),
+                'attributes' => array_diff_key($model->getAttributes(), ['external_url' => true]),
+                'changes' => array_diff_key($model->getChanges(), ['external_url' => true]),
             ];
 
             DB::afterCommit(fn () => Log::notice($action, $context));

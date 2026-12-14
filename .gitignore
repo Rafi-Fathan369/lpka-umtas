@@ -37,3 +37,9 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/backups/
+/storage/backups/
+*.sql
+*.sql.gz
+*.sql.zip
+/.backup-artifacts/

@@ -71,7 +71,7 @@ test('configured super admin, division head, and head lpka steps record approval
     $submission = workflowSubmission($service, $student);
 
     $this->actingAs($admin)->get(route('workflow.queue'))->assertOk()->assertSee($submission->title);
-    $this->post(route('workflow.verify', $submission), ['notes' => 'Berkas diperiksa'])->assertRedirect(route('workflow.queue'));
+    $this->post(route('workflow.verify', $submission), ['notes' => 'Berkas diperiksa'])->assertRedirect(route('submissions.show', $submission));
     expect($submission->fresh()->current_workflow_step_id)->toBe($steps[1]->id)
         ->and($submission->fresh()->status)->toBe('IN_REVIEW')
         ->and($submission->approvals()->firstOrFail()->decision)->toBe('approved')

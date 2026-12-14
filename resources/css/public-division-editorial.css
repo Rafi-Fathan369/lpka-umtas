@@ -1,0 +1,67 @@
+/* Division pages only. Reuse approved CMS photography and the homepage palette. */
+.public-site .division-page { --division-accent: #18375c; --division-soft: #f2f5f9; background: #f6f8fa; }
+.public-site .division-page:is([data-division-code="PMB"],[data-division-code="KWI"],[data-division-code="KAL"]) { --division-accent: #18375c; --division-soft: #f2f5f9; }
+.public-site .division-page .division-hero-editorial { position: relative; isolation: isolate; overflow: hidden; padding: 24px 0 70px; background: #102c4e; }
+.public-site .division-hero-editorial::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #082647ed 0%, #082647d9 45%, #08264775 100%); }
+.public-site .division-hero-editorial .division-hero-backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; background: #102c4e; }
+.public-site .division-hero-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 42%; }
+.public-site .division-hero-ambient { position: absolute; inset: 0; z-index: -2; display: flex; justify-content: flex-end; align-items: center; padding-right: 9%; color: #bca268; background: repeating-linear-gradient(125deg, transparent 0 85px, #ffffff06 85px 86px); }
+.public-site .division-hero-ambient > span { font-size: clamp(100px, 18vw, 240px); font-weight: 650; letter-spacing: -.04em; opacity: .15; }
+.public-site .division-hero-editorial .public-breadcrumb { margin-bottom: 32px; }
+.public-site .division-hero-editorial .division-hero-grid { display: block; min-height: 300px; }
+.public-site .division-hero-editorial .division-hero-copy { max-width: 770px; padding-block: 16px 20px; }
+.public-site .division-hero-editorial .public-eyebrow { color: #efd18a; }
+.public-site .division-hero-editorial h1 { max-width: 760px; font-size: clamp(34px, 4.2vw, 58px); line-height: 1.14; font-weight: 650; margin-block: 16px 20px; }
+.public-site .division-hero-editorial .division-intro { max-width: 620px; color: #e2e9f2; font-size: 16px; line-height: 1.85; }
+.public-site .division-hero-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+.public-site .division-hero-editorial .division-hero-action { margin: 0; padding: 13px 20px; min-height: 46px; background: #e8c16a; border-color: #e8c16a; }
+.public-site .division-hero-editorial .division-hero-secondary { color: #fff; border-color: #dce6f28c; background: #ffffff08; min-height: 46px; padding: 13px 20px; }
+.public-site .division-hero-secondary:hover { background: #ffffff18; }
+.public-site .division-page .division-section-nav { position: relative; z-index: 2; margin-top: -25px; border: 0; background: transparent; }
+.public-site .division-page[data-division-code] .division-section-nav > .public-container { display: block; overflow: visible; }
+.public-site .division-tab-rail { display: flex; gap: 24px; align-items: center; overflow-x: auto; scrollbar-width: thin; padding: 4px 24px; border: 1px solid #dce3eb; border-radius: 10px; background: #fff; box-shadow: 0 5px 20px #1632510a; }
+.public-site .division-tab-rail a { flex-shrink: 0; white-space: nowrap; min-height: 58px; border-bottom: 2px solid transparent; }
+.public-site .division-tab-rail a[aria-current="location"] { color: #87631e; border-bottom-color: #bc974c; }
+.public-site .division-body > .division-section { padding: clamp(24px, 3.4vw, 42px); margin-block: 30px; border: 1px solid #e0e6ed; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px #17335405; min-width: 0; }
+.public-site .division-page .division-profile { gap: 40px; }
+.public-site .division-page .division-profile-copy .public-prose { font-size: 14px; line-height: 1.9; }
+.public-site .division-profile-summary { margin-top: 18px; color: var(--lpka-muted); font-size: 14px; line-height: 1.9; white-space: pre-line; }
+.public-site .division-page .division-manager { border-inline-start-color: #c5a357; padding-inline-start: 18px; }
+.public-site .division-page .division-service-card { border-top: 2px solid #c7ab71; padding: 24px; box-shadow: 0 3px 12px #17335405; }
+.public-site .division-page .division-organizations { padding-block: 48px; }
+.public-site .division-page .division-organization-card { box-shadow: 0 4px 14px #17335408; }
+.public-site .division-page .public-agenda-row:last-child { border-bottom: 0; }
+.public-site .division-page .public-achievement-stats { margin: 24px 0 36px; gap: 12px; }
+.public-site .division-page .public-achievement-stats > div { box-shadow: 0 3px 12px #17335407; background: #fff; border-color: #dfe5ed; }
+.public-site .division-page .public-achievement-stats > div:first-child { background: #fcf9f1; border-color: #e6d7b9; }
+.public-site .division-page .public-achievement-board-heading { align-items: center; }
+.public-site .division-page .public-achievement-board-heading h3 { font-size: clamp(22px, 2.3vw, 30px); }
+.public-site .division-page .public-achievement-filter select { background: #fafbfd; min-height: 46px; }
+.public-site .division-page .public-achievement-filter .public-button { min-height: 46px; }
+.public-site .division-page .achievement-stage { background: #faf8f2; border: 1px solid #e3d9c2; box-shadow: 0 5px 18px #17335406; }
+.public-site .division-page .public-achievement-table { box-shadow: 0 3px 14px #17335405; }
+@media (prefers-reduced-motion: no-preference) {
+    .public-site .division-hero-secondary, .public-site .division-tab-rail a { transition: background-color 180ms, color 180ms, border-color 180ms; }
+}
+@media (max-width: 1023px) {
+    .public-site .division-hero-editorial .division-hero-copy { max-width: 690px; }
+    .public-site .division-page .division-profile { gap: 28px; }
+}
+@media (max-width: 767px) {
+    .public-site .division-page .division-hero-editorial { padding: 20px 0 46px; }
+    .public-site .division-hero-editorial::after { background: #082647c9; }
+    .public-site .division-hero-editorial .public-breadcrumb { margin-bottom: 22px; }
+    .public-site .division-hero-editorial .division-hero-grid { min-height: 280px; }
+    .public-site .division-hero-editorial .division-intro { font-size: 14px; }
+    .public-site .division-page .division-section-nav { margin-top: -18px; }
+    .public-site .division-tab-rail { gap: 20px; padding-inline: 16px; border-radius: 8px; }
+    .public-site .division-tab-rail a { min-height: 48px; }
+    .public-site .division-body > .division-section { margin-block: 22px; padding: 24px 20px; border-radius: 9px; }
+    .public-site .division-page .public-achievement-filter { width: 100%; }
+    .public-site .division-page .public-achievement-stats { margin-block: 22px 30px; }
+}
+@media (max-width: 399px) {
+    .public-site .division-hero-actions { align-items: stretch; flex-direction: column; }
+    .public-site .division-hero-actions a { justify-content: center; }
+    .public-site .division-body > .division-section { padding-inline: 16px; }
+}

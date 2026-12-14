@@ -21,7 +21,9 @@ class StoreSubmissionCommentRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['body' => ['required', 'string', 'max:10000'], 'visibility' => ['required', Rule::in(['APPLICANT', 'INTERNAL'])]];
+        $submission = $this->route('submission');
+
+        return ['body' => ['required', 'string', 'max:10000'], 'visibility' => ['required', Rule::in($submission instanceof Submission && $submission->isLetter() ? ['INTERNAL'] : ['APPLICANT', 'INTERNAL'])]];
     }
 
     public function messages(): array

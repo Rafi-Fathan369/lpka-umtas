@@ -25,7 +25,7 @@ class ServiceRequirementController extends Controller
 
     public function store(ServiceRequirementRequest $request, ServiceType $serviceType): RedirectResponse
     {
-        DB::transaction(fn () => $serviceType->requirements()->create($request->validated()));
+        DB::transaction(fn () => ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail()->requirements()->create($request->validated()));
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil ditambahkan.');
     }
@@ -41,7 +41,10 @@ class ServiceRequirementController extends Controller
 
     public function update(ServiceRequirementRequest $request, ServiceType $serviceType, ServiceRequirement $requirement): RedirectResponse
     {
-        DB::transaction(fn () => $requirement->update($request->validated()));
+        DB::transaction(function () use ($serviceType, $requirement, $request): void {
+            ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $requirement->fresh()->update($request->validated());
+        });
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil disimpan.');
     }
@@ -49,7 +52,10 @@ class ServiceRequirementController extends Controller
     public function destroy(ServiceType $serviceType, ServiceRequirement $requirement): RedirectResponse
     {
         Gate::authorize('delete', $requirement);
-        DB::transaction(fn () => $requirement->delete());
+        DB::transaction(function () use ($serviceType, $requirement): void {
+            ServiceType::whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $requirement->fresh()->delete();
+        });
 
         return to_route('services.edit', $serviceType)->with('status', 'Persyaratan berhasil dihapus.');
     }

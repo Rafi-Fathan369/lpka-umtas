@@ -1,5 +1,68 @@
 @extends('public.layout')
 @section('title', $service->name)
 @section('content')
-<div class="public-container py-12"><p class="public-eyebrow">{{ $service->division->name }}</p><h1 class="public-page-title">{{ $service->name }}</h1>@if($service->description)<p class="mt-6 max-w-3xl whitespace-pre-line leading-loose text-zinc-700">{{ $service->description }}</p>@endif<div class="mt-7 flex flex-wrap gap-3">@can('create', \App\Models\Submission::class)<a class="public-button public-button-primary" href="{{ route('submissions.create', ['service_type_id' => $service->id]) }}">Ajukan sebagai mahasiswa</a>@else @guest<a class="public-button public-button-primary" href="{{ route('submissions.create', ['service_type_id' => $service->id]) }}">Login untuk mengajukan</a>@else<a class="public-button" href="{{ route('dashboard') }}">Buka dashboard</a>@endguest @endcan @if($service->allow_guest && auth()->guest())<a class="public-button" href="{{ route('guest-submissions.create', ['service_type_id' => $service->id]) }}">Ajukan sebagai tamu</a>@endif</div>@if($service->is_confidential)<p class="mt-5 max-w-3xl text-sm text-zinc-600">Layanan ini menerapkan pembatasan akses untuk menjaga kerahasiaan informasi pemohon.</p>@endif<section class="mt-12"><h2 class="text-2xl font-medium">Persyaratan dokumen</h2><div class="mt-5 overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr class="border-b border-zinc-300"><th class="py-3">Dokumen</th><th class="px-4">Ketentuan</th><th class="px-4">Jenis berkas</th><th class="px-4">Batas ukuran</th></tr></thead><tbody>@forelse($service->requirements as $requirement)<tr class="border-b border-zinc-200"><td class="py-4"><p class="font-medium">{{ $requirement->name }}</p>@if($requirement->description)<p class="mt-1 text-zinc-600">{{ $requirement->description }}</p>@endif</td><td class="px-4">{{ $requirement->is_required ? 'Wajib' : 'Opsional' }}</td><td class="px-4">{{ strtoupper(implode(', ', $requirement->allowed_extensions)) }}</td><td class="whitespace-nowrap px-4">{{ $requirement->max_size_mb }} MB</td></tr>@empty<tr><td colspan="4" class="py-5 text-zinc-600">Layanan ini tidak meminta dokumen pada formulir pengajuan.</td></tr>@endforelse</tbody></table></div><a class="public-text-link mt-5 inline-block" href="{{ route('public.guide') }}">Baca panduan pengajuan</a></section></div>
+@php
+    $presentation = app(\App\Services\PublicWebsite\PublicServicePresentation::class)->describe($service);
+    $description = $service->publicDescription() ?: 'Informasi layanan sedang dilengkapi oleh LPKA.';
+@endphp
+<div class="service-detail" data-service-detail>
+    <section class="service-detail-hero">
+        <div class="public-container">
+            <nav class="service-breadcrumb" aria-label="Jejak navigasi"><a href="{{ route('home') }}">Beranda</a><span aria-hidden="true">/</span><a href="{{ route('public.services') }}">Layanan</a><span aria-hidden="true">/</span><span aria-current="page">{{ $service->name }}</span></nav>
+            <div class="service-detail-hero-grid">
+                <div class="service-detail-hero-copy" data-service-reveal>
+                    <p class="service-eyebrow">{{ $service->division?->name ?? 'LPKA / tingkat lembaga' }}</p>
+                    <h1>{{ $service->name }}</h1>
+                    <p class="service-detail-intro">{{ \Illuminate\Support\Str::limit($description, 180) }}</p>
+                    <span class="service-audience"><x-sidebar-icon name="users"/>{{ $presentation['audience'] }}</span>
+                    <x-public-service-actions :service="$service" :presentation="$presentation" />
+                </div>
+                <div data-service-reveal><x-service-media :service="$service" :hero="true" /></div>
+            </div>
+        </div>
+    </section>
+    <div class="public-container service-detail-content">
+        <nav class="service-detail-jump" aria-label="Informasi layanan"><a href="#service-about">Tentang layanan</a>@if($service->acceptsInternalSubmissions())<a href="#service-requirements">Persyaratan dokumen</a>@endif<a href="#service-how">Cara mengajukan</a></nav>
+        <section id="service-about" class="service-detail-about" data-service-reveal aria-labelledby="service-about-title">
+            <div><p class="service-eyebrow">KENALI LAYANANNYA</p><h2 id="service-about-title">Tentang layanan</h2></div>
+            <div>
+                @if(\Illuminate\Support\Str::length($description) > 180)<p class="service-detail-description">{{ $description }}</p>@endif
+                <h3>Siapa yang boleh mengajukan?</h3><p>{{ $presentation['audience'] }}.</p>
+                @if($service->is_confidential)<p class="service-privacy-note"><x-sidebar-icon name="files"/>Informasi pemohon dan dokumen hanya dapat dibaca oleh pihak yang berwenang.</p>@endif
+                @if($presentation['external'])<p>Pengajuan menggunakan formulir eksternal. Respons formulir tersebut tidak memperoleh kode pelacakan atau persetujuan melalui sistem LPKA.</p>@endif
+            </div>
+        </section>
+        @if($service->acceptsInternalSubmissions())
+            <section id="service-requirements" class="service-detail-requirements" data-service-reveal aria-labelledby="requirements-heading">
+                <div class="service-detail-section-heading"><div><p class="service-eyebrow">SEBELUM MENGAJUKAN</p><h2 id="requirements-heading">Siapkan dokumen Anda.</h2></div><span>{{ $service->requirements->where('is_required', true)->count() }} dokumen wajib</span></div>
+                <div class="service-requirement-list">
+                    @forelse($service->requirements as $requirement)
+                        <article class="public-requirement">
+                            <span class="service-requirement-number" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                            <div class="service-requirement-copy"><h3>{{ $requirement->name }}</h3>@if($requirement->description)<p>{{ $requirement->description }}</p>@endif</div>
+                            <dl><div><dt>Ketentuan</dt><dd class="{{ $requirement->is_required ? 'is-required' : '' }}">{{ $requirement->is_required ? 'Wajib' : 'Opsional' }}</dd></div><div><dt>Jenis berkas</dt><dd>{{ strtoupper(implode(', ', $requirement->allowed_extensions)) }}</dd></div><div><dt>Batas ukuran</dt><dd>{{ $requirement->max_size_mb }} MB</dd></div></dl>
+                        </article>
+                    @empty
+                        <div class="service-detail-empty"><x-service-visual-art /><p>Layanan ini tidak meminta dokumen pada formulir pengajuan.</p></div>
+                    @endforelse
+                </div>
+            </section>
+        @endif
+        <section id="service-how" class="service-detail-how" data-service-reveal aria-labelledby="service-how-title">
+            <div><p class="service-eyebrow">LANGKAH BERIKUTNYA</p><h2 id="service-how-title">Cara mengajukan</h2><a class="public-text-link" href="{{ route('public.guide') }}">Baca panduan lengkap &rarr;</a></div>
+            <ol>
+                @if($service->usesAchievementRegister())
+                    <li><strong>Masuk dengan akun mahasiswa</strong><p>Pilih Catat Prestasi dan lengkapi empat tahap pengisian.</p></li><li><strong>Tambahkan sertifikat dan peserta</strong><p>Sertifikat dapat berupa file atau tautan. Data langsung tercatat sebagai Belum Diverifikasi.</p></li><li><strong>Pantau verifikasi PMB</strong><p>Lengkapi catatan perbaikan. Data terkunci setelah diverifikasi.</p></li>
+                @elseif($presentation['external'])
+                    <li><strong>Buka formulir resmi</strong><p>Gunakan tombol di halaman ini.</p></li><li><strong>Lengkapi informasi</strong><p>Ikuti pertanyaan dan persyaratan pada formulir tujuan.</p></li><li><strong>Ikuti petunjuk penyelenggara</strong><p>Informasi tindak lanjut mengikuti ketentuan formulir tersebut.</p></li>
+                @elseif($service->form_profile === \App\Enums\ServiceFormProfile::CORRESPONDENCE)
+                    <li><strong>Buka Kirim Surat</strong><p>Gunakan formulir persuratan resmi LPKA.</p></li><li><strong>Isi identitas dan unggah PDF</strong><p>Pastikan isi surat dan kontak pengirim benar.</p></li><li><strong>Simpan tanda terima</strong><p>Gunakan kode dan kunci tanda terima untuk memantau surat.</p></li>
+                @else
+                    <li><strong>Siapkan identitas dan dokumen</strong><p>Periksa persyaratan di atas sebelum mengajukan.</p></li><li><strong>Isi pengajuan Anda</strong><p>Gunakan akun mahasiswa{{ $service->allow_guest ? ' atau jalur tamu yang tersedia' : '' }}, lalu lengkapi formulir layanan.</p></li><li><strong>Pantau dan tindak lanjuti</strong><p>Periksa status pengajuan dan lengkapi perbaikan jika diminta.</p></li>
+                @endif
+            </ol>
+        </section>
+        <section class="service-detail-bottom" data-service-reveal><div><h2>Sudah siap mengajukan?</h2><p>Periksa kembali informasi dan dokumen sebelum melanjutkan.</p></div><x-public-service-actions :service="$service" :presentation="$presentation" /></section>
+    </div>
+</div>
 @endsection

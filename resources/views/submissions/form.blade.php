@@ -1,3 +1,4 @@
+<div class="submission-intake space-y-6">
 @include('service-master.feedback')
 <form method="GET" action="{{ route($guest ? 'guest-submissions.create' : 'submissions.create') }}" class="flex flex-wrap items-end gap-3 border-b border-zinc-200 pb-6 dark:border-zinc-700">
     <div class="min-w-0 flex-1"><flux:select name="service_type_id" label="Jenis layanan" required><option value="">Pilih layanan</option>@foreach ($services as $option)<option value="{{ $option->id }}" @selected($service?->id === $option->id)>{{ $option->name }}</option>@endforeach</flux:select></div>
@@ -11,11 +12,15 @@
         @if ($guest)
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach (['name' => 'Nama lengkap', 'nim' => 'NIM', 'study_program' => 'Program studi', 'faculty' => 'Fakultas', 'email' => 'Email', 'phone' => 'Nomor WhatsApp'] as $field => $label)
-                    <flux:input name="guest_{{ $field }}" :label="$label" :type="$field === 'email' ? 'email' : 'text'" :value="old('guest_'.$field)" required maxlength="{{ $field === 'nim' ? 50 : ($field === 'phone' ? 30 : 255) }}" />
+                    <flux:input name="guest_{{ $field }}" :label="$label.' (wajib)'" :type="$field === 'email' ? 'email' : 'text'" :value="old('guest_'.$field)" required maxlength="{{ $field === 'nim' ? 50 : ($field === 'phone' ? 30 : 255) }}" />
                 @endforeach
             </div>
+        @elseif(auth()->user()?->hasRole('mahasiswa'))
+            <div class="profile-intake-identity"><strong>Identitas dari profil Anda</strong><p>{{ auth()->user()->name }} · {{ auth()->user()->nim ?: 'NIM belum diisi' }} · {{ auth()->user()->study_program ?: 'Prodi belum diisi' }}</p><p>{{ auth()->user()->email }} · {{ auth()->user()->phone ?: 'WhatsApp belum diisi' }}</p><a href="{{ route('profile.edit') }}">Perbarui profil</a></div>
         @endif
-        <flux:input name="title" label="Judul pengajuan" :value="old('title')" required maxlength="255" />
+        <flux:input name="title" label="Judul pengajuan (wajib)" :value="old('title')" required maxlength="255" />
+        @include('submissions.letter-type-field', ['requiresLetterType' => $service->collect_letter_type])
+        @include('submissions.profile-fields', ['profile' => $service->form_profile])
         <flux:textarea name="description" label="Deskripsi" rows="4" maxlength="10000">{{ old('description') }}</flux:textarea>
         <section class="space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-700"><h3 class="font-semibold">Persyaratan dokumen</h3>
             @forelse ($service->requirements as $requirement)
@@ -31,3 +36,4 @@
 @elseif ($services->isEmpty())
     <p class="text-sm">Belum ada layanan yang tersedia.</p>
 @endif
+</div>

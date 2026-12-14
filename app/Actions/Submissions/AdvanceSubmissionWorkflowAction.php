@@ -17,6 +17,8 @@ class AdvanceSubmissionWorkflowAction
     public function execute(Submission $submission, User $actor, string $decision, ?string $notes = null, array $requirementIds = [], bool $verification = false): Submission
     {
         return DB::transaction(function () use ($submission, $actor, $decision, $notes, $requirementIds, $verification): Submission {
+            $actor = $actor->fresh();
+            abort_unless($actor instanceof User && $actor->hasVerifiedEmail(), 403);
             $submission = Submission::whereKey($submission->id)->lockForUpdate()->firstOrFail();
             $step = $submission->currentWorkflowStep;
             abort_if(! $step || $step->service_type_id !== $submission->service_type_id, 409, 'Tahap workflow pengajuan sudah berubah.');
@@ -93,6 +95,9 @@ class AdvanceSubmissionWorkflowAction
                     $this->notifier->reviewers($submission, $next, $actor);
                 }
             }
+
+            // Invalidate forms opened before any reviewer decision, including a revision round.
+            $submission->forceFill(['review_epoch' => (int) $submission->getAttribute('review_epoch') + 1])->save();
 
             return $submission->fresh(['currentWorkflowStep']);
         });

@@ -1,7 +1,7 @@
 <x-layouts::app :title="$archive->exists ? 'Edit arsip laporan' : 'Unggah laporan'">
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="dashboard-page mx-auto max-w-4xl space-y-6">
     @include('reporting.navigation')
-    <h1 class="text-2xl font-semibold">{{ $archive->exists ? 'Edit arsip laporan' : 'Unggah laporan' }}</h1>
+    <x-dashboard-heading class="text-2xl font-semibold">{{ $archive->exists ? 'Edit arsip laporan' : 'Unggah laporan' }}</x-dashboard-heading>
     @include('service-master.feedback')
     <form method="POST" enctype="multipart/form-data" action="{{ $archive->exists ? route('report-archives.update', $archive) : route('report-archives.store') }}" class="grid gap-5 sm:grid-cols-2">
         @csrf
@@ -14,7 +14,7 @@
                 <option value="{{ $type->id }}" @selected((string) old('report_type_id', $archive->report_type_id) === (string) $type->id)>{{ $type->name }}</option>
             @endforeach
         </select></div>
-        <div><label for="report-division" class="mb-2 block text-sm">Bagian</label><select id="report-division" name="division_id" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800"><option value="">LPKA — seluruh lembaga</option>
+        <div><label for="report-division" class="mb-2 block text-sm">Bagian</label><select id="report-division" name="division_id" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800">@unless(auth()->user()->hasRole('kepala_bagian'))<option value="">LPKA — seluruh lembaga</option>@endunless
             @foreach($divisions as $division)
                 <option value="{{ $division->id }}" @selected((string) old('division_id', $archive->division_id) === (string) $division->id)>{{ $division->name }}</option>
             @endforeach

@@ -16,9 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string|null $description
  * @property string|null $duties
+ * @property string|null $hero_image
+ * @property string|null $hero_alt
  * @property bool $is_active
  */
-#[Fillable(['code', 'name', 'slug', 'description', 'duties', 'is_active'])]
+#[Fillable(['code', 'name', 'slug', 'description', 'duties', 'hero_image', 'hero_alt', 'is_active'])]
 class Division extends Model
 {
     /** @return HasMany<ReportArchive, $this> */

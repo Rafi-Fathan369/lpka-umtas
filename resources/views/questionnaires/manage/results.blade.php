@@ -1,6 +1,6 @@
 <x-layouts::app title="Hasil kuesioner">
-<div class="mx-auto max-w-6xl space-y-8">
-    <div><a class="text-sm underline" href="{{ route('questionnaires.edit', $questionnaire) }}">Edit kuesioner</a><h1 class="mt-4 text-2xl font-semibold">Hasil: {{ $questionnaire->title }}</h1><p class="mt-4 text-sm">Total respons: <strong>{{ $total }}</strong></p></div>
+<div class="dashboard-page mx-auto max-w-6xl space-y-8">
+    <div><a class="text-sm underline" href="{{ route('questionnaires.edit', $questionnaire) }}">Edit kuesioner</a><x-dashboard-heading class="mt-4 text-2xl font-semibold">Hasil: {{ $questionnaire->title }}</x-dashboard-heading><p class="mt-4 text-sm">Total respons: <strong>{{ $total }}</strong></p></div>
     <section class="border-t border-zinc-300 pt-6"><h2 class="text-xl font-medium">Ringkasan jawaban</h2>
         @foreach($questionnaire->questions as $question)
             <div class="mt-6"><h3 class="font-medium">{{ $loop->iteration }}. {{ $question->question_text }}</h3>
@@ -8,14 +8,14 @@
                     @php
                         $counts = ($choiceCounts->get($question->id) ?? collect())->keyBy('option_id');
                     @endphp
-                    <table class="mt-3 w-full max-w-2xl text-left text-sm">
-                        <thead class="border-b border-zinc-200"><tr><th class="py-2">Pilihan</th><th>Jumlah pilihan</th></tr></thead>
+                    <x-dashboard-table :label="'Pilihan jawaban: '.$question->question_text"><table class="mt-3 w-full max-w-2xl text-left text-sm">
+                        <thead class="border-b border-zinc-200"><tr><th scope="col" class="py-2">Pilihan</th><th scope="col">Jumlah pilihan</th></tr></thead>
                         <tbody>
                             @foreach($question->options as $option)
                                 <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-2">{{ $option->option_text }}</td><td>{{ $counts->get($option->id)?->getAttribute('total') ?? 0 }}</td></tr>
                             @endforeach
                         </tbody>
-                    </table>
+                    </table></x-dashboard-table>
                 @elseif($question->question_type === 'rating')
                     @php
                         $distribution = $ratings->get($question->id) ?? collect();
@@ -24,7 +24,7 @@
                         $ratingCounts = $distribution->keyBy('answer_text');
                     @endphp
                     <p class="mt-3 text-sm">Rata-rata: {{ $count ? number_format($sum / $count, 2, ',', '.') : 'Belum ada jawaban' }} · Jawaban: {{ $count }}</p>
-                    <table class="mt-3 w-full max-w-2xl text-left text-sm"><thead class="border-b border-zinc-200"><tr><th class="py-2">Nilai</th><th>Jumlah</th></tr></thead><tbody>@foreach(range($question->rating_min, $question->rating_max) as $rating)<tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-2">{{ $rating }}</td><td>{{ $ratingCounts->get($rating)?->getAttribute('total') ?? 0 }}</td></tr>@endforeach</tbody></table>
+                    <x-dashboard-table :label="'Distribusi nilai: '.$question->question_text"><table class="mt-3 w-full max-w-2xl text-left text-sm"><thead class="border-b border-zinc-200"><tr><th scope="col" class="py-2">Nilai</th><th scope="col">Jumlah</th></tr></thead><tbody>@foreach(range($question->rating_min, $question->rating_max) as $rating)<tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-2">{{ $rating }}</td><td>{{ $ratingCounts->get($rating)?->getAttribute('total') ?? 0 }}</td></tr>@endforeach</tbody></table></x-dashboard-table>
                 @else
                     <p class="mt-2 text-sm text-zinc-500">Jawaban teks ditampilkan pada daftar respons berikut.</p>
                 @endif

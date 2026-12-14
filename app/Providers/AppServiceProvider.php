@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
+use App\Http\Middleware\ConfirmSettingsPassword;
 use App\Models\User;
+use App\Services\Achievements\AchievementStudentIdentity;
 use App\Services\Audit\AuditRecorder;
 use App\Services\PublicWebsite\PublicSiteQuery;
 use App\Services\Reporting\ReportAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +27,7 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,10 +44,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Livewire::addPersistentMiddleware([ConfirmSettingsPassword::class]);
         $this->configureDefaults();
         Gate::define('viewSystemReports', fn (User $user): bool => app(ReportAccess::class)->reporting($user));
         RateLimiter::for('report-export', fn (Request $request) => Limit::perMinute(10)->by('reports:'.$request->user()?->id));
-        View::composer(['public.home', 'public.page', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
+        View::composer(['submissions.guest-create', 'submissions.guest-receipt', 'submissions.guest-tracking', 'public.letter-form', 'public.letter-receipt', 'public.letter-tracking', 'public.agendas', 'public.agenda', 'public.home', 'public.greeting', 'public.page', 'public.profile', 'public.ormawas', 'public.ormawa', 'public.division', 'public.services', 'public.service', 'public.faq', 'public.news', 'public.article', 'public.portal', 'public.downloads', 'public.contact', 'public.questionnaires', 'public.questionnaire-form', 'public.questionnaire-receipt'], fn (\Illuminate\View\View $view) => $view->with(app(PublicSiteQuery::class)->navigation()));
 
         RateLimiter::for('questionnaire-response', function (Request $request): array {
             $actor = $request->user();
@@ -52,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
             return [Limit::perMinute(5)->by('questionnaire-minute:'.$identity), Limit::perHour(60)->by('questionnaire-hour:'.$identity)];
         });
 
+        RateLimiter::for('letter-intake', fn (Request $request) => Limit::perHour(5)->by('letter-intake:'.$request->ip()));
+        RateLimiter::for('letter-tracking', fn (Request $request) => [Limit::perMinute(10)->by('letter-track:'.$request->ip()), Limit::perHour(60)->by('letter-track-hour:'.$request->ip())]);
         RateLimiter::for('submission-write', fn (Request $request) => Limit::perMinute(20)->by('submission:'.$request->user()?->id));
         RateLimiter::for('guest-submission', fn (Request $request) => Limit::perHour(5)->by('guest-create:'.$request->ip()));
         RateLimiter::for('guest-tracking', fn (Request $request) => [
@@ -78,6 +85,12 @@ class AppServiceProvider extends ServiceProvider
             Log::notice('LOGIN', ['actor_id' => $event->user->getAuthIdentifier(), 'guard' => $event->guard]);
             if ($event->user instanceof User) {
                 app(AuditRecorder::class)->record('LOGIN', $event->user, $event->user);
+                app(AchievementStudentIdentity::class)->link($event->user);
+            }
+        });
+        Event::listen(Verified::class, function (Verified $event): void {
+            if ($event->user instanceof User) {
+                app(AchievementStudentIdentity::class)->link($event->user);
             }
         });
         User::created(fn (User $user) => app(AuditRecorder::class)->record('USER_CREATED', Auth::user() instanceof User ? Auth::user() : null, $user, $user->division_id));

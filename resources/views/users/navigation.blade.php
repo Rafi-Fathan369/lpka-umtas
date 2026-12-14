@@ -1,0 +1,1 @@
+<nav class="av3-tabs" aria-label="Manajemen pengguna"><a href="{{ route('users.index') }}" @if(!request()->routeIs('users.access')) aria-current="page" @endif>Pengguna</a><a href="{{ route('users.access') }}" @if(request()->routeIs('users.access')) aria-current="page" @endif>Hak akses per role</a></nav>

@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\Gate;
 
 class AiAssistantController extends Controller
 {
+    public function panel(): View
+    {
+        return view('ai.panel');
+    }
+
     public function publicIndex(): View
     {
         return view('ai.public', app(PublicSiteQuery::class)->navigation());
@@ -36,7 +41,7 @@ class AiAssistantController extends Controller
     {
         $actor = $request->user();
 
-        return $this->result($request, $assistance->publicAnswer($actor instanceof User ? $actor : null, $request->string('question')->toString(), $request->string('feature')->toString(), (string) $request->ip()), $request->routeIs('ai.public.answer'));
+        return $this->result($request, $assistance->publicAnswer($actor instanceof User ? $actor : null, $request->string('question')->toString(), $request->string('feature')->toString(), (string) $request->ip(), $request->validated('history', [])), $request->routeIs('ai.public.answer'));
     }
 
     public function document(AiDocumentRequest $request, SubmissionFile $file, AiAssistance $assistance): View|JsonResponse
@@ -64,7 +69,7 @@ class AiAssistantController extends Controller
 
     private function result(Request $request, AiResult $result, bool $public = false): View|JsonResponse
     {
-        return $request->expectsJson() ? response()->json(['status' => $result->status, 'text' => $result->text, 'sources' => $result->sources, 'suggestions' => $result->suggestions, 'notice' => AiResult::NOTICE])
+        return $request->expectsJson() ? response()->json(['status' => $result->status, 'text' => $result->text, 'sources' => $result->sources, 'suggestions' => $result->suggestions, 'notice' => $result->notice(), 'kind' => $result->kind])
             : view($public ? 'ai.public' : 'ai.assistant', array_merge(compact('result'), $public ? app(PublicSiteQuery::class)->navigation() : []));
     }
 }

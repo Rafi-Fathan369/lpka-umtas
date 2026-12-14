@@ -36,6 +36,7 @@ class SaveReportArchiveAction
                     }
                 }
                 $record->fill(array_intersect_key($data, array_flip($record->getFillable())));
+                Gate::forUser($actor)->authorize('manageScope', [ReportArchive::class, $record->division_id]);
                 if ($creating) {
                     $record->uploader()->associate($actor);
                 }

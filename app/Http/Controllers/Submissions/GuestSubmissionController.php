@@ -15,10 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 class GuestSubmissionController extends Controller
 {
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
         $services = ServiceType::guestEnabled()->orderBy('name')->get();
         $service = $services->firstWhere('id', $request->integer('service_type_id'));
+        abort_if($request->filled('service_type_id') && ! $service, 404);
 
         return view('submissions.guest-create', compact('services', 'service') + ['guest' => true]);
     }
@@ -42,7 +43,7 @@ class GuestSubmissionController extends Controller
 
     public function track(TrackGuestSubmissionRequest $request): View
     {
-        $submission = Submission::whereNull('user_id')->where('tracking_code', $request->string('tracking_code')->toString())->first();
+        $submission = Submission::operational()->whereNull('user_id')->where('form_profile', '!=', 'CORRESPONDENCE')->where('tracking_code', $request->string('tracking_code')->toString())->first();
         $verified = $submission && (
             ($request->filled('email') && hash_equals(strtolower($submission->guest_email ?? ''), strtolower($request->string('email')->toString())))
             || ($request->filled('nim') && hash_equals($submission->guest_nim ?? '', $request->string('nim')->toString()))

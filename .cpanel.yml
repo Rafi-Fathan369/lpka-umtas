@@ -1,0 +1,9 @@
+
+---
+deployment:
+  tasks:
+    - /bin/cp -R app bootstrap config database resources routes storage artisan composer.json composer.lock /home/lpkaumta/laravel_app/
+    - /bin/cp -R public/. /home/lpkaumta/public_html/
+    - /usr/bin/sed -i "s#../vendor/autoload.php#../laravel_app/vendor/autoload.php#g" /home/lpkaumta/public_html/index.php
+    - /usr/bin/sed -i "s#../bootstrap/app.php#../laravel_app/bootstrap/app.php#g" /home/lpkaumta/public_html/index.php
+    - /usr/bin/sed -i "s#../storage/framework/maintenance.php#../laravel_app/storage/framework/maintenance.php#g" /home/lpkaumta/public_html/index.php

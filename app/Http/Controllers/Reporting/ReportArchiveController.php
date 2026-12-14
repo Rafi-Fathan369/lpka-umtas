@@ -14,6 +14,7 @@ use App\Models\ReportType;
 use App\Models\User;
 use App\Services\Audit\AuditRecorder;
 use App\Services\Reporting\ArchiveQuery;
+use App\Services\Reporting\ReportAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,19 @@ class ReportArchiveController extends Controller
 
     private function form(ReportArchive $archive): View
     {
-        return view('reporting.archives.form', ['archive' => $archive, 'types' => ReportType::where('is_active', true)->orWhere('id', $archive->report_type_id)->orderBy('name')->get(), 'divisions' => Division::orderBy('name')->get()]);
+        $actor = $this->actor(request());
+        $divisions = Division::query();
+        if ($actor->hasRole('kepala_bagian')) {
+            $division = $actor->division()->firstOrFail();
+            $divisions->whereKey($division->id);
+            if (! $archive->exists) {
+                $archive->division()->associate($division);
+            }
+        } elseif (! app(ReportAccess::class)->administrator($actor)) {
+            $divisions->whereRaw('1=0');
+        }
+
+        return view('reporting.archives.form', ['archive' => $archive, 'types' => ReportType::where('is_active', true)->orWhere('id', $archive->report_type_id)->orderBy('name')->get(), 'divisions' => $divisions->orderBy('name')->get()]);
     }
 
     public function show(ReportArchive $archive): View

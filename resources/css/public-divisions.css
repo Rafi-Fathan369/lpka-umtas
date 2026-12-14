@@ -1,0 +1,106 @@
+/* Public division pages only; service configuration and dashboard styles stay independent. */
+.public-site .division-page { --division-accent: #2f60af; --division-soft: #eef3fc; }
+.public-site .division-page[data-division-code="KWI"] { --division-accent: #17756b; --division-soft: #edf7f3; }
+.public-site .division-page[data-division-code="KAL"] { --division-accent: #72529c; --division-soft: #f4f0fa; }
+.public-site .division-page .division-service-card { border-top: 3px solid var(--division-accent); background: white; box-shadow: 0 3px 10px #17335406; }
+.public-site .division-page .division-organization-card { border-color: #d9e3f0; box-shadow: 0 3px 10px #17335406; }
+.public-site .division-page .division-organizations { background: var(--division-soft); }
+.public-site .division-page .division-manager { border-inline-start: 3px solid var(--division-accent); padding-inline-start: 20px; }
+.public-site .division-page .division-media-hero .division-media-fallback { background-color: #173c6b; background-image: repeating-linear-gradient(135deg, transparent, transparent 35px, #ffffff06 35px, #ffffff06 36px); }
+@media (prefers-reduced-motion: no-preference) {
+    .public-site .division-page :is(.division-service-card, .division-organization-card) { transition: transform 200ms ease, border-color 200ms ease; }
+    .public-site .division-page :is(.division-service-card, .division-organization-card):hover { transform: translateY(-4px); border-color: var(--division-accent); }
+}
+.public-site .division-page { padding-bottom: 56px; }
+.public-site .division-page :is(section[id], aside[id]) { scroll-margin-top: 96px; }
+.public-site .division-page svg { flex-shrink: 0; }
+.public-site .division-page .public-text-link { gap: 10px; }
+.public-site .division-page .public-text-link svg { width: 18px; height: 18px; }
+.public-site .division-hero { padding-block: 22px 44px; background: var(--lpka-navy); color: white; }
+.public-site .division-hero .public-breadcrumb { margin-bottom: 22px; color: #D2DDEB; }
+.public-site .division-hero .public-breadcrumb a { color: white; }
+.public-site .division-hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: clamp(28px, 5vw, 72px); }
+.public-site .division-hero-copy { padding-block: 12px; min-width: 0; }
+.public-site .division-hero .public-eyebrow { color: #F2CD77; font-size: 11px; letter-spacing: .14em; }
+.public-site .division-hero .public-eyebrow span { margin-inline: 8px; color: #8EA2BF; }
+.public-site .division-hero h1 { color: white; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.13; letter-spacing: -.025em; text-wrap: balance; margin-block: 18px; }
+.public-site .division-intro { color: #DDE6F2; font-size: 16px; line-height: 1.8; white-space: pre-line; max-width: 620px; }
+.public-site .division-hero .division-hero-action { margin-top: 24px; color: var(--lpka-navy); background: #EBC365; border-color: #EBC365; gap: 16px; }
+.public-site .division-hero .division-hero-action:hover { background: #F4D794; }
+.public-site .division-hero :is(a, button):focus-visible { outline-color: #F2CD77; }
+.public-site .division-hero-visual { min-width: 0; margin: 0; border-radius: 10px; overflow: hidden; }
+.public-site .division-media { overflow: hidden; background: #F2F5F8; }
+.public-site .division-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.public-site .division-media-hero { aspect-ratio: 4/3; max-height: 370px; }
+.public-site .division-media-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #8093AC; }
+.public-site .division-media-fallback svg { width: 52px; height: 52px; stroke-width: 1; }
+.public-site .division-media-hero .division-media-fallback { align-items: flex-start; justify-content: center; flex-direction: column; padding: clamp(24px, 3vw, 40px); border-left: 3px solid #EBC365; background: #173C6B; color: white; }
+.public-site .division-visual-code { font: 700 clamp(64px, 8vw, 100px)/1 Georgia, 'Times New Roman', serif; color: #EBC365; letter-spacing: -.04em; }
+.public-site .division-visual-institution { margin-top: 20px; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.5; }
+.public-site .division-visual-university { margin-top: 16px; padding-top: 16px; border-top: 1px solid #506A8B; color: #C4D3E6; font-size: 11px; line-height: 1.5; }
+.public-site .division-section-nav { border-bottom: 1px solid var(--lpka-border); background: #F5F7FA; }
+.public-site .division-section-nav > div { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.public-site .division-section-nav a { display: inline-flex; align-items: center; min-height: 56px; color: var(--lpka-navy); font-size: 13px; font-weight: 600; }
+.public-site .division-section { padding-block: clamp(32px, 5vw, 56px); }
+.public-site .division-body > .division-section + .division-section { border-top: 1px solid var(--lpka-border); }
+.public-site .division-page h2 { text-wrap: balance; }
+.public-site .division-page .public-eyebrow { margin-bottom: 10px; font-size: 11px; color: var(--lpka-gold-ink); }
+.public-site .division-profile { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 72px); }
+.public-site .division-profile-copy .public-prose { margin-top: 18px; font-size: 15px; line-height: 1.85; }
+.public-site .division-profile-copy > a { margin-top: 16px; }
+.public-site .division-managers { min-width: 0; padding-left: 32px; border-left: 1px solid var(--lpka-border); }
+.public-site .division-managers h2 { font-size: 23px; }
+.public-site .division-manager { display: flex; gap: 22px; align-items: center; margin-top: 24px; }
+.public-site .division-media-person { width: 128px; aspect-ratio: 4/5; flex-shrink: 0; border-radius: 8px; }
+.public-site .division-manager-position { color: var(--lpka-muted); font-size: 13px; line-height: 1.7; }
+.public-site .division-manager h3 { margin-top: 10px; font-size: 23px; }
+.public-site .division-muted { color: var(--lpka-muted); font-size: 13px; line-height: 1.7; margin-top: 10px; }
+.public-site .division-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.public-site .division-service-card { display: flex; flex-direction: column; min-width: 0; padding: 26px; border: 1px solid var(--lpka-border); border-radius: 8px; background: white; }
+.public-site .division-service-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; color: var(--lpka-muted); font-size: 11px; line-height: 1.5; }
+.public-site .division-service-meta svg { color: var(--lpka-blue); }
+.public-site .division-service-card > p { margin-block: 14px 20px; color: var(--lpka-muted); font-size: 14px; line-height: 1.75; }
+.public-site .division-service-action { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--lpka-border); }
+.public-site .division-empty { padding-block: 16px; color: var(--lpka-muted); font-size: 14px; line-height: 1.8; grid-column: 1/-1; }
+.public-site .division-organizations { background: #F3F6FA; border-block: 1px solid var(--lpka-border); }
+.public-site .division-organization-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.public-site .division-organization-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--lpka-border); border-radius: 8px; background: white; overflow: hidden; }
+.public-site .division-media-logo { display: flex; justify-content: center; align-items: center; height: 176px; padding: 28px; background: #FAFBFC; border-bottom: 1px solid var(--lpka-border); }
+.public-site .division-media-logo img { object-fit: contain; }
+.public-site .division-organization-copy { display: flex; flex-direction: column; flex: 1; padding: 24px; }
+.public-site .division-organization-copy h3 { margin-block: 8px 12px; }
+.public-site .division-organization-copy > p:not(.public-meta) { color: var(--lpka-muted); font-size: 14px; line-height: 1.75; margin-bottom: 14px; }
+.public-site .division-organization-copy > a { margin-top: auto; align-self: flex-start; }
+@media (prefers-reduced-motion: no-preference) {
+    .public-site .division-page :is(.division-service-card, .division-organization-card) { transition: transform 180ms ease, border-color 180ms ease; }
+    .public-site .division-page :is(.division-service-card, .division-organization-card):hover { transform: translateY(-3px); border-color: #869BB6; }
+    .public-site .division-page a svg { transition: transform 180ms ease; }
+    .public-site .division-page a:hover svg { transform: translateX(3px); }
+    .public-site .division-organization-card img { transition: transform 200ms ease; }
+    .public-site .division-organization-card:hover img { transform: scale(1.025); }
+    .public-site .division-hero-action { transition: background 180ms ease; }
+}
+@media (max-width: 1023px) {
+    .public-site .division-hero-grid { gap: 28px; }
+    .public-site .division-profile { grid-template-columns: 1fr; }
+    .public-site .division-managers { padding: 28px 0 0; border-left: 0; border-top: 1px solid var(--lpka-border); }
+    .public-site .division-service-grid, .public-site .division-organization-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+    .public-site .division-hero { padding-bottom: 28px; }
+    .public-site .division-hero-grid { grid-template-columns: 1fr; gap: 24px; }
+    .public-site .division-hero h1 { font-size: clamp(30px, 6vw, 40px); }
+    .public-site .division-intro { font-size: 15px; }
+    .public-site .division-media-hero { max-height: 320px; }
+    .public-site .division-media-hero:has(.division-media-fallback) { aspect-ratio: auto; height: 240px; }
+    .public-site .division-visual-code { font-size: 60px; }
+    .public-site .division-section-nav > div { gap: 0 20px; padding-block: 6px; }
+    .public-site .division-section-nav a { min-height: 44px; font-size: 12px; }
+}
+@media (max-width: 599px) {
+    .public-site .division-service-grid, .public-site .division-organization-grid { grid-template-columns: minmax(0, 1fr); }
+    .public-site .division-media-person { width: 100px; }
+    .public-site .division-manager { gap: 18px; align-items: flex-start; }
+    .public-site .division-manager h3 { font-size: 21px; }
+    .public-site .division-service-card, .public-site .division-organization-copy { padding: 22px; }
+}

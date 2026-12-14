@@ -19,6 +19,12 @@ class UserPolicy
             && $user->hasAnyRole(['mahasiswa', 'super_admin', 'kepala_bagian', 'kepala_lpka']);
     }
 
+    public function viewStudentServices(User $user): bool
+    {
+        return $this->viewDashboard($user) && $user->hasVerifiedEmail()
+            && $user->hasRole('mahasiswa') && $user->roles()->count() === 1;
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->canAccessApplication() && $user->hasRole('super_admin') && $user->can('manage-users');
@@ -42,6 +48,6 @@ class UserPolicy
 
     public function delete(User $user, User $subject): bool
     {
-        return false;
+        return $this->viewAny($user);
     }
 }

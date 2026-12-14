@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Submission;
 use App\Models\User;
+use App\Services\Correspondence\LetterAccess;
 
 class SubmissionPolicy
 {
@@ -21,6 +22,12 @@ class SubmissionPolicy
 
     public function view(User $user, Submission $submission): bool
     {
+        if ($submission->submission_method->value !== 'INTERNAL') {
+            return false;
+        }
+        if ($submission->isLetter()) {
+            return app(LetterAccess::class)->view($user, $submission);
+        }
         if (! $user->canAccessApplication() || ! $user->can('view-submission')) {
             return false;
         }
@@ -37,7 +44,7 @@ class SubmissionPolicy
 
     public function update(User $user, Submission $submission): bool
     {
-        return $this->create($user) && $submission->user_id === $user->id && $submission->status === 'DRAFT';
+        return $submission->submission_method->value === 'INTERNAL' && ! $submission->isLetter() && $this->create($user) && $submission->user_id === $user->id && $submission->status === 'DRAFT';
     }
 
     public function delete(User $user, Submission $submission): bool
@@ -56,6 +63,9 @@ class SubmissionPolicy
 
     public function actOnCurrentStep(User $user, Submission $submission): bool
     {
+        if ($submission->isLetter()) {
+            return false;
+        }
         $step = $submission->currentWorkflowStep;
         if (! $this->reviewAny($user) || ! $step || ! in_array($submission->status, self::REVIEWABLE_STATUSES, true) || ! $this->view($user, $submission)) {
             return false;
@@ -98,7 +108,7 @@ class SubmissionPolicy
 
     public function uploadRevision(User $user, Submission $submission): bool
     {
-        return $user->canAccessApplication() && $user->hasRole('mahasiswa') && $user->can('view-submission')
+        return $submission->submission_method->value === 'INTERNAL' && ! $submission->isLetter() && $user->canAccessApplication() && $user->hasRole('mahasiswa') && $user->can('view-submission')
             && $submission->user_id === $user->id && $submission->status === 'REVISION_REQUIRED'
             && $submission->approvals()->where('decision', 'revision_requested')->exists();
     }

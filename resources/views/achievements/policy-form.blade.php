@@ -1,0 +1,11 @@
+<form method="POST" action="{{ route('achievements.settings', 'policy') }}" class="ach-settings-form">@csrf
+    @if($selectedPolicy?->status === 'DRAFT')<input type="hidden" name="id" value="{{ $selectedPolicy->id }}"><input type="hidden" name="revision" value="{{ $selectedPolicy->revision }}">@endif
+    <label>Nama kebijakan<input name="name" maxlength="160" required value="{{ old('name', $selectedPolicy?->name ?? 'Rancangan poin internal LPKA') }}"></label>
+    <label>Tanggal berlaku<input type="date" name="effective_on" required value="{{ old('effective_on', $selectedPolicy?->effective_on->format('Y-m-d')) }}"></label>
+    <label>Poin kelompok<select name="group_method"><option value="">Belum diputuskan · draft saja</option><option value="FULL" @selected(old('group_method', $selectedPolicy?->group_method) === 'FULL')>Poin penuh untuk setiap anggota</option><option value="SPLIT" @selected(old('group_method', $selectedPolicy?->group_method) === 'SPLIT')>Dibagi rata untuk seluruh anggota</option></select></label>
+    <p class="ach-caption">Pembagian rata dibulatkan ke 2 desimal per anggota. Peserta tanpa akun tetap dihitung sebagai pembagi; penautan akun harus dikonfirmasi petugas.</p>
+    <div class="ach-table-wrap"><table class="ach-table ach-point-matrix"><caption>Nilai poin per capaian dan level (dapat diubah sebelum aktivasi)</caption><thead><tr><th>Capaian</th>@foreach(['CITY' => 'Kota', 'PROVINCE' => 'Provinsi', 'NATIONAL' => 'Nasional', 'INTERNATIONAL' => 'Internasional'] as $code => $label)<th>{{ $label }}</th>@endforeach</tr></thead><tbody>
+    @foreach(['FIRST' => 'Juara I', 'SECOND' => 'Juara II', 'THIRD' => 'Juara III', 'HOPE_1' => 'Harapan I', 'HOPE_2' => 'Harapan II', 'HOPE_3' => 'Harapan III', 'APPRECIATION' => 'Apresiasi / Juara Umum', 'PARTICIPANT' => 'Peserta'] as $rank => $label)<tr><th>{{ $label }}</th>@foreach(array_keys(\App\Services\Achievements\AchievementScoring::LEVELS) as $level)<td><input type="number" min="0" max="1000000" name="rules[{{ $rank }}][{{ $level }}]" value="{{ old('rules.'.$rank.'.'.$level, $proposedRules[$rank][$level] ?? 0) }}" aria-label="{{ $label }} {{ $level }}" required></td>@endforeach</tr>@endforeach
+    </tbody></table></div>
+    @include('achievements.settings-confirmation')<button class="ach-button ach-primary" type="submit">Simpan draft poin</button>
+</form>

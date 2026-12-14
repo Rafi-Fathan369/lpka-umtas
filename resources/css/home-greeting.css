@@ -1,0 +1,90 @@
+﻿/* Editorial welcome, scoped to the homepage so the full greeting stays independent. */
+.public-site .home-welcome-band { padding-block: clamp(28px, 5vw, 60px) clamp(32px, 5vw, 60px); }
+.public-site .home-focused .home-greeting,
+.public-site .home-focused .home-greeting:has(.home-greeting-portrait) {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    grid-template-areas: 'body portrait';
+    align-items: center;
+    gap: clamp(32px, 5vw, 72px);
+    padding: clamp(28px, 4vw, 52px);
+    border: 1px solid #e8e5df;
+    border-top: 2px solid var(--lpka-navy);
+    border-radius: 0 0 10px 10px;
+    background: #faf9f6;
+}
+.public-site .home-focused .home-greeting::before { content: ''; position: absolute; inset: -2px auto auto -1px; width: 72px; height: 2px; background: var(--lpka-gold); }
+.public-site .home-focused .home-greeting.home-greeting--text { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'body'; }
+.public-site .home-focused .home-greeting-body { grid-area: body; min-width: 0; max-width: 680px; }
+.public-site .home-focused .home-greeting-intro { grid-area: auto; align-self: auto; }
+.public-site .home-focused .home-greeting .home-eyebrow { display: flex; align-items: center; gap: 12px; color: var(--lpka-gold-ink); font-size: 11px; font-weight: 600; letter-spacing: .18em; }
+.public-site .home-focused .home-greeting-accent { width: 32px; height: 1px; flex-shrink: 0; background: currentColor; transform-origin: left; }
+.public-site .home-focused .home-greeting h2 { max-width: 18ch; margin: 18px 0 24px; color: var(--lpka-navy); font: 500 clamp(34px, 4.1vw, 50px)/1.12 Georgia, 'Times New Roman', serif; letter-spacing: -.035em; text-wrap: balance; }
+.public-site .home-focused .home-greeting h2 > span { display: block; font-style: italic; font-weight: 400; }
+.public-site .home-focused .home-greeting-name { margin: 0 0 3px; color: var(--lpka-navy); font-size: 16px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.public-site .home-focused .home-greeting-intro .home-muted { color: var(--lpka-muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.public-site .home-focused .home-greeting-statement { position: relative; grid-area: auto; margin-top: 24px; padding: 0 0 0 30px; border: 0; border-radius: 0; background: transparent; }
+.public-site .home-focused .home-greeting-quote-mark { position: absolute; left: -2px; top: -9px; color: var(--lpka-gold-ink); font: 400 52px/1 Georgia, serif; }
+.public-site .home-focused .home-greeting-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: 58ch; max-block-size: 5.25em; overflow: hidden; color: #43536a; font: 400 clamp(16px, 1.5vw, 18px)/1.75 var(--font-sans); white-space: normal; text-wrap: pretty; }
+.public-site .home-focused .home-greeting-actions { display: flex; align-items: center; gap: 24px; margin-top: 28px; }
+.public-site .home-focused .home-greeting-action-rule { flex: 1; height: 1px; max-width: 130px; background: #d9dcd9; }
+.public-site .home-focused .home-greeting-readmore { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; margin: 0; padding: 8px 9px 8px 20px; border: 1px solid var(--lpka-navy); border-radius: 6px; background: var(--lpka-navy); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease; }
+.public-site .home-focused .home-greeting-button-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #507094; border-radius: 4px; transition: background-color 200ms ease, border-color 200ms ease; }
+.public-site .home-focused .home-greeting-readmore svg { width: 16px; height: 16px; transition: transform 200ms ease; }
+.public-site .home-focused .home-greeting-readmore:is(:hover, :focus-visible) { background: var(--lpka-blue); border-color: var(--lpka-blue); text-decoration: none; transform: translateY(-2px); }
+.public-site .home-focused .home-greeting-readmore:is(:hover, :focus-visible) .home-greeting-button-icon { background: #fff; border-color: #fff; color: var(--lpka-navy); }
+.public-site .home-focused .home-greeting-readmore:is(:hover, :focus-visible) svg { transform: translateX(2px); }
+.public-site .home-focused .home-greeting-portrait { position: relative; grid-area: portrait; justify-self: end; align-self: center; width: 100%; max-width: 300px; margin: 10px 0 0; padding: 12px 12px 0; overflow: visible; border: 0; border-radius: 8px; background: var(--lpka-navy); box-shadow: none; transition: transform 240ms ease; }
+.public-site .home-focused .home-greeting-portrait::before { content: ''; position: absolute; inset: -12px 18px 24px -12px; z-index: -1; border: 1px solid #c5cbd0; border-radius: 8px; transition: transform 240ms ease, border-color 240ms ease; }
+.public-site .home-focused .home-greeting-portrait::after { content: ''; position: absolute; top: -12px; left: -12px; width: 42px; height: 42px; border-top: 2px solid var(--lpka-gold); border-left: 2px solid var(--lpka-gold); border-top-left-radius: 8px; pointer-events: none; }
+.public-site .home-focused .home-greeting-photo { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: center top; border-radius: 4px; }
+.public-site .home-focused .home-greeting-photo-caption { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; color: #e5ebf3; font-size: 9px; font-weight: 500; letter-spacing: .2em; }
+.public-site .home-focused .home-greeting-photo-caption > span { width: 20px; height: 1px; background: var(--lpka-gold); }
+@media (hover: hover) and (pointer: fine) {
+    .public-site .home-focused .home-greeting-portrait:hover { transform: translateY(-4px); }
+    .public-site .home-focused .home-greeting-portrait:hover::before { transform: translate(-3px, 3px); border-color: var(--lpka-gold-ink); }
+}
+@media (max-width: 900px) {
+    .public-site .home-focused .home-greeting,
+    .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 1fr) minmax(180px, 230px); gap: 32px; }
+    .public-site .home-focused .home-greeting.home-greeting--text { grid-template-columns: minmax(0, 1fr); }
+    .public-site .home-focused .home-greeting h2 { font-size: 36px; }
+}
+@media (max-width: 600px) {
+    .public-site .home-focused .home-greeting,
+    .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 1fr) 110px; grid-template-areas: 'intro portrait' 'statement statement' 'actions actions'; align-items: start; gap: 24px 18px; padding: 28px 22px; }
+    .public-site .home-focused .home-greeting.home-greeting--text { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'statement' 'actions'; }
+    .public-site .home-focused .home-greeting-body { display: contents; }
+    .public-site .home-focused .home-greeting-intro { grid-area: intro; align-self: center; min-width: 0; }
+    .public-site .home-focused .home-greeting .home-eyebrow { gap: 8px; font-size: 9px; letter-spacing: .13em; }
+    .public-site .home-focused .home-greeting-accent { width: 16px; }
+    .public-site .home-focused .home-greeting h2 { margin: 12px 0 16px; font-size: clamp(25px, 6.1vw, 34px); line-height: 1.16; }
+    .public-site .home-focused .home-greeting-name { font-size: 13px; }
+    .public-site .home-focused .home-greeting-intro .home-muted { font-size: 11px; }
+    .public-site .home-focused .home-greeting-portrait { grid-area: portrait; align-self: start; width: 110px; max-width: none; margin: 8px 0 0; padding: 6px 6px 0; border-radius: 6px; }
+    .public-site .home-focused .home-greeting-portrait::before { inset: -8px 10px 16px -8px; border-radius: 6px; }
+    .public-site .home-focused .home-greeting-portrait::after { top: -8px; left: -8px; width: 26px; height: 26px; border-top-left-radius: 6px; }
+    .public-site .home-focused .home-greeting-photo-caption { min-height: 28px; gap: 6px; font-size: 7px; letter-spacing: .12em; }
+    .public-site .home-focused .home-greeting-photo-caption > span { width: 12px; }
+    .public-site .home-focused .home-greeting-statement { grid-area: statement; margin: 0; padding-left: 25px; }
+    .public-site .home-focused .home-greeting-quote-mark { top: -7px; font-size: 44px; }
+    .public-site .home-focused .home-greeting-excerpt { max-block-size: 5.1em; font-size: 15px; line-height: 1.7; }
+    .public-site .home-focused .home-greeting-actions { grid-area: actions; gap: 18px; margin: 0; }
+    .public-site .home-focused .home-greeting-readmore { gap: 18px; padding-left: 16px; }
+    .public-site .home-focused .home-greeting--text:not(:has(.home-greeting-statement)) { grid-template-areas: 'intro'; }
+}
+@media (max-width: 380px) {
+    .public-site .home-focused .home-greeting,
+    .public-site .home-focused .home-greeting:has(.home-greeting-portrait) { grid-template-columns: minmax(0, 1fr) 88px; gap: 22px 14px; padding: 26px 18px; }
+    .public-site .home-focused .home-greeting.home-greeting--text { grid-template-columns: minmax(0, 1fr); }
+    .public-site .home-focused .home-greeting-portrait { width: 88px; }
+    .public-site .home-focused .home-greeting-photo-caption > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .public-site .home-focused .home-greeting *,
+    .public-site .home-focused .home-greeting *::before { animation: none; transition: none; }
+    .public-site .home-focused .home-greeting-portrait:hover::before,
+    .public-site .home-focused :is(.home-greeting-portrait:hover, .home-greeting-readmore:is(:hover, :focus-visible), .home-greeting-readmore:is(:hover, :focus-visible) svg) { transform: none; }
+}

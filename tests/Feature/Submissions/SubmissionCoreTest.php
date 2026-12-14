@@ -106,6 +106,32 @@ test('required and optional requirements drive upload validation', function () {
     expect(Submission::count())->toBe(1)->and(SubmissionFile::count())->toBe(1);
 });
 
+test('PHP upload failures give Indonesian feedback without creating a submission or replacing retained files', function (int $error) {
+    $student = studentApplicant();
+    $service = ServiceType::factory()->create();
+    configureWorkflow($service);
+    $requirement = ServiceRequirement::factory()->create(['service_type_id' => $service->id, 'allowed_extensions' => ['pdf']]);
+    $source = pdfDocument();
+    $failed = new UploadedFile($source->getPathname(), 'proposal.pdf', 'application/pdf', $error, true);
+    $message = 'Dokumen gagal diunggah ke server. Pilih ulang berkas dan coba lagi. Jika tetap gagal, hubungi Admin LPKA.';
+
+    $this->actingAs($student)->post(route('submissions.store'), ['service_type_id' => $service->id, 'title' => 'Unggahan gagal', 'intent' => 'submit', 'files' => [$requirement->id => $failed]])
+        ->assertSessionHasErrors(['files.'.$requirement->id => $message]);
+    expect(Submission::count())->toBe(0)->and(SubmissionFile::count())->toBe(0)->and(Storage::disk('submissions')->allFiles())->toBe([]);
+
+    $submission = app(CreateSubmissionAction::class)->execute($service, ['title' => 'Draf tersimpan'], [$requirement->id => pdfDocument()], $student, false);
+    $file = $submission->files()->sole();
+    $before = $file->getAttributes();
+    $bytes = Storage::disk('submissions')->get($file->file_path);
+    $historyCount = $submission->histories()->count();
+    $this->post(route('submissions.files.store', $submission), ['service_requirement_id' => $requirement->id, 'file' => $failed])
+        ->assertSessionHasErrors(['file' => $message]);
+    expect($file->fresh()->getAttributes())->toBe($before)
+        ->and(Storage::disk('submissions')->get($file->file_path))->toBe($bytes)
+        ->and($submission->files()->count())->toBe(1)
+        ->and($submission->histories()->count())->toBe($historyCount);
+})->with([UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_INI_SIZE]);
+
 test('students only list their own submissions and cannot read another submission history or files', function () {
     $student = studentApplicant();
     $own = Submission::factory()->create(['user_id' => $student->id, 'title' => 'Judul milik saya']);

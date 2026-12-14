@@ -1,14 +1,14 @@
 <x-layouts::app title="Arsip laporan internal">
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="dashboard-page av3-page mx-auto max-w-6xl space-y-6">
     @include('reporting.navigation')
-    <div class="flex flex-wrap items-center justify-between gap-4"><h1 class="text-2xl font-semibold">Arsip laporan internal</h1>
+    <div class="flex flex-wrap items-center justify-between gap-4"><x-dashboard-heading class="text-2xl font-semibold">Arsip laporan internal</x-dashboard-heading>
         @can('create', \App\Models\ReportArchive::class)
             <flux:button :href="route('report-archives.create')" variant="primary">Unggah laporan</flux:button>
         @endcan
     </div>
-    <p class="text-sm text-zinc-500">Dokumen internal LPKA. Versi sebelumnya dipertahankan; arsip nonaktif tetap tersedia bagi pengguna berwenang.</p>
+    <div class="v4-archive-intro"><flux:icon.folder class="size-8" /><div><h2>Dokumen resmi, versi tetap tersimpan</h2><p class="av3-muted">Dokumen internal LPKA. Versi sebelumnya dipertahankan; arsip nonaktif tetap tersedia bagi pengguna berwenang. Buka laporan untuk melihat versi dan mengunduh secara aman.</p></div></div>
     @include('service-master.feedback')
-    <form method="GET" class="grid gap-4 sm:grid-cols-3">
+    <form method="GET" class="v4-filter-panel grid gap-4 sm:grid-cols-3">
         <div><label for="archive-search" class="mb-2 block text-sm">Judul / nomor dokumen</label><input id="archive-search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="200" class="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2"></div>
         <div><label for="archive-type" class="mb-2 block text-sm">Jenis laporan</label><select id="archive-type" name="report_type_id" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800"><option value="">Semua jenis</option>
             @foreach($types as $type)
@@ -29,13 +29,13 @@
         <div><label for="archive-active" class="mb-2 block text-sm">Status arsip</label><select id="archive-active" name="is_active" class="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-800"><option value="">Semua</option><option value="1" @selected(($filters['is_active'] ?? '') === '1')>Aktif</option><option value="0" @selected(($filters['is_active'] ?? '') === '0')>Nonaktif</option></select></div>
         <div class="flex gap-4 sm:col-span-3"><flux:button type="submit">Terapkan filter</flux:button><a class="self-center text-sm underline" href="{{ route('report-archives.index') }}">Reset</a></div>
     </form>
-    <div class="overflow-x-auto"><table class="w-full text-left text-sm"><caption class="sr-only">Arsip sesuai hak akses</caption><thead class="border-b border-zinc-300"><tr><th class="py-3 pr-4">Laporan</th><th class="pr-4">Bagian</th><th class="pr-4">Jenis</th><th class="pr-4">Tahun / periode</th><th>Status</th></tr></thead><tbody>
+    <div class="min-w-0"><x-dashboard-table mobile="records" label="Daftar arsip laporan"><table role="table" class="av3-table w-full text-left text-sm"><caption class="sr-only">Arsip sesuai hak akses</caption><thead role="rowgroup" class="border-b border-zinc-300"><tr role="row"><th role="columnheader" scope="col" class="py-3 pr-4">Laporan</th><th role="columnheader" scope="col" class="pr-4">Bagian</th><th role="columnheader" scope="col" class="pr-4">Jenis</th><th role="columnheader" scope="col" class="pr-4">Tahun / periode</th><th role="columnheader" scope="col">Status</th></tr></thead><tbody role="rowgroup">
         @forelse($archives as $archive)
-            <tr class="border-b border-zinc-200 dark:border-zinc-700"><td class="py-4 pr-4"><a class="font-medium underline" href="{{ route('report-archives.show', $archive) }}">{{ $archive->title }}</a><p class="mt-1 text-xs text-zinc-500">{{ $archive->document_number }}</p></td><td class="pr-4">{{ $archive->division?->name ?? 'LPKA — seluruh lembaga' }}</td><td class="pr-4">{{ $archive->reportType->name }}</td><td class="pr-4">{{ $archive->year }} / {{ \App\Models\ReportArchive::PERIODS[$archive->reporting_period_type] }}</td><td>{{ $archive->is_active ? 'Aktif' : 'Nonaktif' }}</td></tr>
+            <tr role="row" class="border-b border-zinc-200 dark:border-zinc-700"><td role="cell" class="py-4 pr-4"><span class="v4-service-icon"><flux:icon.document-text class="size-5" /></span><a class="font-medium underline" href="{{ route('report-archives.show', $archive) }}">{{ $archive->title }}</a><p class="mt-1 text-xs text-zinc-500">{{ $archive->document_number }}</p><p class="av3-muted">Versi {{ $archive->getAttribute('files_max_version') ?? 'belum tersedia' }} · {{ $archive->uploader?->name ?? 'Pengunggah tidak tersedia' }} · {{ $archive->created_at->setTimezone('Asia/Jakarta')->format('d/m/Y') }}</p><a class="av3-link" href="{{ route('report-archives.show', $archive) }}">Lihat & unduh</a></td><td role="cell" class="pr-4"><span class="dashboard-record-label" aria-hidden="true">Bagian</span>{{ $archive->division?->name ?? 'LPKA — seluruh lembaga' }}</td><td role="cell" class="pr-4"><span class="dashboard-record-label" aria-hidden="true">Jenis</span>{{ $archive->reportType->name }}</td><td role="cell" class="pr-4"><span class="dashboard-record-label" aria-hidden="true">Tahun / periode</span>{{ $archive->year }} / {{ \App\Models\ReportArchive::PERIODS[$archive->reporting_period_type] }}</td><td role="cell"><span class="dashboard-record-label" aria-hidden="true">Status</span>{{ $archive->is_active ? 'Aktif' : 'Nonaktif' }}</td></tr>
         @empty
-            <tr><td colspan="5" class="py-6 text-zinc-500">Tidak ada arsip sesuai filter.</td></tr>
+            <tr role="row"><td role="cell" colspan="5"><x-management-empty title="Tidak ada arsip sesuai filter" description="Ubah tahun, jenis, bagian atau kata pencarian. Daftar hanya menampilkan arsip dalam kewenangan Anda." /></td></tr>
         @endforelse
-    </tbody></table></div>
+    </tbody></table></x-dashboard-table></div>
     {{ $archives->links() }}
 </div>
 </x-layouts::app>

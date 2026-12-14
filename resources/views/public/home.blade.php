@@ -1,15 +1,19 @@
 @extends('public.layout')
 @section('title', 'Beranda')
 @section('content')
-<section class="public-container grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-16">
-    <div><p class="public-eyebrow">Lembaga Pengembangan Kemahasiswaan dan Alumni</p><h1 class="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">LPKA<br>Universitas Muhammadiyah Tasikmalaya</h1><p class="mt-6 max-w-xl text-base leading-relaxed text-zinc-600">{{ $site?->short_description ?? 'Layanan pengajuan, pembinaan kemahasiswaan, kewirausahaan, konseling, dan alumni UMTAS.' }}</p><div class="mt-7 flex flex-wrap gap-3"><a class="public-button public-button-primary" href="{{ route('public.services') }}">Ajukan Layanan</a><a class="public-button" href="{{ route('guest-submissions.tracking') }}">Cek Status Pengajuan</a></div></div>
-    <figure>@if($site?->hero_image)<img src="{{ route('public.image', ['hero', 'institution']) }}" alt="{{ $site->hero_alt }}" width="900" height="700" fetchpriority="high" class="aspect-[9/7] w-full rounded-lg object-cover">@else<div class="flex aspect-[9/7] items-end border border-zinc-200 bg-zinc-100 p-7"><div><p class="text-lg font-medium">Dokumentasi kegiatan LPKA</p><p class="mt-2 text-sm text-zinc-600">Foto resmi kegiatan mahasiswa akan ditambahkan.</p></div></div>@endif<figcaption class="mt-3 text-xs text-zinc-600">Kemahasiswaan dan alumni UMTAS.</figcaption></figure>
-</section>
-<section class="public-container public-section"><div class="public-section-heading"><div><p class="public-eyebrow">Pengajuan & pendampingan</p><h2>Layanan utama</h2></div><a href="{{ route('public.services') }}" class="public-text-link">Semua layanan</a></div><div class="grid gap-x-10 md:grid-cols-2">@forelse($services as $service)<a href="{{ route('public.service', $service->slug) }}" class="flex items-start justify-between gap-4 border-b border-zinc-200 py-5"><div><p class="mb-1 text-xs text-zinc-600">{{ $service->division->name }}</p><h3 class="text-lg font-medium">{{ $service->name }}</h3>@if($service->description)<p class="mt-2 text-sm leading-relaxed text-zinc-600">{{ \Illuminate\Support\Str::limit($service->description, 150) }}</p>@endif</div><span aria-hidden="true" class="text-xl">→</span></a>@empty<p class="py-5 text-zinc-600">Informasi layanan sedang dilengkapi.</p>@endforelse</div></section>
-<section class="public-container public-section"><div class="public-section-heading"><div><p class="public-eyebrow">Bidang layanan</p><h2>Bagian LPKA</h2></div></div><div class="grid gap-8 md:grid-cols-3">@foreach($divisions as $division)<article class="border-t border-zinc-300 pt-5"><p class="public-eyebrow">{{ $division->code }}</p><h3 class="mt-3 text-xl font-medium leading-snug"><a href="{{ route('public.division', $division->slug) }}">{{ $division->name }}</a></h3>@if($division->description)<p class="mt-3 text-sm leading-relaxed text-zinc-600">{{ \Illuminate\Support\Str::limit($division->description, 200) }}</p>@endif<a class="public-text-link mt-5 inline-block" href="{{ route('public.division', $division->slug) }}">Informasi bagian</a></article>@endforeach</div></section>
-<section class="public-container public-section"><div class="public-section-heading"><div><p class="public-eyebrow">Kegiatan & informasi</p><h2>Berita terbaru</h2></div><a href="{{ route('public.news') }}" class="public-text-link">Semua berita</a></div>@include('public.news-list')</section>
-<div class="public-container grid gap-10 lg:grid-cols-2">
-    <section class="public-section"><div class="public-section-heading"><h2>Portal UMTAS</h2><a class="public-text-link" href="{{ route('public.portal') }}">Semua portal</a></div>@forelse($links as $link)<a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer external" class="flex items-center justify-between border-b border-zinc-200 py-4"><span>{{ $link->name }}<span class="sr-only"> (buka di tab baru)</span></span><span aria-hidden="true">↗</span></a>@empty<p class="text-sm text-zinc-600">Tautan portal resmi sedang dilengkapi.</p>@endforelse</section>
-    <section class="public-section"><div class="public-section-heading"><h2>Unduhan publik</h2><a class="public-text-link" href="{{ route('public.downloads') }}">Semua unduhan</a></div>@forelse($downloads as $download)<a class="block border-b border-zinc-200 py-4" href="{{ route('public.download', $download->slug) }}"><span class="font-medium">{{ $download->title }}</span><span class="mt-1 block text-xs text-zinc-600">{{ $download->category ?? 'Dokumen publik' }} · {{ number_format($download->file_size / 1024, 0, ',', '.') }} KB</span></a>@empty<p class="text-sm text-zinc-600">Belum ada dokumen publik yang diterbitkan.</p>@endforelse</section>
+<div class="public-home home-focused">
+    @include('public.home.hero')
+    <div class="public-container home-welcome-band">
+        @include('public.home.greeting')
+    </div>
+    <div class="public-container home-news-band">
+        @include('public.home.news')
+    </div>
+    <div class="home-calendar-band">
+        <div class="public-container">@include('public.home.agenda')</div>
+    </div>
+    <div class="public-container home-achievement-band">
+        @include('public.home.achievements')
+    </div>
 </div>
 @endsection

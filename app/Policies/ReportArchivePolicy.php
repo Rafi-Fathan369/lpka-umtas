@@ -22,12 +22,24 @@ class ReportArchivePolicy
 
     public function create(User $user): bool
     {
-        return $this->access->administrator($user) && $user->can('upload-report-archive');
+        return $this->viewAny($user) && $user->can('upload-report-archive');
     }
 
     public function update(User $user, ReportArchive $archive): bool
     {
-        return $this->view($user, $archive) && $this->create($user);
+        return $this->view($user, $archive) && $this->manageScope($user, $archive->division_id);
+    }
+
+    public function manageScope(User $user, ?int $divisionId): bool
+    {
+        if (! $this->create($user)) {
+            return false;
+        }
+        if ($this->access->divisionScoped($user)) {
+            return $divisionId !== null && $divisionId === $user->division_id;
+        }
+
+        return $this->access->administrator($user) || ($user->hasRole('kepala_lpka') && $divisionId === null);
     }
 
     public function delete(User $user, ReportArchive $archive): bool
